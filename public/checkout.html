@@ -876,6 +876,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   // One reference per checkout visit, so sending the same order twice doesn't create two orders.
   const ORDER_REF = 'BB-W' + Date.now().toString(36).toUpperCase().slice(-5) + Math.random().toString(36).toUpperCase().slice(2, 4);
 
+  // Same till as whatsapp-agent/src/config.js (business.mpesa).
+  const MPESA_TILL = '3481515', MPESA_TILL_NAME = 'Urembo Luxe Ventures';
+
   function buildMessage() {
     const name    = document.getElementById('customerName').value.trim();
     const phone   = document.getElementById('customerPhone').value.trim();
@@ -884,20 +887,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
     const lines = [
       "Hi Beyond Beauty, I'd like to place an order:",
-      'Ref: ' + ORDER_REF + '\n',
-      '*My Order*',
+      'Ref: ' + ORDER_REF,
+      '',
+      '*Name*: ' + name,
+      '*Phone*: ' + phone,
+      '',
+      '*Delivery Address*',
     ];
-    cart.forEach(i => {
-      lines.push('\u2022 ' + i.name + ' \u00d7 ' + i.qty + '  \u2014  ' + fmt(i.price * i.qty));
-    });
-    lines.push('');
-    lines.push('*Order Summary*');
-    lines.push('Subtotal: ' + fmt(subtotal));
-    lines.push('Delivery (' + ZONE_LABELS[deliveryZone] + '): ' + (delivery === 0 ? 'Free \u2713' : fmt(delivery)));
-    lines.push('*Total: ' + fmt(grand) + '*');
-    lines.push('Payment: ' + (deliveryZone === 'outside' ? 'full amount before dispatch' : 'on delivery'));
-    lines.push('');
-    lines.push('*Delivery Address*');
     if (selectedPlace) {
       lines.push(selectedPlace.address || selectedPlace.label);
       lines.push(address);
@@ -908,11 +904,22 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       lines.push(address);
     }
     lines.push('');
-    lines.push('*Name:* ' + name);
-    lines.push('*Phone:* ' + phone);
+    lines.push('*My Order*');
+    cart.forEach(i => {
+      lines.push('\u2022 ' + i.name + ' \u00d7 ' + i.qty + '  \u2014  ' + fmt(i.price * i.qty));
+    });
     lines.push('');
-    lines.push('Please confirm my order and send the M-Pesa payment details.');
-    lines.push('Thank you!');
+    lines.push('*Order Summary*');
+    lines.push('Subtotal: ' + fmt(subtotal));
+    lines.push('Delivery (' + ZONE_LABELS[deliveryZone] + '): ' + (delivery === 0 ? 'Free \u2713' : fmt(delivery)));
+    lines.push('*Total: ' + fmt(grand) + '*');
+    lines.push('');
+    lines.push('*Payment details*');
+    lines.push((deliveryZone === 'outside' ? 'Before dispatch' : 'Upon delivery') +
+      ', make the full payment (order and delivery fee) to M-Pesa Till Number:');
+    lines.push('*' + MPESA_TILL + '* (' + MPESA_TILL_NAME + ')');
+    lines.push('');
+    lines.push('Please confirm my order, thank you!');
 
     return lines.join('\n');
   }

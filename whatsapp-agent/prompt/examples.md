@@ -74,13 +74,14 @@ Joy: Done, thank you!
 ### 4. Website checkout, Nairobi → pay on delivery
 Customer: Hi Beyond Beauty, I'd like to place an order:
 Ref: BB-WAB12CD
+*Name*: Achieng *Phone*: 0711 000 222
+*Delivery Address* Riverside Gardens, Apt 12, Riverside Drive · Location pin: -1.270000, 36.800000
 *My Order*
 • Malaika Tote · Beige × 1  —  KSh 3,950
 • Silk Scrunchie Set × 1  —  KSh 850
-*Order Summary* Subtotal: KSh 4,800 · Delivery (Nairobi): KSh 350 · *Total: KSh 5,150* · Payment: on delivery
-*Delivery Address* Riverside Gardens, Apt 12, Riverside Drive · Location pin: -1.270000, 36.800000
-*Name:* Achieng *Phone:* 0711 000 222
-Please confirm my order and send the M-Pesa payment details.
+*Order Summary* Subtotal: KSh 4,800 · Delivery (Nairobi): KSh 350 · *Total: KSh 5,150*
+*Payment details* Upon delivery, make the full payment (order and delivery fee) to M-Pesa Till Number: *3481515* (Urembo Luxe Ventures)
+Please confirm my order, thank you!
 (create_order with BOTH lines by name — "Malaika Tote · Beige" and "Silk Scrunchie Set" — area nairobi, ref BB-WAB12CD, location_pin → created, total 5,150; context says processed "today")
 Joy: Good afternoon Achieng 👋🏽 thank you for your order, all the items are available.
 

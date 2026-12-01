@@ -73,6 +73,7 @@ test('webhook signature check', () => {
 
 test('webhook parsing: text, image, location and app echoes', () => {
   const body = { entry: [{ changes: [{ value: {
+    metadata: { phone_number_id: '111222333' },
     contacts: [{ wa_id: '254700000001', profile: { name: 'Amina' } }],
     messages: [
       { from: '254700000001', id: 'm1', timestamp: '1764144000', type: 'text', text: { body: 'Hi' } },
@@ -163,4 +164,9 @@ test('team alerts are flattened for the WhatsApp template', () => {
   assert.ok(!/ {2,}/.test(flat));
   assert.match(flat, /New order BB-W1 .* · • Bag × 1 — KSh 2,400 \[SHB-021-STD\] · Subtotal/);
   assert.equal(forTemplate('x'.repeat(2000)).length, 900);
+});
+
+test('each event remembers which business number it came in on', () => {
+  const ev = wa.parseWebhook({ entry: [{ changes: [{ value: { metadata: { phone_number_id: '555' }, messages: [{ from: '254700000001', id: 'x', type: 'text', text: { body: 'hi' } }] } }] }] });
+  assert.equal(ev[0].phoneNumberId, '555');
 });

@@ -35,6 +35,8 @@ app.post('/webhook', express.raw({ type: '*/*', limit: '2mb' }), (req, res) => {
   for (const ev of wa.parseWebhook(body)) {
     const phone = ev.kind === 'echo' ? ev.to : ev.from;
     if (!phone || conversations.alreadySeen(ev.id)) continue;
+    // Trial list (REPLY_ONLY_TO): ignore everyone else entirely — the team handles them in the app
+    if (config.replyOnlyTo.length && !config.replyOnlyTo.includes(phone) && !config.adminNumbers.includes(phone)) continue;
     conversations.enqueue(phone, () => handle(ev));
   }
 });
@@ -103,7 +105,7 @@ async function handleEcho(ev) {
 async function handleAdmin(ev) {
   const [cmd, arg] = ev.text.trim().split(/\s+/);
   const target = arg ? phoneDigits(arg) : null;
-  const say = t => wa.sendText(ev.from, t);
+  const say = t => wa.sendText(ev.from, t, { from: ev.phoneNumberId });
   switch (cmd.toLowerCase()) {
     case '#release':
     case '#resume': {
@@ -189,23 +191,24 @@ async function handleCustomer(ev) {
   }
   if (conv.fields['Bot paused']) await conversations.release(conv); // a timed pause has run out
 
-  await wa.markReadAndTyping(ev.id);
+  await wa.markReadAndTyping(ev.id, ev.phoneNumberId);
+  const reply = t => wa.sendText(ev.from, t, { from: ev.phoneNumberId });
   try {
     const out = await agent.reply({ conv, phone: ev.from, profileName: ev.name || conv.fields.Name, userContent: content, text: ev.text });
     if (out.refused) {
       await conversations.save(conv, [...conv.history, { role: 'user', content }]);
-      await wa.sendText(ev.from, "Let me check on this and get back to you in a few minutes.");
+      await reply("Let me check on this and get back to you in a few minutes.");
       await conversations.pause(conv, 'Joy could not answer this message (model declined)');
       await conversations.setFields(conv, { 'Needs attention': true });
       await notifyAdmins(`🙋 Chat needs you — +${ev.from}: Joy couldn't answer "${logText.slice(0, 200)}". Joy is paused there; send #release ${ev.from} to hand it back.`);
       return;
     }
-    if (out.text) await wa.sendText(ev.from, out.text);
+    if (out.text) await reply(out.text);
     await conversations.save(conv, out.messages);
   } catch (e) {
     console.error(`[agent +${ev.from}]`, e);
     await conversations.save(conv, [...conv.history, { role: 'user', content }]).catch(() => {});
-    await wa.sendText(ev.from, "Let me check on this and get back to you in a few minutes.").catch(() => {});
+    await reply("Let me check on this and get back to you in a few minutes.").catch(() => {});
     await notifyAdmins(`⚠️ Joy hit an error replying to +${ev.from}: ${e.message.slice(0, 200)}\nTheir message: "${logText.slice(0, 200)}"`);
   }
 }

@@ -48,6 +48,10 @@ const config = {
   // The shop's own product API — the agent reads the same prices and stock customers see
   shopUrl: env('SHOP_URL', 'https://beyondbeauty.co.ke').replace(/\/$/, ''),
 
+  // Trial list: while set, Joy only answers these customer numbers (2547…, comma-separated);
+  // everyone else is left to the team in the WhatsApp Business app. Delete it to go live.
+  replyOnlyTo: env('REPLY_ONLY_TO', '').split(',').map(s => s.replace(/\D/g, '').replace(/^0/, '254')).filter(Boolean),
+
   // Who gets handoff alerts and may send #commands to the business number
   adminNumbers: env('ADMIN_WHATSAPP', '')
     .split(',').map(s => s.replace(/\D/g, '')).filter(Boolean),

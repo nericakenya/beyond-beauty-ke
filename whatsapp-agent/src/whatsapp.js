@@ -35,7 +35,7 @@ function parseWebhook(body) {
       const v = change.value || {};
       const names = Object.fromEntries((v.contacts || []).map(c => [c.wa_id, c.profile?.name]));
       for (const m of v.messages || []) {
-        const ev = { kind: 'message', from: m.from, name: names[m.from] || null, id: m.id, type: m.type, timestamp: Number(m.timestamp) || null, text: null };
+        const ev = { kind: 'message', from: m.from, name: names[m.from] || null, id: m.id, type: m.type, timestamp: Number(m.timestamp) || null, text: null, phoneNumberId: v.metadata?.phone_number_id || null };
         if (m.type === 'text') ev.text = m.text?.body || '';
         else if (m.type === 'image' || m.type === 'document' || m.type === 'sticker') { ev.mediaId = m[m.type]?.id; ev.mimeType = m[m.type]?.mime_type; ev.text = m[m.type]?.caption || ''; }
         else if (m.type === 'location') ev.location = { lat: m.location?.latitude, lng: m.location?.longitude, name: m.location?.name, address: m.location?.address };
@@ -45,7 +45,7 @@ function parseWebhook(body) {
         events.push(ev);
       }
       for (const e of v.message_echoes || []) {
-        events.push({ kind: 'echo', to: e.to, id: e.id, type: e.type, text: e.text?.body || `[${e.type}]` });
+        events.push({ kind: 'echo', to: e.to, id: e.id, type: e.type, text: e.text?.body || `[${e.type}]`, phoneNumberId: v.metadata?.phone_number_id || null });
       }
     }
   }
@@ -93,11 +93,11 @@ function splitMessage(text, max = 1500) {
 }
 
 // preview: false stops WhatsApp adding a link preview card (used for team alerts)
-async function sendText(to, text, { preview = true } = {}) {
+async function sendText(to, text, { preview = true, from = null } = {}) {
   if (captured(to, text)) return;
   for (const body of splitMessage(text)) {
     if (config.dryRun) { console.log(`[DRY RUN → ${to}]\n${body}\n`); continue; }
-    await post(`${config.meta.phoneNumberId}/messages`, {
+    await post(`${from || config.meta.phoneNumberId}/messages`, {
       messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'text',
       text: { body, preview_url: preview },
     });
@@ -119,10 +119,10 @@ async function sendTemplate(to, name, language, bodyParams = []) {
 }
 
 // Blue ticks + "typing…" while Joy works on the reply
-async function markReadAndTyping(messageId) {
+async function markReadAndTyping(messageId, from = null) {
   if (config.dryRun || testCapture.getStore()) return;
   try {
-    await post(`${config.meta.phoneNumberId}/messages`, {
+    await post(`${from || config.meta.phoneNumberId}/messages`, {
       messaging_product: 'whatsapp', status: 'read', message_id: messageId, typing_indicator: { type: 'text' },
     });
   } catch (e) {

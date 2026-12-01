@@ -98,9 +98,16 @@ function mount(app, keyOk) {
     if (session?.is_on_biz_app === false) out.warning = 'Meta reports this number is NOT on the WhatsApp Business app (no coexistence).';
 
     // 1. code → business token (lives only in memory for these calls)
-    const p = new URLSearchParams({ client_id: config.meta.appId, client_secret: config.meta.appSecret, code });
-    const tr = await fetch(`${graph('oauth/access_token')}?${p}`, { signal: AbortSignal.timeout(30000) });
-    const tj = await tr.json().catch(() => ({}));
+    // The JS SDK's code is tied to a redirect address Meta doesn't tell us; try the usual ones.
+    const host = req.get('x-forwarded-host') || req.get('host');
+    let tj = {}, tr = { status: 0 };
+    for (const redirect of [null, `https://${host}/connect`, `https://${host}/connect/`, `https://${host}/`, '']) {
+      const p = new URLSearchParams({ client_id: config.meta.appId, client_secret: config.meta.appSecret, code });
+      if (redirect !== null) p.set('redirect_uri', redirect);
+      tr = await fetch(`${graph('oauth/access_token')}?${p}`, { signal: AbortSignal.timeout(30000) });
+      tj = await tr.json().catch(() => ({}));
+      if (tj.access_token || !/redirect_uri/i.test(tj.error?.message || '')) break;
+    }
     if (!tj.access_token) {
       out.steps.token = `failed: ${tj.error?.message || tr.status}`;
       console.error('[connect]', out);

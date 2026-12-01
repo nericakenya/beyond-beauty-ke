@@ -248,11 +248,6 @@ async function createOrder({ phone, customerName, phoneGiven, address, zone, req
       pin ? `Map: ${mapLink(pin)}` : null,
       notes ? `Notes: ${notes}` : null,
     ].filter(Boolean).join('\n'),
-    free_delivery_nudge: (() => {
-      const freeFrom = z.freeFrom;
-      return t.delivery_fee && freeFrom && !promoResult && freeFrom > t.subtotal
-        ? `(Add ${ksh(freeFrom - t.subtotal)} to your order and enjoy *Free* delivery! 🚚)` : null;
-    })(),
   };
 }
 

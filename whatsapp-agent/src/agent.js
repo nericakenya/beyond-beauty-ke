@@ -11,6 +11,9 @@ const toolNames = new Map(TOOLS.map(t => [t.name.toLowerCase(), t.name]));
 //    system prompt never changes) ──────────────────────────────────────────────────────
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 
+// Greeting by the Nairobi clock: morning before 12:00, afternoon 12:00–17:00, evening after.
+const greetingFor = ({ hour }) => (hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening');
+
 function nairobiNow(now = new Date()) {
   const d = new Date(now.getTime() + 3 * 3600 * 1000); // Nairobi is UTC+3 all year
   return { day: d.getUTCDay(), hour: d.getUTCHours() + d.getUTCMinutes() / 60, label: `${DAYS[d.getUTCDay()]} ${d.toISOString().slice(0, 10)} ${d.toISOString().slice(11, 16)}` };
@@ -45,6 +48,7 @@ function contextNote({ phone, profileName, conv, text }) {
   return [
     'Context for this reply (from the system, not from the customer):',
     `• Time in Nairobi: ${now.label} — ${withinBusinessHours(now) ? 'within business hours' : 'outside business hours'}. An order placed now is processed ${dispatchDay(now)}.`,
+    `• Greeting to use if you greet: "${greetingFor(now)}" (by the Nairobi clock — not the customer's own greeting).`,
     `• Customer WhatsApp number: +${phone}${profileName ? `; WhatsApp name: ${profileName}` : ''}.`,
     `• ${conv.history.length ? 'Returning chat (earlier messages above).' : 'First message in this chat — end your reply with the sign-off "Joy, Beyond Beauty".'}`,
     `• This message looks like: ${messageSource(text)}.`,
@@ -108,4 +112,4 @@ async function reply({ conv, phone, profileName, userContent, text }) {
   throw new Error(`No reply after ${config.claude.maxToolRounds} tool rounds`);
 }
 
-module.exports = { reply, contextNote, messageSource, withinBusinessHours, dispatchDay, nairobiNow };
+module.exports = { reply, contextNote, messageSource, withinBusinessHours, dispatchDay, nairobiNow, greetingFor };

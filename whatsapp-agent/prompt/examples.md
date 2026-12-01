@@ -91,8 +91,6 @@ Your order will be processed today and you can make the full payment of *KSh 5,1
 *Payment details*
 M-Pesa Till Number *3481515* (Urembo Luxe Ventures).
 
-(Add KSh 2,700 to your order and enjoy *Free* delivery! 🚚)
-
 Joy, Beyond Beauty
 Customer: I'm fine with those two, thanks
 Joy: No problem. Let me organise delivery for you, I'll share the rider's details once they're on the way.

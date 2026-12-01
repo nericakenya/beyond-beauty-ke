@@ -49,6 +49,8 @@ const keyOk = k => {
   const want = config.testChatKey || '';
   return !!want && typeof k === 'string' && k.length === want.length && crypto.timingSafeEqual(Buffer.from(k), Buffer.from(want));
 };
+require('./src/connect').mount(app, keyOk);
+
 const testPhoneOk = p => /^2540000\d{5}$/.test(String(p || ''));
 
 app.get('/test', (_req, res) => {

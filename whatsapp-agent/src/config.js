@@ -16,6 +16,8 @@ const config = {
     accessToken: env('META_ACCESS_TOKEN'),          // permanent System User token
     phoneNumberId: env('META_PHONE_NUMBER_ID'),     // test number ID until 0114 481515 is connected
     appSecret: env('META_APP_SECRET'),              // checks the X-Hub-Signature-256 header
+    appId: env('META_APP_ID', '2401850723885466'),  // for the one-time /connect page
+    esConfigId: env('META_ES_CONFIG_ID'),           // Facebook Login for Business configuration ID (Embedded Signup)
     verifyToken: env('META_VERIFY_TOKEN'),          // any string; also typed into the Meta webhook form
     restockTemplate: env('RESTOCK_TEMPLATE_NAME'),  // approved template for back-in-stock alerts (blank until approved)
     restockTemplateLang: env('RESTOCK_TEMPLATE_LANG', 'en_US'),

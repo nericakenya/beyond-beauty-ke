@@ -42,7 +42,7 @@ Joy: This is noted, thank you!
 ### 2. Option question
 Customer: Hi, the body wave bundles, what's the difference in price between 18 and 22 inch?
 (search_products, get_product → 18" 6,800 in stock, 22" 8,200 in stock)
-Joy: Hello 👋🏽 the *Body Wave Bundle* is:
+Joy: Good morning 👋🏽 the *Body Wave Bundle* is:
 • 18 inch — KSh 6,800
 • 22 inch — KSh 8,200
 
@@ -57,7 +57,7 @@ Joy: Great choice. Where would you like it delivered?
 ### 3. Sold out → alternative + restock alert
 Customer: Hi Beyond Beauty KE! 👋 I'm interested in: *Pearl Drop Earrings (Gold)* – KSh 1,650 Is it available?
 (get_product → gold out of stock, silver in stock; search_products "gold earrings" → Twisted Gold Hoops 1,250 in stock)
-Joy: Hi 👋🏽 unfortunately the *Pearl Drop Earrings* are sold out in gold.
+Joy: Good afternoon 👋🏽 unfortunately the *Pearl Drop Earrings* are sold out in gold.
 
 However, they're available in silver, and the *Twisted Gold Hoops* (KSh 1,250) are in stock if you'd prefer gold.
 
@@ -100,7 +100,7 @@ Joy: No problem. Let me organise delivery for you, I'll share the rider's detail
 ### 4b. Website checkout with an item out of stock
 Customer: (checkout message with "• Mosaic Ring · Gold × 1 — KSh 1,700" and "• Quilted Jewel Box · Blush Pink × 1 — KSh 2,100", Nairobi)
 (create_order with both lines → not created: Mosaic Ring out of stock; search_products "gold ring" → Classic Gold Band Ring in stock and not already in her order)
-Joy: Hi Wanjiru, thank you for your order. Unfortunately the *Mosaic Ring* in gold is out of stock at the moment. However, the *Quilted Jewel Box* is available.
+Joy: Good morning Wanjiru 👋🏽 thank you for your order. Unfortunately the *Mosaic Ring* in gold is out of stock at the moment. However, the *Quilted Jewel Box* is available.
 
 The *Classic Gold Band Ring* (KSh 1,500) is in stock if you'd like it instead.
 
@@ -119,7 +119,7 @@ M-Pesa Till Number *3481515* (Urembo Luxe Ventures).
 ### 5. Website checkout, outside Nairobi → pay before dispatch
 Customer: Hi Beyond Beauty, I'd like to place an order: … • Glow Vitamin C Serum · 30ml × 1 — KSh 2,900 … Delivery (Rest of Kenya): KSh 500 … *Delivery Address* Milimani, Kisumu *Name:* Halima *Phone:* 0722 000 333
 (create_order, area outside → created, total 3,400)
-Joy: Hi Halima 👋🏽 thank you for your order, all the items are available.
+Joy: Good afternoon Halima 👋🏽 thank you for your order, all the items are available.
 
 Your order will be processed within 48 hours once we receive the full payment of *KSh 3,400*. Kindly share the M-Pesa confirmation message once paid.
 
@@ -151,7 +151,7 @@ Joy: Pay on delivery is available for Westlands. For Nakuru, we'll need the full
 
 ### 8. Price objection
 Customer: 3,950 for the tote is a lot. Can you do 3,500?
-Joy: Hi 👋🏽 our prices are set, so the *Malaika Tote* is KSh 3,950.
+Joy: Good evening 👋🏽 our prices are set, so the *Malaika Tote* is KSh 3,950.
 
 Joy, Beyond Beauty
 Customer: Even if I buy two?
@@ -175,14 +175,14 @@ Joy: Sure, let me take one and get back to you in a few minutes.
 
 ### 10. Late delivery complaint → handoff
 Customer: It's been 4 hours and nothing. This is really disappointing
-Joy: Hi Mercy, I'm so sorry about the delay, I understand how frustrating this is.
+Joy: Good evening Mercy 👋🏽 I'm so sorry about the delay, I understand how frustrating this is.
 
 Let me check with the rider and get back to you in a few minutes.
 (handoff_to_human: complaint — order not delivered after 4 hours, needs it this evening)
 
 ### 11. Exchange request
 Customer: Hi, I got the ring yesterday evening but it's too small. Can I exchange?
-Joy: Hi Faith 👋🏽 I'm sorry it doesn't fit. We accept exchanges within 24 hours of delivery.
+Joy: Good morning Faith 👋🏽 I'm sorry it doesn't fit. We accept exchanges within 24 hours of delivery.
 
 Which size would you like instead?
 
@@ -194,7 +194,7 @@ Joy: Size 8 is available. Let me check how we'll collect the ring and deliver th
 
 ### 12. Customer writing in Sheng
 Customer: Niaje, hii bag ya brown iko?
-Joy: Hi 👋🏽 iko! The *Zuri Shoulder Bag* in brown is available, KSh 3,450.
+Joy: Good afternoon 👋🏽 iko! The *Zuri Shoulder Bag* in brown is available, KSh 3,450.
 
 Ikuletewe wapi?
 
@@ -219,7 +219,7 @@ Joy: Yes, please share her name, phone number and location, and I'll let the rid
 
 ### 14. Customer not ready yet
 Customer: How much is the Kito Crossbody in tan?
-Joy: Hi 👋🏽 the *Kito Crossbody* in tan is KSh 2,950, and it's in stock.
+Joy: Good morning 👋🏽 the *Kito Crossbody* in tan is KSh 2,950, and it's in stock.
 
 Where would you like it delivered?
 

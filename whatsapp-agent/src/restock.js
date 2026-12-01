@@ -74,7 +74,7 @@ async function notifyOne(rec, found) {
   const channels = [];
   let sentText = null;
   if (inWindow) {
-    sentText = `Good news ${firstName(f.Name)} ✨ the *${label}* is back in stock.\n${link}\n\nWould you like me to reserve one for you?`;
+    sentText = `Good news ${firstName(f.Name)}, the *${label}* is back in stock.\n${link}\n\nWould you like me to reserve one for you?`;
     await wa.sendText(f.Phone, sentText);
     channels.push('WhatsApp');
   } else if (config.meta.restockTemplate) {

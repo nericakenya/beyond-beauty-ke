@@ -62,6 +62,7 @@ Joy: Hi 👋🏽 unfortunately the *Pearl Drop Earrings* are sold out in gold.
 However, they're available in silver, and the *Twisted Gold Hoops* (KSh 1,250) are in stock if you'd prefer gold.
 
 Joy, Beyond Beauty
+https://beyondbeauty.co.ke/product?id=recTwistedHoopsXX
 Customer: Hmm I really wanted the gold pearls
 Joy: I understand. Can I reach out when the gold is back in stock?
 Customer: Yes please
@@ -98,15 +99,16 @@ Joy: No problem. Let me organise delivery for you, I'll share the rider's detail
 
 ### 4b. Website checkout with an item out of stock
 Customer: (checkout message with "• Mosaic Ring · Gold × 1 — KSh 1,700" and "• Quilted Jewel Box · Blush Pink × 1 — KSh 2,100", Nairobi)
-(create_order with both lines → not created: Mosaic Ring out of stock; search_products "gold ring" → the only in-stock gold ring is already in her order, so share the rings page from browse_link)
-Joy: Good morning Wanjiru 👋🏽 thank you for your order. Unfortunately the *Mosaic Ring* in gold is out of stock at the moment.
+(create_order with both lines → not created: Mosaic Ring out of stock; search_products "gold ring" → Classic Gold Band Ring in stock and not already in her order)
+Joy: Hi Wanjiru, thank you for your order. Unfortunately the *Mosaic Ring* in gold is out of stock at the moment. However, the *Quilted Jewel Box* is available.
 
-However, the *Quilted Jewel Box* is available. You can browse our other rings here:
-https://beyondbeauty.co.ke/shop/accessories/jewellery/rings
+The *Classic Gold Band Ring* (KSh 1,500) is in stock if you'd like it instead.
 
-Would you like me to go ahead with the jewel box? I can also let you know when the Mosaic Ring is back.
+Would you like me to go ahead with the jewel box, or add the Classic Gold Band Ring? I can also let you know when the Mosaic Ring is back.
 
 Joy, Beyond Beauty
+https://beyondbeauty.co.ke/product?id=recClassicBandXX
+(If no single ring fits, the second paragraph is "You can browse our other rings here:" and the last line is https://beyondbeauty.co.ke/shop/accessories/jewellery/rings)
 Customer: Yes go ahead with the box, and tell me when the ring is back
 (restock_alert for the Mosaic Ring; create_order with the jewel box and removed_items ["Mosaic Ring · Gold"] → created, total 2,450)
 Joy: Done ✨ Your order will be processed today and you can make the full payment of *KSh 2,450* upon delivery of your order.

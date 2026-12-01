@@ -19,6 +19,8 @@ const config = {
     verifyToken: env('META_VERIFY_TOKEN'),          // any string; also typed into the Meta webhook form
     restockTemplate: env('RESTOCK_TEMPLATE_NAME'),  // approved template for back-in-stock alerts (blank until approved)
     restockTemplateLang: env('RESTOCK_TEMPLATE_LANG', 'en_US'),
+    alertTemplate: env('ALERT_TEMPLATE_NAME'),      // approved utility template for team alerts when the 24-hour window is closed
+    alertTemplateLang: env('ALERT_TEMPLATE_LANG', 'en_US'),
   },
 
   // Claude

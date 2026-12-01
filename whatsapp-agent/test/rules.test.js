@@ -154,3 +154,13 @@ test('checkout lines are parsed and every line must be in the order, at the quot
   assert.equal(p.length, 0);
   assert.deepEqual(orders.parseCheckoutLines('Hi, is the bag available?'), []);
 });
+
+test('team alerts are flattened for the WhatsApp template', () => {
+  const { forTemplate } = require('../src/notify');
+  const alert = "🛍️ New order BB-W1 — Amina (+254712345678)\n• Bag × 1  —  KSh 2,400  [SHB-021-STD]\n\nSubtotal KSh 2,400 · total KSh 2,850\n\tMap: https://www.google.com/maps?q=-1.2,36.8";
+  const flat = forTemplate(alert);
+  assert.ok(!/[\n\t]/.test(flat));
+  assert.ok(!/ {2,}/.test(flat));
+  assert.match(flat, /New order BB-W1 .* · • Bag × 1 — KSh 2,400 \[SHB-021-STD\] · Subtotal/);
+  assert.equal(forTemplate('x'.repeat(2000)).length, 900);
+});

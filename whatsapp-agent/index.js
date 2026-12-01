@@ -126,8 +126,17 @@ async function handleAdmin(ev) {
       if (!recs.length) return say('All chats are with Joy. Nothing needs you right now ✓');
       return say(recs.map(r => `• +${r.fields.Phone}${r.fields.Name ? ` (${r.fields.Name})` : ''}${r.fields['Needs attention'] ? ' ⚠️' : ''}\n  ${r.fields['Paused reason'] || ''}${r.fields['Paused until'] ? ` — until ${r.fields['Paused until'].slice(0, 16).replace('T', ' ')} UTC` : ''}`).join('\n'));
     }
+    case '#testalert': {
+      if (!config.meta.alertTemplate) return say('ALERT_TEMPLATE_NAME is not set on Railway yet.');
+      try {
+        await wa.sendTemplate(ev.from, config.meta.alertTemplate, config.meta.alertTemplateLang, ['this is a test alert from Joy. The team_alert template works.']);
+      } catch (e) {
+        return say(`The ${config.meta.alertTemplate} template could not be sent: ${e.message}`);
+      }
+      return;
+    }
     default:
-      return say('Commands:\n#status — chats waiting for you\n#pause 07XXXXXXXX — Joy stops replying to that number\n#release 07XXXXXXXX — hand the chat back to Joy');
+      return say('Commands:\n#status — chats waiting for you\n#pause 07XXXXXXXX — Joy stops replying to that number\n#release 07XXXXXXXX — hand the chat back to Joy\n#testalert — send yourself a test alert using the alert template');
   }
 }
 

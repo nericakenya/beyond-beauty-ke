@@ -98,10 +98,11 @@ Joy: No problem. Let me organise delivery for you, I'll share the rider's detail
 
 ### 4b. Website checkout with an item out of stock
 Customer: (checkout message with "• Mosaic Ring · Gold × 1 — KSh 1,700" and "• Quilted Jewel Box · Blush Pink × 1 — KSh 2,100", Nairobi)
-(create_order with both lines → not created: Mosaic Ring out of stock; search_products "gold ring" → Eternity Ring KSh 1,400 in stock)
+(create_order with both lines → not created: Mosaic Ring out of stock; search_products "gold ring" → the only in-stock gold ring is already in her order, so share the rings page from browse_link)
 Joy: Good morning Wanjiru 👋🏽 thank you for your order. Unfortunately the *Mosaic Ring* in gold is out of stock at the moment.
 
-However, the *Quilted Jewel Box* is available, and the *Eternity Ring* (KSh 1,400) is in stock if you'd like a gold ring instead.
+However, the *Quilted Jewel Box* is available. You can browse our other rings here:
+https://beyondbeauty.co.ke/shop/accessories/jewellery/rings
 
 Would you like me to go ahead with the jewel box? I can also let you know when the Mosaic Ring is back.
 

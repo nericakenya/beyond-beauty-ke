@@ -28,7 +28,7 @@ const itemsSchema = {
 const TOOLS = [
   {
     name: 'search_products',
-    description: 'Search the shop catalogue by words in the product name or category (e.g. "black shoulder bag", "snail mucin", "body wave 22"). Returns matching products with starting price, sale price and whether any option is in stock. Use get_product for exact options, stock and details.',
+    description: 'Search the shop catalogue by words in the product name or category (e.g. "black shoulder bag", "snail mucin", "body wave 22"). Returns matching products with starting price, sale price, whether any option is in stock, and browse_link (the category page, e.g. all rings). Products marked already_in_customers_order are in their current order — never offer those as alternatives. Use get_product for exact options, stock and details.',
     input_schema: {
       type: 'object',
       properties: {
@@ -165,7 +165,13 @@ const ksh = n => `KSh ${Number(n || 0).toLocaleString('en-KE')}`;
 async function runTool(name, input, ctx) {
   switch (name) {
     case 'search_products': {
-      const results = await shop.search(input.query, input.max_results || 8);
+      let results = await shop.search(input.query, input.max_results || 8);
+      // Mark products the customer already has in their checkout order — never offer those as alternatives
+      const inOrder = orders.parseCheckoutLines(ctx.checkoutText).map(l => l.product);
+      if (inOrder.length) {
+        const norm = n => String(n || '').toLowerCase().replace(/\s+/g, ' ').trim();
+        results = results.map(r => inOrder.some(p => norm(r.name) === p || norm(r.name).startsWith(p) || p.startsWith(norm(r.name))) ? { ...r, already_in_customers_order: true } : r);
+      }
       return results.length ? results : { results: [], note: 'Nothing matched. Try other words, or ask the customer for a photo or the product link.' };
     }
     case 'get_product': {

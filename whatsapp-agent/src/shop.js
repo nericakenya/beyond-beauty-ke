@@ -30,6 +30,9 @@ async function variantsFor(productId) {
 }
 
 const productUrl = p => `${config.shopUrl}/product?id=${p.id}`;
+// The product's category page, e.g. https://beyondbeauty.co.ke/shop/accessories/jewellery/rings
+const categoryUrl = p => { const path = [p.cat_slug, p.sub_slug, p.sec_slug].filter(Boolean).join('/'); return path ? `${config.shopUrl}/shop/${path}` : null; };
+const categoryName = p => p.sec_name || p.sub_name || p.cat_name || null;
 
 function variantLabel(v) {
   return [v.colour, v.size, v.length != null ? `${v.length}"` : null, v.texture].filter(Boolean).join(' / ') || 'Standard';
@@ -78,6 +81,8 @@ async function search(query, maxResults = 8) {
     in_stock: !p.sold_out && !p.badges?.includes('Coming Soon'),
     has_options: !!p.has_variants,
     link: productUrl(p),
+    browse_category: categoryName(p),
+    browse_link: categoryUrl(p),
   }));
 }
 
@@ -92,6 +97,8 @@ async function product(productId) {
     name: p.name,
     link: productUrl(p),
     category: [p.cat_name, p.sub_name, p.sec_name].filter(Boolean).join(' › '),
+    browse_category: categoryName(p),
+    browse_link: categoryUrl(p),
     badges: p.badges,
     description: trim(p.description),
     materials: trim(p.materials, 300),

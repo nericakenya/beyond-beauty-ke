@@ -48,27 +48,26 @@ window.fbAsyncInit = function () {
   const b = document.getElementById('go'); b.disabled = false; b.textContent = 'Connect WhatsApp';
 };
 window.addEventListener('message', (event) => {
-  if (!event.origin.endsWith('facebook.com')) return;
-  try {
-    const data = JSON.parse(event.data);
-    if (data.type === 'WA_EMBEDDED_SIGNUP') {
-      log('Meta says: ' + data.event + ' ' + JSON.stringify(data.data || {}));
-      if (String(data.event).startsWith('FINISH')) { session = { ...data.data, event: data.event }; finish(); }
-    }
-  } catch { /* other messages from Facebook */ }
+  if (!/(^|\.)facebook\.com$/.test(new URL(event.origin).hostname)) return;
+  let data = event.data;
+  if (typeof data === 'string') { try { data = JSON.parse(data); } catch { return; } }
+  if (!data || data.type !== 'WA_EMBEDDED_SIGNUP') return;
+  log('Meta says: ' + data.event + ' ' + JSON.stringify(data.data || {}));
+  if (String(data.event).startsWith('FINISH')) { session = { ...data.data, event: data.event }; finish(); }
 });
-function finish() {
-  if (sent || !session || !code) return;
+function finish(force) {
+  if (sent || !code || (!session && !force)) return;
   sent = true;
-  log('Finishing the connection on Joy’s server…');
+  log(session ? 'Finishing the connection on Joy’s server…' : 'No details from the pop-up — Joy’s server will look them up…');
   fetch('/connect/complete', { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ key: document.getElementById('key').value, code, session }) })
     .then(r => r.json()).then(r => log(JSON.stringify(r, null, 2))).catch(e => log('Error: ' + e.message));
 }
 document.getElementById('go').onclick = () => {
   if (!document.getElementById('key').value) { log('Enter the test key first.'); return; }
+  if (code) { log('Already signed in once — reload the page to start again.'); return; }
   FB.login((response) => {
-    if (response.authResponse) { code = response.authResponse.code; log('Got the sign-in code.'); finish(); }
+    if (response.authResponse) { code = response.authResponse.code; log('Got the sign-in code.'); finish(); setTimeout(() => finish(true), 6000); }
     else log('Pop-up closed without finishing: ' + JSON.stringify(response));
   }, {
     config_id: '${configId}',
@@ -91,12 +90,12 @@ function mount(app, keyOk) {
   app.post('/connect/complete', express.json(), async (req, res) => {
     const { key, code, session } = req.body || {};
     if (!keyOk(key)) return res.status(401).json({ error: 'Wrong test key' });
+    if (!ready() || !code) return res.status(400).json({ error: 'Missing sign-in code' });
     // v5 returns messaging_account_ids (the old waba_id values); v4 returned waba_id
-    const wabaId = session?.messaging_account_ids?.[0] || session?.waba_id;
-    const phoneId = session?.phone_number_id;
-    if (!ready() || !code || !wabaId || !phoneId) return res.status(400).json({ error: 'Missing code or session details' });
-    const out = { messaging_account_id: wabaId, phone_number_id: phoneId, on_business_app: session.is_on_biz_app ?? null, event: session.event, steps: {} };
-    if (session.is_on_biz_app === false) out.warning = 'Meta reports this number is NOT on the WhatsApp Business app (no coexistence).';
+    let wabaId = session?.messaging_account_ids?.[0] || session?.waba_id || null;
+    let phoneId = session?.phone_number_id || null;
+    const out = { messaging_account_id: wabaId, phone_number_id: phoneId, on_business_app: session?.is_on_biz_app ?? null, event: session?.event || null, steps: {} };
+    if (session?.is_on_biz_app === false) out.warning = 'Meta reports this number is NOT on the WhatsApp Business app (no coexistence).';
 
     // 1. code → business token (lives only in memory for these calls)
     const p = new URLSearchParams({ client_id: config.meta.appId, client_secret: config.meta.appSecret, code });
@@ -109,6 +108,29 @@ function mount(app, keyOk) {
     }
     const token = tj.access_token;
     out.steps.token = 'ok';
+
+    // No details from the pop-up: find the Messaging account and number this sign-in was granted
+    if (!wabaId || !phoneId) {
+      const dbg = await call('GET', `debug_token?input_token=${encodeURIComponent(token)}`, `${config.meta.appId}|${config.meta.appSecret}`);
+      const scopes = dbg.ok ? dbg.data.data?.granular_scopes || [] : [];
+      const ids = scopes.find(s => s.scope === 'whatsapp_business_management')?.target_ids
+        || scopes.find(s => s.scope === 'whatsapp_business_messaging')?.target_ids || [];
+      out.granted_accounts = ids;
+      if (!wabaId) wabaId = ids[ids.length - 1] || null;
+      if (wabaId && !phoneId) {
+        const nums = await call('GET', `${wabaId}/phone_numbers?fields=id,display_phone_number,verified_name,platform_type,status`, token);
+        out.numbers_found = nums.ok ? nums.data.data : nums.error;
+        const list = nums.ok ? nums.data.data || [] : [];
+        phoneId = (list.find(n => String(n.display_phone_number).replace(/\D/g, '').endsWith('114481515')) || list[0])?.id || null;
+      }
+      out.messaging_account_id = wabaId;
+      out.phone_number_id = phoneId;
+      if (!wabaId || !phoneId) {
+        out.error = 'Signed in, but Meta did not grant a WhatsApp number. The pop-up was probably closed before the WhatsApp steps were finished — reload and try again.';
+        console.error('[connect]', JSON.stringify(out));
+        return res.status(400).json(out);
+      }
+    }
 
     // 2. webhooks for this Messaging account → Joy's app
     const sub = await call('POST', `${wabaId}/subscribed_apps`, token);

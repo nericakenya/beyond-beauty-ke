@@ -236,6 +236,7 @@ function mapRecord(record, catMap = {}) {
     id: record.id,
     name: f['Product Name'] || '',
     style_code: f['Style Code'] || null, // e.g. RNG-002 — shown in WhatsApp order messages
+    status: f['Status'] || null,         // Draft products are hidden from the live site (getProducts)
     description: f['Product Description'] || '',
     price: saleIsActive ? salePrice : price,
     original_price: saleIsActive ? price : null,
@@ -288,12 +289,19 @@ async function fetchAllFromAirtable() {
   return records.map(r => mapRecord(r, byId));
 }
 
-async function getProducts() {
+// Every product, Drafts included (admin only)
+async function getAllProducts() {
   if (cache.data && Date.now() - cache.fetchedAt < CACHE_TTL) return cache.data;
   const products = await fetchAllFromAirtable();
   cache = { data: products, fetchedAt: Date.now() };
   console.log(`[Airtable] Fetched ${products.length} products`);
   return products;
+}
+
+// Live products: anything with Status = Draft stays off the site (shop, product pages,
+// link previews, homepage, WhatsApp agent) until it is set to Active (or cleared).
+async function getProducts() {
+  return (await getAllProducts()).filter(p => p.status !== 'Draft');
 }
 
 // ── COLOUR CARDS ──
@@ -466,7 +474,7 @@ router.get('/refresh', adminAuth, async (req, res) => {
     menuGroupCache   = { data: null, fetchedAt: 0 };
     allVariantsCache = { data: null, fetchedAt: 0 };
     const products = await getProducts();
-    res.json({ refreshed: true, count: products.length });
+    res.json({ refreshed: true, count: products.length, drafts_hidden: (await getAllProducts()).length - products.length });
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -476,7 +484,7 @@ router.get('/refresh', adminAuth, async (req, res) => {
 router.get('/all', adminAuth, async (req, res) => {
   try {
     cache = { data: null, fetchedAt: 0 };
-    res.json(await getProducts());
+    res.json(await getAllProducts());
   } catch (err) {
     res.status(500).json({ error: err.message });
   }
@@ -526,4 +534,5 @@ router.get('/:id', async (req, res) => {
 
 module.exports = router;
 module.exports.getProducts = getProducts;
+module.exports.getAllProducts = getAllProducts;
 module.exports.toShopCards = toShopCards;

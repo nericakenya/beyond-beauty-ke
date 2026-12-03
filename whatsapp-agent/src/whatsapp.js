@@ -44,6 +44,11 @@ function parseWebhook(body) {
         else if (m.type === 'reaction') continue; // ignore emoji reactions
         events.push(ev);
       }
+      // Delivery reports. Meta accepts a message first and reports failures (e.g. 131047, the
+      // 24-hour window is closed) a few seconds later in a status webhook.
+      for (const s of v.statuses || []) {
+        events.push({ kind: 'status', id: s.id, status: s.status, recipient: s.recipient_id, errors: s.errors || [] });
+      }
       for (const e of v.message_echoes || []) {
         events.push({ kind: 'echo', to: e.to, id: e.id, type: e.type, text: e.text?.body || `[${e.type}]`, phoneNumberId: v.metadata?.phone_number_id || null });
       }
@@ -94,14 +99,17 @@ function splitMessage(text, max = 1500) {
 
 // preview: false stops WhatsApp adding a link preview card (used for team alerts)
 async function sendText(to, text, { preview = true, from = null } = {}) {
-  if (captured(to, text)) return;
+  if (captured(to, text)) return [];
+  const ids = [];
   for (const body of splitMessage(text)) {
     if (config.dryRun) { console.log(`[DRY RUN → ${to}]\n${body}\n`); continue; }
-    await post(`${from || config.meta.phoneNumberId}/messages`, {
+    const res = await post(`${from || config.meta.phoneNumberId}/messages`, {
       messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'text',
       text: { body, preview_url: preview },
     });
+    if (res?.messages?.[0]?.id) ids.push(res.messages[0].id);
   }
+  return ids; // Meta's message IDs — a later "failed" status webhook refers to these
 }
 
 // An approved message template (needed to message someone who hasn't chatted in 24 hours).

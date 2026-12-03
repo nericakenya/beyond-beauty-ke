@@ -5,7 +5,8 @@ const { config, missingSettings } = require('./src/config');
 const wa = require('./src/whatsapp');
 const conversations = require('./src/conversations');
 const agent = require('./src/agent');
-const { notifyAdmins } = require('./src/notify');
+const notify = require('./src/notify');
+const { notifyAdmins } = notify;
 const { phoneDigits } = require('./src/orders');
 const restock = require('./src/restock');
 const payments = require('./src/payments');
@@ -33,6 +34,8 @@ app.post('/webhook', express.raw({ type: '*/*', limit: '2mb' }), (req, res) => {
   let body;
   try { body = JSON.parse(req.body.toString('utf8')); } catch { return; }
   for (const ev of wa.parseWebhook(body)) {
+    if (ev.kind === 'status') { notify.handleStatus(ev).catch(e => console.error('[status]', e.message)); continue; }
+    if (ev.kind === 'message') notify.noteInbound(ev.from);
     const phone = ev.kind === 'echo' ? ev.to : ev.from;
     if (!phone || conversations.alreadySeen(ev.id)) continue;
     // Trial list (REPLY_ONLY_TO): ignore everyone else entirely — the team handles them in the app

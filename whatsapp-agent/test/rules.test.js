@@ -170,3 +170,10 @@ test('each event remembers which business number it came in on', () => {
   const ev = wa.parseWebhook({ entry: [{ changes: [{ value: { metadata: { phone_number_id: '555' }, messages: [{ from: '254700000001', id: 'x', type: 'text', text: { body: 'hi' } }] } }] }] });
   assert.equal(ev[0].phoneNumberId, '555');
 });
+
+test('delivery reports are parsed so failed alerts can be resent', () => {
+  const { parseWebhook } = require('../src/whatsapp');
+  const evs = parseWebhook({ entry: [{ changes: [{ value: { metadata: { phone_number_id: '1' }, statuses: [
+    { id: 'wamid.X', status: 'failed', recipient_id: '254700000000', errors: [{ code: 131047, title: 'Re-engagement message' }] }] } }] }] });
+  assert.deepEqual(evs.map(e => [e.kind, e.id, e.status, e.errors[0].code]), [['status', 'wamid.X', 'failed', 131047]]);
+});

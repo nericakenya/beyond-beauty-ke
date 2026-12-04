@@ -24,15 +24,19 @@ async function checkPaid() {
       const customer = customerId ? (await airtable.get(T.customers, customerId)).fields : null;
       const phone = String(customer?.Phone || '').replace(/\D/g, '').replace(/^0/, '254');
       if (!phone) continue;
-      const conv = await conversations.load(phone);
+      // The chat may be under a WhatsApp user ID (customer whose username hides their number,
+      // who gave this phone number for the order) — then the thank-you goes to that chat.
+      const found = await conversations.findByPhone(phone);
+      const chatId = found?.fields.Phone || phone;
+      const conv = await conversations.load(chatId);
       const last = conv.fields['Last message at'] ? new Date(conv.fields['Last message at']).getTime() : 0;
       if (Date.now() - last < WINDOW_MS) {
-        await wa.sendText(phone, THANK_YOU);
+        await wa.sendText(chatId, THANK_YOU);
         await conversations.save(conv, [...conv.history,
           { role: 'user', content: `[System: no new customer message — Janet confirmed payment for order ${o.fields['Web Ref']} on the till; the thank-you below was sent.]` },
           { role: 'assistant', content: THANK_YOU }]);
       } else {
-        await notifyAdmins(`💳 Order ${o.fields['Web Ref']} is marked Paid, but +${phone} hasn't chatted in 24 hours, so WhatsApp won't let Joy send the thank-you. Please send it yourself as Joy.`);
+        await notifyAdmins(`💳 Order ${o.fields['Web Ref']} is marked Paid, but ${wa.chatLabel(chatId, conv.fields['WhatsApp username'])}${chatId !== phone ? ` (order phone +${phone})` : ''} hasn't chatted in 24 hours, so WhatsApp won't let Joy send the thank-you. Please send it yourself as Joy.`);
       }
       await airtable.update(T.orders, o.id, { 'Thank-you sent': true });
     } catch (e) {

@@ -177,3 +177,49 @@ test('delivery reports are parsed so failed alerts can be resent', () => {
     { id: 'wamid.X', status: 'failed', recipient_id: '254700000000', errors: [{ code: 131047, title: 'Re-engagement message' }] }] } }] }] });
   assert.deepEqual(evs.map(e => [e.kind, e.id, e.status, e.errors[0].code]), [['status', 'wamid.X', 'failed', 131047]]);
 });
+
+// WhatsApp usernames: Meta may leave out the phone number and send only a business-scoped user ID
+test('a customer whose username hides their number is still picked up (from_user_id)', () => {
+  const evs = wa.parseWebhook({ entry: [{ changes: [{ value: {
+    metadata: { phone_number_id: '1' },
+    contacts: [{ profile: { name: 'Geoffrey', username: 'okgeoffrey' }, user_id: 'KE.1349120865530274' }],
+    messages: [{ from_user_id: 'KE.1349120865530274', id: 'wamid.U', timestamp: '1', type: 'text', text: { body: "I'd like to enquire about a product." } }],
+  } }] }] });
+  assert.equal(evs.length, 1);
+  assert.deepEqual([evs[0].from, evs[0].phone, evs[0].userId, evs[0].username, evs[0].name], ['KE.1349120865530274', null, 'KE.1349120865530274', 'okgeoffrey', 'Geoffrey']);
+});
+
+test('a customer with a number keeps the number as the chat ID, and the user ID is kept too', () => {
+  const evs = wa.parseWebhook({ entry: [{ changes: [{ value: {
+    contacts: [{ profile: { name: 'Amina' }, wa_id: '254700000001', user_id: 'KE.555' }],
+    messages: [{ from: '254700000001', from_user_id: 'KE.555', id: 'wamid.P', type: 'text', text: { body: 'hi' } }],
+  } }] }] });
+  assert.deepEqual([evs[0].from, evs[0].phone, evs[0].userId, evs[0].name], ['254700000001', '254700000001', 'KE.555', 'Amina']);
+});
+
+test('replies go to "recipient" for a user ID and "to" for a number', () => {
+  assert.deepEqual(wa.recipientFields('KE.1349120865530274'), { recipient: 'KE.1349120865530274' });
+  assert.deepEqual(wa.recipientFields('KE.ENT.118157'), { recipient: 'KE.ENT.118157' });
+  assert.deepEqual(wa.recipientFields('254700000001'), { to: '254700000001' });
+  assert.equal(wa.chatLabel('KE.1', 'okgeoffrey'), '@okgeoffrey (no number shared)');
+  assert.equal(wa.chatLabel('254700000001'), '+254700000001');
+});
+
+test('echoes from the Business app to a username customer, system messages and shared contacts', () => {
+  const evs = wa.parseWebhook({ entry: [{ changes: [{ value: {
+    message_echoes: [{ to_user_id: 'KE.9', id: 'e1', type: 'text', text: { body: 'Hello' } }],
+    messages: [
+      { from_user_id: 'KE.9', id: 's1', type: 'system', system: { type: 'user_changed_user_id' } },
+      { from_user_id: 'KE.9', id: 'c1', type: 'contacts', contacts: [{ name: { formatted_name: 'Geoffrey' }, origin: 'contact_request', phones: [{ phone: '+254 712 345678', wa_id: '254712345678' }] }] },
+    ],
+  } }] }] });
+  assert.deepEqual(evs.map(e => [e.kind, e.from || e.to, e.type]), [['message', 'KE.9', 'contacts'], ['echo', 'KE.9', 'text']]);
+  assert.match(evs[0].text, /\+254 712 345678/);
+});
+
+test('the chat phone falls back to the number given for an order', () => {
+  assert.equal(conversations.contactPhone({ fields: {} }, '254700000001'), '254700000001');
+  assert.equal(conversations.contactPhone({ fields: { Phone: 'KE.9' } }, 'KE.9'), null);
+  assert.equal(conversations.contactPhone({ fields: { Phone: 'KE.9', 'Order phone': '254712345678' } }, 'KE.9'), '254712345678');
+  assert.equal(conversations.contactPhone({ fields: { Phone: '254700000001' } }, 'KE.9'), '254700000001');
+});

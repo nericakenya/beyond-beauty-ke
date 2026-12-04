@@ -95,7 +95,7 @@ async function notifyOne(rec, found) {
     // Nothing could reach them yet (no template, no email): keep it waiting, tell Janet once
     if ((f.Notes || '').includes(NEEDS_TEMPLATE_NOTE)) return false;
     await airtable.update(T, rec.id, { Notes: [f.Notes, NEEDS_TEMPLATE_NOTE].filter(Boolean).join('\n') });
-    await notifyAdmins(`🔔 ${label} is back in stock, but +${f.Phone} (${f.Name || 'customer'}) can't be reached automatically yet (no chat in the last 24 hours, no approved template${f.Email ? ', email not set up' : ', no email'}). Message them yourself as Joy.`);
+    await notifyAdmins(`🔔 ${label} is back in stock, but ${wa.chatLabel(f.Phone)}${wa.isUserId(f.Phone) ? ` [${f.Phone}]` : ''} (${f.Name || 'customer'}) can't be reached automatically yet (no chat in the last 24 hours, no approved template${f.Email ? ', email not set up' : ', no email'}). Message them yourself as Joy.`);
     return false;
   }
 

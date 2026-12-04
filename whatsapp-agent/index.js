@@ -35,7 +35,7 @@ app.post('/webhook', express.raw({ type: '*/*', limit: '2mb' }), (req, res) => {
   try { body = JSON.parse(req.body.toString('utf8')); } catch { return; }
   for (const ev of wa.parseWebhook(body)) {
     if (ev.kind === 'status') { notify.handleStatus(ev).catch(e => console.error('[status]', e.message)); continue; }
-    if (ev.kind === 'message') notify.noteInbound(ev.from);
+    if (ev.kind === 'message') notify.noteInbound(ev.phone || ev.from);
     const phone = ev.kind === 'echo' ? ev.to : ev.from;
     if (!phone || conversations.alreadySeen(ev.id)) continue;
     // Trial list (REPLY_ONLY_TO): ignore everyone else entirely — the team handles them in the app
@@ -54,7 +54,9 @@ const keyOk = k => {
 };
 require('./src/connect').mount(app, keyOk);
 
-const testPhoneOk = p => /^2540000\d{5}$/.test(String(p || ''));
+// Test customers: made-up numbers 2540000XXXXX, or KE.TESTXXXXX for a customer whose
+// WhatsApp username hides their number (Meta sends only a user ID).
+const testPhoneOk = p => /^(2540000|KE\.TEST)\d{5}$/.test(String(p || ''));
 
 app.get('/test', (_req, res) => {
   if (!config.testChatKey) return res.status(404).send('Test chat is switched off (set TEST_CHAT_KEY).');
@@ -70,7 +72,8 @@ app.post('/test/message', express.json(), async (req, res) => {
     await wa.testCapture.run(store, () => {
       const id = `test-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       if (asAdmin) return handleAdmin({ kind: 'message', from: config.adminNumbers[0] || 'admin', id, type: 'text', text: String(text) });
-      return conversations.enqueue(phone, () => handleCustomer({ kind: 'message', from: phone, name: name || 'Test Customer', id, type: 'text', text: String(text), timestamp: Date.now() / 1000 }));
+      const noNumber = wa.isUserId(phone);
+      return conversations.enqueue(phone, () => handleCustomer({ kind: 'message', from: phone, phone: noNumber ? null : phone, userId: noNumber ? phone : null, username: noNumber ? `test_${phone.slice(-5)}` : null, name: name || 'Test Customer', id, type: 'text', text: String(text), timestamp: Date.now() / 1000 }));
     });
     res.json({ messages: store.outbox.map(m => ({ to: m.to === phone ? 'customer' : 'janet', text: m.text })) });
   } catch (e) {
@@ -97,7 +100,7 @@ async function handle(ev) {
 // A person replied from the WhatsApp Business app: Joy steps back for a while and
 // remembers what was said, so she has the full picture if she picks the chat up again.
 async function handleEcho(ev) {
-  const conv = await conversations.load(ev.to);
+  const conv = await conversations.load(ev.to, { userId: ev.userId });
   const history = [...conv.history, { role: 'assistant', content: `[Sent as Joy by Janet from the WhatsApp Business app]: ${ev.text}` }];
   const pausedForGood = conv.fields['Bot paused'] && !conv.fields['Paused until'];
   await conversations.save(conv, history, pausedForGood ? {} : {
@@ -109,29 +112,32 @@ async function handleEcho(ev) {
 
 async function handleAdmin(ev) {
   const [cmd, arg] = ev.text.trim().split(/\s+/);
-  const target = arg ? phoneDigits(arg) : null;
+  // A phone number, a WhatsApp user ID (KE.…) or an @username
+  const target = arg ? (wa.isUserId(arg) || arg.startsWith('@') ? arg : phoneDigits(arg)) : null;
+  const label = c => wa.chatLabel(c.fields.Phone, c.fields['WhatsApp username']);
   const say = t => wa.sendText(ev.from, t, { from: ev.phoneNumberId });
   switch (cmd.toLowerCase()) {
     case '#release':
     case '#resume': {
       if (!target) return say('Usage: #release 07XXXXXXXX');
       const c = await conversations.findByPhone(target);
-      if (!c) return say(`No chat found for +${target}.`);
+      if (!c) return say(`No chat found for ${target}.`);
       await conversations.release(c);
-      return say(`✓ Joy is back on in the chat with +${target}.`);
+      return say(`✓ Joy is back on in the chat with ${label(c)}.`);
     }
     case '#pause':
     case '#takeover': {
       if (!target) return say('Usage: #pause 07XXXXXXXX');
-      const c = await conversations.load(target);
+      const c = await conversations.findByPhone(target) || (wa.isPhone(target) ? await conversations.load(target) : null);
+      if (!c) return say(`No chat found for ${target}.`);
       await conversations.pause(c, 'Paused by the team (#pause)');
-      return say(`✓ Joy is paused in the chat with +${target}. Send #release ${target} to hand it back.`);
+      return say(`✓ Joy is paused in the chat with ${label(c)}. Send #release ${c.fields.Phone} to hand it back.`);
     }
     case '#status': {
       const airtable = require('./src/airtable');
-      const recs = await airtable.list(config.airtable.tables.conversations, { formula: 'OR({Bot paused}, {Needs attention})', fields: ['Phone', 'Name', 'Paused reason', 'Paused until', 'Needs attention'], maxRecords: 20 });
+      const recs = await airtable.list(config.airtable.tables.conversations, { formula: 'OR({Bot paused}, {Needs attention})', fields: ['Phone', 'Name', 'WhatsApp username', 'Paused reason', 'Paused until', 'Needs attention'], maxRecords: 20 });
       if (!recs.length) return say('All chats are with Joy. Nothing needs you right now ✓');
-      return say(recs.map(r => `• +${r.fields.Phone}${r.fields.Name ? ` (${r.fields.Name})` : ''}${r.fields['Needs attention'] ? ' ⚠️' : ''}\n  ${r.fields['Paused reason'] || ''}${r.fields['Paused until'] ? ` — until ${r.fields['Paused until'].slice(0, 16).replace('T', ' ')} UTC` : ''}`).join('\n'));
+      return say(recs.map(r => `• ${label(r)}${wa.isUserId(r.fields.Phone) ? ` — ${r.fields.Phone}` : ''}${r.fields.Name ? ` (${r.fields.Name})` : ''}${r.fields['Needs attention'] ? ' ⚠️' : ''}\n  ${r.fields['Paused reason'] || ''}${r.fields['Paused until'] ? ` — until ${r.fields['Paused until'].slice(0, 16).replace('T', ' ')} UTC` : ''}`).join('\n'));
     }
     case '#testalert': {
       if (!config.meta.alertTemplate) return say('ALERT_TEMPLATE_NAME is not set on Railway yet.');
@@ -143,7 +149,7 @@ async function handleAdmin(ev) {
       return;
     }
     default:
-      return say('Commands:\n#status — chats waiting for you\n#pause 07XXXXXXXX — Joy stops replying to that number\n#release 07XXXXXXXX — hand the chat back to Joy\n#testalert — send yourself a test alert using the alert template');
+      return say('Commands:\n#status — chats waiting for you\n#pause 07XXXXXXXX — Joy stops replying to that number\n#release 07XXXXXXXX — hand the chat back to Joy\n(For a customer with no number shown, use their @username or the KE.… ID from the alert.)\n#testalert — send yourself a test alert using the alert template');
   }
 }
 
@@ -168,6 +174,10 @@ async function buildUserContent(ev) {
         console.error('[media]', e.message);
         return { content: `[The customer sent a photo that could not be opened.] ${text}`.trim(), logText: '[photo — failed to open]' };
       }
+    case 'contacts': {
+      const t = `[The customer shared a contact card: ${text}]`;
+      return { content: t, logText: t };
+    }
     case 'location': {
       const l = ev.location || {};
       const t = `[The customer shared a location pin: latitude ${l.lat}, longitude ${l.lng}${l.name ? `, "${l.name}"` : ''}${l.address ? `, ${l.address}` : ''}]`;
@@ -181,7 +191,10 @@ async function buildUserContent(ev) {
 }
 
 async function handleCustomer(ev) {
-  const conv = await conversations.load(ev.from);
+  const conv = await conversations.load(ev.from, { userId: ev.userId, username: ev.username });
+  const phone = conversations.contactPhone(conv, ev.from);   // null if WhatsApp hid their number and they haven't given one
+  const username = ev.username || conv.fields['WhatsApp username'] || null;
+  const who = wa.chatLabel(ev.from, username);
   const { content, logText } = await buildUserContent(ev);
   await conversations.setFields(conv, {
     'Last message at': new Date((ev.timestamp || Date.now() / 1000) * 1000).toISOString(),
@@ -199,22 +212,22 @@ async function handleCustomer(ev) {
   await wa.markReadAndTyping(ev.id, ev.phoneNumberId);
   const reply = t => wa.sendText(ev.from, t, { from: ev.phoneNumberId });
   try {
-    const out = await agent.reply({ conv, phone: ev.from, profileName: ev.name || conv.fields.Name, userContent: content, text: ev.text });
+    const out = await agent.reply({ conv, chatId: ev.from, phone, username, profileName: ev.name || conv.fields.Name, userContent: content, text: ev.text });
     if (out.refused) {
       await conversations.save(conv, [...conv.history, { role: 'user', content }]);
       await reply("Let me check on this and get back to you in a few minutes.");
       await conversations.pause(conv, 'Joy could not answer this message (model declined)');
       await conversations.setFields(conv, { 'Needs attention': true });
-      await notifyAdmins(`🙋 Chat needs you — +${ev.from}: Joy couldn't answer "${logText.slice(0, 200)}". Joy is paused there; send #release ${ev.from} to hand it back.`);
+      await notifyAdmins(`🙋 Chat needs you — ${who}: Joy couldn't answer "${logText.slice(0, 200)}". Joy is paused there; send #release ${ev.from} to hand it back.`);
       return;
     }
     if (out.text) await reply(out.text);
     await conversations.save(conv, out.messages);
   } catch (e) {
-    console.error(`[agent +${ev.from}]`, e);
+    console.error(`[agent ${ev.from}]`, e);
     await conversations.save(conv, [...conv.history, { role: 'user', content }]).catch(() => {});
     await reply("Let me check on this and get back to you in a few minutes.").catch(() => {});
-    await notifyAdmins(`⚠️ Joy hit an error replying to +${ev.from}: ${e.message.slice(0, 200)}\nTheir message: "${logText.slice(0, 200)}"`);
+    await notifyAdmins(`⚠️ Joy hit an error replying to ${who}: ${e.message.slice(0, 200)}\nTheir message: "${logText.slice(0, 200)}"`);
   }
 }
 

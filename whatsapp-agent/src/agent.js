@@ -43,13 +43,15 @@ function messageSource(text) {
   return 'direct WhatsApp message';
 }
 
-function contextNote({ phone, profileName, conv, text }) {
+function contextNote({ phone, username, profileName, conv, text }) {
   const now = nairobiNow();
   return [
     'Context for this reply (from the system, not from the customer):',
     `• Time in Nairobi: ${now.label} — ${withinBusinessHours(now) ? 'within business hours' : 'outside business hours'}. An order placed now is processed ${dispatchDay(now)}.`,
     `• Greeting to use if you greet: "${greetingFor(now)}" (by the Nairobi clock — not the customer's own greeting).`,
-    `• Customer WhatsApp number: +${phone}${profileName ? `; WhatsApp name: ${profileName}` : ''}.`,
+    phone
+      ? `• Customer phone number: +${phone}${profileName ? `; WhatsApp name: ${profileName}` : ''}${username ? `; WhatsApp username: @${username}` : ''}.`
+      : `• This customer uses a WhatsApp username${username ? ` (@${username})` : ''}${profileName ? `, WhatsApp name: ${profileName}` : ''}, and WhatsApp has NOT shared their phone number with us. Chat normally. Only when they want to order: use the phone number in their checkout message if there is one; otherwise ask once, warmly, for the phone number for delivery and M-Pesa. Pass it to create_order as phone_given. Don't explain usernames or say we can't see their number.`,
     `• ${conv.history.length ? 'Returning chat (earlier messages above).' : 'First message in this chat — end your reply with the sign-off "Joy, Beyond Beauty".'}`,
     `• This message looks like: ${messageSource(text)}.`,
     conv.fields['Web Ref'] ? `• Latest order reference in this chat: ${conv.fields['Web Ref']} (use my_orders for its status).` : null,
@@ -57,15 +59,15 @@ function contextNote({ phone, profileName, conv, text }) {
 }
 
 // ── The loop ────────────────────────────────────────────────────────────────────────
-async function reply({ conv, phone, profileName, userContent, text }) {
+async function reply({ conv, chatId, phone, username, profileName, userContent, text }) {
   // The most recent website checkout message in this chat (this message or an earlier one)
   const lastCheckout = [{ content: text }, ...[...conv.history].reverse()].map(m => typeof m.content === 'string' ? m.content : (m.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n'))
     .find(t => /I['’]d like to place an order/i.test(t || '')) || null;
-  const ctx = { phone, profileName, conv, checkoutText: lastCheckout };
+  const ctx = { chatId: chatId || phone, phone, username, profileName, conv, checkoutText: lastCheckout };
   const messages = [
     ...conv.history,
     { role: 'user', content: userContent },
-    { role: 'system', content: contextNote({ phone, profileName, conv, text }) },
+    { role: 'system', content: contextNote({ phone, username, profileName, conv, text }) },
   ];
 
   for (let round = 0; round < config.claude.maxToolRounds; round++) {
@@ -82,7 +84,7 @@ async function reply({ conv, phone, profileName, userContent, text }) {
     });
 
     if (res.stop_reason === 'refusal') {
-      console.warn(`[agent] refusal (${res.stop_details?.category || 'no category'}) for +${phone}`);
+      console.warn(`[agent] refusal (${res.stop_details?.category || 'no category'}) for ${chatId || phone}`);
       return { text: null, refused: true, messages };
     }
 

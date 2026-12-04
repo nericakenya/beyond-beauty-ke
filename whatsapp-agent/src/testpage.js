@@ -25,6 +25,7 @@ module.exports = `<!doctype html>
   <input id="key" type="password" placeholder="Test key">
   <input id="name" placeholder="Customer name" value="Test Customer">
   <button class="secondary" id="reset" type="button">New customer</button>
+  <button class="secondary" id="resetUser" type="button" title="A customer whose WhatsApp username hides their number: Meta sends only a user ID">New username customer (no number)</button>
 </header>
 <div id="chat"><div class="note">Messages here go to the real Joy (same prices, stock and rules). Nothing is sent on WhatsApp. Orders made here are marked TEST in Airtable.</div></div>
 <form id="f">
@@ -35,13 +36,16 @@ module.exports = `<!doctype html>
 <script>
 const $ = id => document.getElementById(id);
 $('key').value = localStorage.joyTestKey || '';
-const newPhone = () => '2540000' + String(Math.floor(Math.random() * 1e5)).padStart(5, '0');
+const rand5 = () => String(Math.floor(Math.random() * 1e5)).padStart(5, '0');
+const newPhone = () => '2540000' + rand5();
+const newUserId = () => 'KE.TEST' + rand5();
+const describe = p => p.startsWith('KE.') ? 'username customer @test_' + p.slice(-5) + ' — WhatsApp shares no number (ID ' + p + ')' : '+' + p;
 let phone = localStorage.joyTestPhone || (localStorage.joyTestPhone = newPhone());
 const esc = s => s.replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 const fmt = s => esc(s).replace(/\\*([^*\\n]+)\\*/g, '<b>$1</b>').replace(/(^|\\s)_([^_\\n]+)_/g, '$1<i>$2</i>');
 function add(cls, text) { const d = document.createElement('div'); d.className = 'msg ' + cls; d.innerHTML = fmt(text); $('chat').appendChild(d); scrollTo(0, document.body.scrollHeight); return d; }
 function note(text) { const d = document.createElement('div'); d.className = 'note'; d.textContent = text; $('chat').appendChild(d); scrollTo(0, document.body.scrollHeight); return d; }
-note('Customer number for this test: +' + phone);
+note('Customer for this test: ' + describe(phone));
 async function post(path, body) {
   localStorage.joyTestKey = $('key').value;
   const r = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ key: $('key').value, phone, ...body }) });
@@ -63,9 +67,11 @@ $('f').onsubmit = async e => {
   } catch (err) { typing.textContent = 'Error: ' + err.message; }
 };
 $('text').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); $('f').requestSubmit(); } });
-$('reset').onclick = async () => {
+async function newCustomer(make) {
   try { await post('/test/reset', {}); } catch (err) { /* ignore */ }
-  phone = localStorage.joyTestPhone = newPhone();
-  $('chat').innerHTML = ''; note('New test customer: +' + phone);
-};
+  phone = localStorage.joyTestPhone = make();
+  $('chat').innerHTML = ''; note('New test customer: ' + describe(phone));
+}
+$('reset').onclick = () => newCustomer(newPhone);
+$('resetUser').onclick = () => newCustomer(newUserId);
 </script></body></html>`;

@@ -146,7 +146,7 @@ async function ordersForPhone(phone, limit = 5) {
 }
 
 // Creates Customer (if new), Order and Order Items. Idempotent on the reference.
-async function createOrder({ phone, customerName, phoneGiven, address, zone, requestedLines, promoCode, ref, notes, pin, checkoutText, removedItems = [], acceptedNewPrices = false }) {
+async function createOrder({ phone, test = false, whatsappChat = null, customerName, phoneGiven, address, zone, requestedLines, promoCode, ref, notes, pin, checkoutText, removedItems = [], acceptedNewPrices = false }) {
   if (ref) {
     const dup = await findOrderByRef(ref);
     if (dup) {
@@ -206,8 +206,9 @@ async function createOrder({ phone, customerName, phoneGiven, address, zone, req
     'Web Ref': orderRef,
     'Promo Code': promoResult ? [promoResult.record_id] : undefined,
     Notes: [
-      phone.startsWith('2540000') ? 'TEST ORDER from the /test chat page — safe to delete.' : null,
+      test || phone.startsWith('2540000') ? 'TEST ORDER from the /test chat page — safe to delete.' : null,
       `Placed ${nairobiStamp()} via WhatsApp (Joy, agent). Area: ${z.label}; payment ${z.payment}.`,
+      whatsappChat ? `WhatsApp chat: ${whatsappChat} — WhatsApp did not share their number; ${intlPhone(phone)} is the number they gave.` : null,
       phoneGiven && last9(phoneGiven) !== last9(phone) ? `Phone given in order: ${phoneGiven} (WhatsApp ${intlPhone(phone)}).` : null,
       pin ? `Map: ${mapLink(pin)}` : null,
       notes || null,
@@ -251,15 +252,15 @@ async function createOrder({ phone, customerName, phoneGiven, address, zone, req
   };
 }
 
-async function logPaymentClaim({ phone, ref, mpesaCode, amount, payerName, paidAt }) {
+async function logPaymentClaim({ phone, chat = null, ref, mpesaCode, amount, payerName, paidAt }) {
   let rec = ref ? await findOrderByRef(ref) : null;
-  if (!rec) {
+  if (!rec && phone) {
     const c = await findCustomer(phone);
     const ids = c?.fields.Orders || [];
     if (ids.length) rec = await airtable.get(T.orders, ids[ids.length - 1]);
   }
   if (!rec) return { ok: false, problem: 'No order found for this customer — hand over to the team.' };
-  const line = `${nairobiStamp()} · M-Pesa ${mpesaCode || '?'} · ${amount ? ksh(amount) : 'amount ?'} · payer ${payerName || '?'}${paidAt ? ` · paid ${paidAt}` : ''} · from WhatsApp ${intlPhone(phone)} — UNVERIFIED`;
+  const line = `${nairobiStamp()} · M-Pesa ${mpesaCode || '?'} · ${amount ? ksh(amount) : 'amount ?'} · payer ${payerName || '?'}${paidAt ? ` · paid ${paidAt}` : ''} · from WhatsApp ${phone ? intlPhone(phone) : chat || '?'} — UNVERIFIED`;
   const prev = rec.fields['Payment claim'];
   await airtable.update(T.orders, rec.id, { 'Payment claim': prev ? `${prev}\n${line}` : line });
   const s = orderSummary(rec);

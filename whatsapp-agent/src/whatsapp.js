@@ -5,7 +5,17 @@ const { AsyncLocalStorage } = require('async_hooks');
 // Test chat (/test page): everything Joy would send during a test message is collected here
 // instead of going to WhatsApp. Test customers use made-up numbers starting 2540000.
 const testCapture = new AsyncLocalStorage();
-const isTestNumber = to => String(to).startsWith('2540000');
+const isTestNumber = to => String(to).startsWith('2540000') || String(to).startsWith('KE.TEST');
+
+// Customers who use a WhatsApp username may reach us WITHOUT a phone number: Meta then
+// identifies them only by a business-scoped user ID (BSUID, e.g. "KE.1349120865530274"),
+// and we reply to that ID with "recipient" instead of "to". A chat ID is a phone number
+// (digits) or a BSUID.
+const isUserId = id => /^[A-Z]{2}\.[A-Za-z0-9.]+$/.test(String(id || ''));
+const isPhone = id => /^\d{7,15}$/.test(String(id || ''));
+const recipientFields = id => isUserId(id) ? { recipient: id } : { to: id };
+// How a chat is named in alerts to the team
+const chatLabel = (id, username) => isUserId(id) ? (username ? `@${username} (no number shared)` : 'a WhatsApp username customer (no number shared)') : `+${id}`;
 function captured(to, text) {
   const store = testCapture.getStore();
   if (store) { store.outbox.push({ to, text }); return true; }
@@ -26,21 +36,31 @@ function validSignature(rawBody, header) {
 }
 
 // Turns a webhook body into a flat list of events:
-//   { kind: 'message', from, name, id, type, text, mediaId, mimeType, location, timestamp }
-//   { kind: 'echo', to, id, type, text }   (a person replied from the WhatsApp Business app — coexistence)
+//   { kind: 'message', from, phone, userId, username, name, id, type, text, mediaId, mimeType, location, timestamp }
+//   { kind: 'echo', to, userId, id, type, text }   (a person replied from the WhatsApp Business app — coexistence)
+// "from"/"to" is the chat ID: the phone number when Meta sends it, else the BSUID.
 function parseWebhook(body) {
   const events = [];
   for (const entry of body?.entry || []) {
     for (const change of entry.changes || []) {
       const v = change.value || {};
-      const names = Object.fromEntries((v.contacts || []).map(c => [c.wa_id, c.profile?.name]));
+      const contactFor = (phone, userId) => (v.contacts || []).find(c => (userId && c.user_id === userId) || (phone && c.wa_id === phone)) || {};
       for (const m of v.messages || []) {
-        const ev = { kind: 'message', from: m.from, name: names[m.from] || null, id: m.id, type: m.type, timestamp: Number(m.timestamp) || null, text: null, phoneNumberId: v.metadata?.phone_number_id || null };
+        if (m.type === 'system') { console.log(`[webhook] system message ignored: ${m.system?.type || '?'} ${m.system?.body || ''}`); continue; }
+        const chatId = m.from || m.from_user_id;
+        if (!chatId) { console.warn('[webhook] message with no phone number and no user ID — ignored:', JSON.stringify(m).slice(0, 300)); continue; }
+        const contact = contactFor(m.from, m.from_user_id);
+        const ev = {
+          kind: 'message', from: chatId, phone: m.from || null, userId: m.from_user_id || contact.user_id || null,
+          username: contact.profile?.username || null, name: contact.profile?.name || null,
+          id: m.id, type: m.type, timestamp: Number(m.timestamp) || null, text: null, phoneNumberId: v.metadata?.phone_number_id || null,
+        };
         if (m.type === 'text') ev.text = m.text?.body || '';
         else if (m.type === 'image' || m.type === 'document' || m.type === 'sticker') { ev.mediaId = m[m.type]?.id; ev.mimeType = m[m.type]?.mime_type; ev.text = m[m.type]?.caption || ''; }
         else if (m.type === 'location') ev.location = { lat: m.location?.latitude, lng: m.location?.longitude, name: m.location?.name, address: m.location?.address };
         else if (m.type === 'button') ev.text = m.button?.text || '';
         else if (m.type === 'interactive') ev.text = m.interactive?.button_reply?.title || m.interactive?.list_reply?.title || '';
+        else if (m.type === 'contacts') ev.text = (m.contacts || []).map(c => `${c.name?.formatted_name || 'Contact'}: ${(c.phones || []).map(p => p.phone || p.wa_id).filter(Boolean).join(', ') || 'no number'}${c.origin === 'contact_request' ? ' (their own number, shared from the request button)' : ''}`).join('; ');
         else if (m.type === 'reaction') continue; // ignore emoji reactions
         events.push(ev);
       }
@@ -50,7 +70,7 @@ function parseWebhook(body) {
         events.push({ kind: 'status', id: s.id, status: s.status, recipient: s.recipient_id, errors: s.errors || [] });
       }
       for (const e of v.message_echoes || []) {
-        events.push({ kind: 'echo', to: e.to, id: e.id, type: e.type, text: e.text?.body || `[${e.type}]`, phoneNumberId: v.metadata?.phone_number_id || null });
+        events.push({ kind: 'echo', to: e.to || e.to_user_id, userId: e.to_user_id || null, id: e.id, type: e.type, text: e.text?.body || `[${e.type}]`, phoneNumberId: v.metadata?.phone_number_id || null });
       }
     }
   }
@@ -104,7 +124,7 @@ async function sendText(to, text, { preview = true, from = null } = {}) {
   for (const body of splitMessage(text)) {
     if (config.dryRun) { console.log(`[DRY RUN → ${to}]\n${body}\n`); continue; }
     const res = await post(`${from || config.meta.phoneNumberId}/messages`, {
-      messaging_product: 'whatsapp', recipient_type: 'individual', to, type: 'text',
+      messaging_product: 'whatsapp', recipient_type: 'individual', ...recipientFields(to), type: 'text',
       text: { body, preview_url: preview },
     });
     if (res?.messages?.[0]?.id) ids.push(res.messages[0].id);
@@ -118,7 +138,7 @@ async function sendTemplate(to, name, language, bodyParams = []) {
   if (captured(to, `[template ${name}] ${bodyParams.join(' | ')}`)) return;
   if (config.dryRun) { console.log(`[DRY RUN template ${name} → ${to}] ${bodyParams.join(' | ')}`); return; }
   await post(`${config.meta.phoneNumberId}/messages`, {
-    messaging_product: 'whatsapp', to, type: 'template',
+    messaging_product: 'whatsapp', ...recipientFields(to), type: 'template',
     template: {
       name, language: { code: language },
       components: bodyParams.length ? [{ type: 'body', parameters: bodyParams.map(text => ({ type: 'text', text: String(text) })) }] : [],
@@ -150,4 +170,4 @@ async function downloadMedia(mediaId) {
   return { base64: buf.toString('base64'), mimeType: meta.mime_type || 'image/jpeg' };
 }
 
-module.exports = { validSignature, parseWebhook, sendText, sendTemplate, markReadAndTyping, downloadMedia, splitMessage, testCapture, isTestNumber };
+module.exports = { validSignature, parseWebhook, sendText, sendTemplate, markReadAndTyping, downloadMedia, splitMessage, testCapture, isTestNumber, isUserId, isPhone, recipientFields, chatLabel };

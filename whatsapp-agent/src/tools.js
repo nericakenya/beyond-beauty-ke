@@ -8,6 +8,7 @@ const { notifyAdmins } = require('./notify');
 const restock = require('./restock');
 const airtable = require('./airtable');
 const { config } = require('./config');
+const wa = require('./whatsapp');
 
 const itemsSchema = {
   type: 'array',
@@ -84,7 +85,7 @@ const TOOLS = [
         delivery_area: { type: 'string', enum: ['nairobi', 'metro', 'outside'], description: 'nairobi = Nairobi, metro = Greater Nairobi, outside = Rest of Kenya' },
         delivery_address: { type: 'string', description: 'Address, estate, building or landmark, as the customer gave it' },
         items: itemsSchema,
-        phone_given: { type: 'string', description: 'Phone number written in the order, if different from their WhatsApp number' },
+        phone_given: { type: 'string', description: 'Phone number written in the order, if different from their WhatsApp number. REQUIRED when the context says WhatsApp has not shared their number.' },
         promo_code: { type: 'string' },
         ref: { type: 'string', description: 'Reference from the checkout message, e.g. BB-W1A2B3C' },
         notes: { type: 'string', description: 'Anything Janet should know (e.g. preferred delivery time)' },
@@ -161,7 +162,10 @@ const TOOLS = [
 
 const ksh = n => `KSh ${Number(n || 0).toLocaleString('en-KE')}`;
 
-// ctx: { phone, profileName, conv }
+// ctx: { chatId, phone, username, profileName, conv }
+// chatId is where replies go (a phone number, or a WhatsApp user ID "KE.…" for a customer
+// whose username hides their number); phone is their number if known, else null.
+const who = ctx => wa.chatLabel(ctx.chatId, ctx.username);
 async function runTool(name, input, ctx) {
   switch (name) {
     case 'search_products': {
@@ -194,8 +198,14 @@ async function runTool(name, input, ctx) {
         .then(({ record_id, usage_count, ...r }) => r);
     }
     case 'create_order': {
+      const given = input.phone_given ? orders.phoneDigits(input.phone_given) : null;
+      if (!ctx.phone && !(given && /^254\d{9}$/.test(given))) {
+        return { ok: false, problems: ['WhatsApp has not shared this customer\'s phone number, and no valid Kenyan phone number was given. Nothing was created. Ask the customer for the phone number for delivery and M-Pesa, then call create_order again with phone_given.'] };
+      }
       const result = await orders.createOrder({
-        phone: ctx.phone,
+        phone: ctx.phone || given,
+        test: wa.isTestNumber(ctx.chatId),
+        whatsappChat: ctx.phone ? null : who(ctx),
         customerName: input.customer_name || ctx.profileName,
         phoneGiven: input.phone_given,
         address: input.delivery_address,
@@ -210,25 +220,30 @@ async function runTool(name, input, ctx) {
         acceptedNewPrices: input.customer_accepted_new_prices === true,
       });
       if (result.ok && !result.already_existed) {
+        const firstNumber = !ctx.phone;   // remember the number they gave, for later orders and the payment thank-you
+        if (firstNumber) ctx.phone = given;
         await conversations.setFields(ctx.conv, {
+          ...(firstNumber ? { 'Order phone': given } : {}),
           'Web Ref': result.ref,
           Orders: [...new Set([...(ctx.conv.fields.Orders || []), result.order_record_id])],
         });
-        await notifyAdmins(`🛍️ New order ${result.ref} — ${input.customer_name} (+${ctx.phone})\n${result.admin_text}`);
+        await notifyAdmins(`🛍️ New order ${result.ref} — ${input.customer_name} (+${ctx.phone}${ctx.chatId !== ctx.phone ? ` · WhatsApp ${who(ctx)}` : ''})\n${result.admin_text}`);
       }
       const { order_record_id, admin_text, ...forModel } = result;
       return forModel;
     }
     case 'my_orders':
+      if (!ctx.phone) return { orders: [], note: 'WhatsApp has not shared this customer\'s number and no order has been placed in this chat, so their orders can\'t be looked up here. If they ask about an earlier order, hand over (handoff_to_human).' };
       return { orders: await orders.ordersForPhone(ctx.phone) };
     case 'log_payment_claim': {
-      const r = await orders.logPaymentClaim({ phone: ctx.phone, ref: input.ref, mpesaCode: input.mpesa_code, amount: input.amount, payerName: input.payer_name, paidAt: input.paid_at });
-      if (r.ok) await notifyAdmins(`💳 Payment to verify — order ${r.ref || '?'} (+${ctx.phone})\nM-Pesa ${input.mpesa_code} · ${ksh(input.amount)} · ${input.payer_name || 'payer ?'}${r.mismatch ? `\n⚠️ ${r.mismatch}` : ''}\nCheck the till statement, then set Payment Status in Airtable.`);
+      const r = await orders.logPaymentClaim({ phone: ctx.phone, chat: who(ctx), ref: input.ref, mpesaCode: input.mpesa_code, amount: input.amount, payerName: input.payer_name, paidAt: input.paid_at });
+      if (r.ok) await notifyAdmins(`💳 Payment to verify — order ${r.ref || '?'} (${who(ctx)})\nM-Pesa ${input.mpesa_code} · ${ksh(input.amount)} · ${input.payer_name || 'payer ?'}${r.mismatch ? `\n⚠️ ${r.mismatch}` : ''}\nCheck the till statement, then set Payment Status in Airtable.`);
       return r;
     }
     case 'save_contact_details': {
       const email = String(input.email || '').trim();
       if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return { error: 'That does not look like an email address — ask the customer to check it.' };
+      if (!ctx.phone) return { error: 'This customer\'s phone number is not known yet (WhatsApp hides it), so there is no customer record to save the email to. Skip this for now.' };
       const customer = await orders.upsertCustomer({ phone: ctx.phone, name: ctx.conv.fields.Name || ctx.profileName });
       await airtable.update(config.airtable.tables.customers, customer.id, { Email: email, 'Marketing Consent': input.marketing_consent === true });
       return { ok: true };
@@ -240,13 +255,13 @@ async function runTool(name, input, ctx) {
       const option = hit?.variant ? shop.variantLabel(hit.variant) : null;
       const mail = input.email ? String(input.email).trim() : null;
       if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return { error: 'That does not look like an email address — ask the customer to check it.' };
-      const r = await restock.add({ phone: ctx.phone, name: ctx.conv.fields.Name || ctx.profileName, productId: p.product_id, variantId: hit?.variant?.id || null, option, email: mail, source: 'WhatsApp' });
+      const r = await restock.add({ phone: ctx.chatId, name: ctx.conv.fields.Name || ctx.profileName, productId: p.product_id, variantId: hit?.variant?.id || null, option, email: mail, source: 'WhatsApp' });
       return { ok: true, note: r.already_waiting ? 'They were already on the list.' : 'Saved. Stock is checked twice a day; Joy messages them on WhatsApp once it is back.' };
     }
     case 'handoff_to_human': {
       await conversations.pause(ctx.conv, `${input.reason}: ${input.summary}`);
       await conversations.setFields(ctx.conv, { 'Needs attention': true });
-      await notifyAdmins(`🙋 Chat needs you (${input.reason.replace(/_/g, ' ')}) — +${ctx.phone}${ctx.profileName ? ` (${ctx.profileName})` : ''}\n${input.summary}\nJoy told them she'd get back to them in a few minutes, and the AI is paused in this chat. Reply as Joy from the WhatsApp Business app. Send "#release ${ctx.phone}" here to hand it back to Joy.`);
+      await notifyAdmins(`🙋 Chat needs you (${input.reason.replace(/_/g, ' ')}) — ${who(ctx)}${ctx.profileName ? ` (${ctx.profileName})` : ''}\n${input.summary}\nJoy told them she'd get back to them in a few minutes, and the AI is paused in this chat. Reply as Joy from the WhatsApp Business app. Send "#release ${ctx.chatId}" here to hand it back to Joy.`);
       return { ok: true, note: 'Chat passed to Janet, who will continue as Joy; the AI is now paused in this chat. Your reply must only be a short holding line in your own voice (e.g. "Let me check on this and get back to you in a few minutes.") — never mention Janet, a team or a handover.' };
     }
     default:

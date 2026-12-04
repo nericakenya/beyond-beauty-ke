@@ -1,4 +1,8 @@
-// One Conversations row per customer phone: chat memory for Joy, and whether Joy is paused.
+// One Conversations row per customer chat: chat memory for Joy, and whether Joy is paused.
+// "Phone" holds the chat ID: the customer's number, or — for a customer whose WhatsApp
+// username hides their number — Meta's business-scoped user ID (e.g. "KE.1349…").
+// "WhatsApp user ID" keeps that ID for every customer, so a known customer is still found
+// if Meta later stops sending their number.
 const { config } = require('./config');
 const airtable = require('./airtable');
 
@@ -6,9 +10,20 @@ const T = config.airtable.tables.conversations;
 const MAX_HISTORY_CHARS = 60000;  // Airtable long text holds 100k; keep well under
 const MAX_TOOL_RESULT_CHARS = 1500;
 
-async function load(phone) {
-  const recs = await airtable.list(T, { formula: `{Phone} = ${airtable.str(phone)}`, maxRecords: 1 });
-  const rec = recs[0] || await airtable.create(T, { Phone: phone });
+async function load(chatId, { userId = null, username = null } = {}) {
+  const formula = userId
+    ? `OR({Phone} = ${airtable.str(chatId)}, {WhatsApp user ID} = ${airtable.str(userId)})`
+    : `{Phone} = ${airtable.str(chatId)}`;
+  const recs = await airtable.list(T, { formula, maxRecords: 1 });
+  let rec = recs[0];
+  if (!rec) {
+    rec = await airtable.create(T, { Phone: chatId, ...(userId ? { 'WhatsApp user ID': userId } : {}), ...(username ? { 'WhatsApp username': username } : {}) });
+  } else {
+    const patch = {};
+    if (userId && rec.fields['WhatsApp user ID'] !== userId) patch['WhatsApp user ID'] = userId;
+    if (username && rec.fields['WhatsApp username'] !== username) patch['WhatsApp username'] = username;
+    if (Object.keys(patch).length) { await airtable.update(T, rec.id, patch); Object.assign(rec.fields, patch); }
+  }
   let history = [];
   try { history = JSON.parse(rec.fields.History || '[]'); } catch { history = []; }
   return { id: rec.id, fields: rec.fields, history };
@@ -80,9 +95,23 @@ async function release(conv) {
   await setFields(conv, { 'Bot paused': false, 'Paused until': null, 'Needs attention': false });
 }
 
-async function findByPhone(phone) {
-  const recs = await airtable.list(T, { formula: `{Phone} = ${airtable.str(phone)}`, maxRecords: 1 });
+// Finds a chat by phone number, WhatsApp user ID, @username, or the phone given for an order.
+async function findByPhone(id) {
+  const v = String(id || '').trim();
+  if (!v) return null;
+  const formula = v.startsWith('@')
+    ? `LOWER({WhatsApp username}) = ${airtable.str(v.slice(1).toLowerCase())}`
+    : `OR({Phone} = ${airtable.str(v)}, {WhatsApp user ID} = ${airtable.str(v)}, {Order phone} = ${airtable.str(v)})`;
+  const recs = await airtable.list(T, { formula, maxRecords: 1 });
   return recs[0] ? { id: recs[0].id, fields: recs[0].fields } : null;
+}
+
+// The customer's phone number, if we know it: the chat's own number, or one they gave for an order.
+function contactPhone(conv, chatId) {
+  const digits = /^\d{7,15}$/;
+  if (digits.test(chatId || '')) return chatId;
+  if (digits.test(conv.fields.Phone || '')) return conv.fields.Phone;
+  return digits.test(conv.fields['Order phone'] || '') ? conv.fields['Order phone'] : null;
 }
 
 // Messages for the same phone are handled one at a time, in order.
@@ -105,4 +134,4 @@ function alreadySeen(id) {
   return false;
 }
 
-module.exports = { load, save, setFields, pause, release, isPaused, findByPhone, enqueue, alreadySeen, compact, trim };
+module.exports = { load, save, setFields, pause, release, isPaused, findByPhone, contactPhone, enqueue, alreadySeen, compact, trim };

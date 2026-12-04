@@ -179,6 +179,20 @@ function applySale(p, variants) {
   });
 }
 
+// "Only X Left" rule (user, 2026-12-04): show it when exactly 1 is left, or when 2 or fewer are left
+// AND the product has been on the shop for 60+ days. New stock that simply starts with 2 units gets no badge.
+// "On the shop since" = Launch Date if set, else the record's creation date.
+const LOW_STOCK_MIN_AGE_DAYS = 60;
+function daysOnShop(record) {
+  const since = record.fields['Launch Date'] || record.createdTime;
+  const t = since ? Date.parse(since) : NaN;
+  return Number.isFinite(t) ? Math.floor((Date.now() - t) / 86400000) : Infinity;
+}
+function lowStockBadgeAllowed(stock, ageDays) {
+  if (stock == null || stock <= 0) return false;
+  return stock === 1 || (stock <= 2 && ageDays >= LOW_STOCK_MIN_AGE_DAYS);
+}
+
 function mapRecord(record, catMap = {}) {
   const f = record.fields;
   const price = f['Price (KES)'] || null;
@@ -209,7 +223,9 @@ function mapRecord(record, catMap = {}) {
   }
 
   // Safety net: strip "Only 'X' Left" if stock is above the threshold (stale Airtable badge)
-  if (totalStock > 2) {
+  // and apply the age rule above to the Airtable badge too
+  const ageDays = daysOnShop(record);
+  if (!lowStockBadgeAllowed(totalStock, ageDays)) {
     badges = badges.filter(b => b !== "Only 'X' Left");
   }
 
@@ -259,6 +275,7 @@ function mapRecord(record, catMap = {}) {
     in_stock: f['In Stock'] !== 'No',
     is_active: 1,
     created_at: record.createdTime,
+    days_on_shop: Number.isFinite(ageDays) ? ageDays : null,
     materials:                   f['Materials']                   || null,
     care_instructions:           f['Care Instructions']           || null,
     dimensions:                  f['Dimensions']                  || null,
@@ -377,7 +394,7 @@ function expandToCards(products, variantsByProduct) {
 
     inStock.forEach(g => {
       const badges = p.badges.filter(b => !STOCK_BADGES.includes(b));
-      if (g.stock <= 2) badges.push("Only 'X' Left");
+      if (lowStockBadgeAllowed(g.stock, p.days_on_shop ?? Infinity)) badges.push("Only 'X' Left");
       const name = nameWithColour(p.name, g.colour);
       cards.push({
         ...p,

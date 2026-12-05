@@ -193,6 +193,16 @@ function lowStockBadgeAllowed(stock, ageDays) {
   return stock === 1 || (stock <= 2 && ageDays >= LOW_STOCK_MIN_AGE_DAYS);
 }
 
+// One-off for the stock added 2026-11-21 to 2026-12-05 (user, 2026-12-05): where only 1 is
+// left, show "New In" instead of "Only 'X' Left" until 2026-12-19, then "Only 'X' Left".
+const NEW_STOCK = { addedFrom: '2026-11-21', addedTo: '2026-12-05', newInEnds: '2026-12-19' };
+function applyNewStockBadge(badges, stock, listedOn) {
+  if (stock !== 1 || !listedOn || listedOn < NEW_STOCK.addedFrom || listedOn > NEW_STOCK.addedTo) return badges;
+  if (badges.some(b => ['Coming Soon', 'Sold Out', 'Out of Stock'].includes(b))) return badges;
+  const badge = todayNairobi() < NEW_STOCK.newInEnds ? 'New In' : "Only 'X' Left";
+  return [...badges.filter(b => b !== 'New In' && b !== "Only 'X' Left"), badge];
+}
+
 function mapRecord(record, catMap = {}) {
   const f = record.fields;
   const price = f['Price (KES)'] || null;
@@ -228,6 +238,9 @@ function mapRecord(record, catMap = {}) {
   if (!lowStockBadgeAllowed(totalStock, ageDays)) {
     badges = badges.filter(b => b !== "Only 'X' Left");
   }
+
+  const listedOn = (f['Launch Date'] || record.createdTime || '').slice(0, 10) || null;
+  badges = applyNewStockBadge(badges, totalStock, listedOn);
 
   // 'Primary Image URL' is now an Airtable attachment field containing all product images.
   // First attachment = primary (shop grid), all = gallery (product page).
@@ -276,6 +289,7 @@ function mapRecord(record, catMap = {}) {
     is_active: 1,
     created_at: record.createdTime,
     days_on_shop: Number.isFinite(ageDays) ? ageDays : null,
+    listed_on: listedOn,
     materials:                   f['Materials']                   || null,
     care_instructions:           f['Care Instructions']           || null,
     dimensions:                  f['Dimensions']                  || null,
@@ -411,7 +425,7 @@ function expandToCards(products, variantsByProduct) {
         original_price: g.original_price,
         total_stock_quantity: g.stock,
         sold_out: false,
-        badges,
+        badges: applyNewStockBadge(badges, g.stock, p.listed_on),
         // Quick "Add to Bag" needs an exact SKU — only possible when the colour has one size
         sku: g.variants.length === 1 ? g.variants[0].sku : null,
         has_variants: g.variants.length > 1,

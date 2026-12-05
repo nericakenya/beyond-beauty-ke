@@ -2,6 +2,8 @@ const express = require('express');
 const router = express.Router();
 const axios = require('axios');
 const adminAuth = require('../middleware/adminAuth');
+// Badge rules are shared with the browser (public/js/badges.js)
+const bb = require('../public/js/badges');
 
 const AIRTABLE_BASE       = `https://api.airtable.com/v0/${process.env.AIRTABLE_BASE_ID}/${process.env.AIRTABLE_TABLE_ID}`;
 const AIRTABLE_VARIANTS   = `https://api.airtable.com/v0/${process.env.AIRTABLE_BASE_ID}/${process.env.AIRTABLE_VARIANTS_TABLE_ID}`;
@@ -160,11 +162,6 @@ async function fetchVariantsForProduct(productId) {
   return records.map(mapVariantRecord);
 }
 
-// Today's date in Nairobi (UTC+3) as YYYY-MM-DD, to compare with Airtable date fields.
-function todayNairobi() {
-  return new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString().slice(0, 10);
-}
-
 // While a product is on sale, each variant costs the lower of its own price and the
 // product's sale price, so the sale reaches the bag and the WhatsApp message (variant
 // prices used to win over the sale). A variant already cheaper than the sale price keeps
@@ -179,28 +176,12 @@ function applySale(p, variants) {
   });
 }
 
-// "Only X Left" rule (user, 2026-12-04): show it when exactly 1 is left, or when 2 or fewer are left
-// AND the product has been on the shop for 60+ days. New stock that simply starts with 2 units gets no badge.
+// Age used by the "Only X Left" rule (public/js/badges.js).
 // "On the shop since" = Launch Date if set, else the record's creation date.
-const LOW_STOCK_MIN_AGE_DAYS = 60;
 function daysOnShop(record) {
   const since = record.fields['Launch Date'] || record.createdTime;
   const t = since ? Date.parse(since) : NaN;
   return Number.isFinite(t) ? Math.floor((Date.now() - t) / 86400000) : Infinity;
-}
-function lowStockBadgeAllowed(stock, ageDays) {
-  if (stock == null || stock <= 0) return false;
-  return stock === 1 || (stock <= 2 && ageDays >= LOW_STOCK_MIN_AGE_DAYS);
-}
-
-// One-off for the stock added 2026-11-21 to 2026-12-05 (user, 2026-12-05): where only 1 is
-// left, show "New In" instead of "Only 'X' Left" until 2026-12-19, then "Only 'X' Left".
-const NEW_STOCK = { addedFrom: '2026-11-21', addedTo: '2026-12-05', newInEnds: '2026-12-19' };
-function applyNewStockBadge(badges, stock, listedOn) {
-  if (stock !== 1 || !listedOn || listedOn < NEW_STOCK.addedFrom || listedOn > NEW_STOCK.addedTo) return badges;
-  if (badges.some(b => ['Coming Soon', 'Sold Out', 'Out of Stock'].includes(b))) return badges;
-  const badge = todayNairobi() < NEW_STOCK.newInEnds ? 'New In' : "Only 'X' Left";
-  return [...badges.filter(b => b !== 'New In' && b !== "Only 'X' Left"), badge];
 }
 
 function mapRecord(record, catMap = {}) {
@@ -208,39 +189,37 @@ function mapRecord(record, catMap = {}) {
   const price = f['Price (KES)'] || null;
   const salePrice = f['Sale Price'] ? parseFloat(f['Sale Price']) : null;
 
-  // Badge is now a multi-select — REST API returns string[] or null
-  let badges = Array.isArray(f['Badge']) ? [...f['Badge']] : [];
+  // Airtable's Badge multi-select. Only the hand/automation-set flags are taken from it
+  // (Coming Soon, New In, Selling Fast); Sale, Only X Left and Out of Stock come from
+  // live prices and stock, so a stale Airtable flag can't show.
+  const airtableBadges = Array.isArray(f['Badge']) ? f['Badge'] : [];
+  const availabilityStatus = f['Availability Status'] || null;
+  const flags = airtableBadges.filter(b => bb.AIRTABLE_FLAGS.includes(b));
+  if (availabilityStatus === 'coming_soon' && !flags.includes('Coming Soon')) flags.push('Coming Soon');
 
   const totalStock = f['Total Stock Quantity'] ?? null;
-  const availabilityStatus = f['Availability Status'] || null;
+  const comingSoon = flags.includes('Coming Soon');
 
-  // Derive sold_out from badges and stock as a safety net for stale Airtable badge state
-  const sold_out = badges.includes('Sold Out')
-    || badges.includes('Out of Stock')
-    || (totalStock <= 0 && !badges.includes('Coming Soon') && !!price);
+  // Out of Stock = no stock, unless Coming Soon or unpriced. The Airtable flags only
+  // count when there is no stock figure at all.
+  const sold_out = !comingSoon && (totalStock != null
+    ? totalStock <= 0 && !!price
+    : airtableBadges.includes('Out of Stock') || airtableBadges.includes('Sold Out'));
 
   // A sale is on when the sale price is below the price and today (Nairobi) is within
   // the optional Sale Start / Sale End dates.
-  const today = todayNairobi();
+  const today = bb.todayNairobi();
   const saleStart = f['Sale Start Date'] || null;
   const saleEnd   = f['Sale End Date']   || null;
   const saleIsActive = !!(salePrice && price && salePrice < price
     && (!saleStart || saleStart <= today) && (!saleEnd || saleEnd >= today));
 
-  // Safety net: if product has an active sale price but Airtable automation hasn't set the badge yet
-  if (saleIsActive && !badges.includes('Sale') && !sold_out && !badges.includes('Coming Soon')) {
-    badges = ['Sale', ...badges];
-  }
-
-  // Safety net: strip "Only 'X' Left" if stock is above the threshold (stale Airtable badge)
-  // and apply the age rule above to the Airtable badge too
   const ageDays = daysOnShop(record);
-  if (!lowStockBadgeAllowed(totalStock, ageDays)) {
-    badges = badges.filter(b => b !== "Only 'X' Left");
-  }
-
   const listedOn = (f['Launch Date'] || record.createdTime || '').slice(0, 10) || null;
-  badges = applyNewStockBadge(badges, totalStock, listedOn);
+  const badges = bb.badgeNames({
+    flags, stock: sold_out ? 0 : totalStock, hasPrice: !!price || sold_out,
+    onSale: saleIsActive, ageDays, listedOn,
+  });
 
   // 'Primary Image URL' is now an Airtable attachment field containing all product images.
   // First attachment = primary (shop grid), all = gallery (product page).
@@ -277,6 +256,9 @@ function mapRecord(record, catMap = {}) {
     sub_name: subRec?.name || '',
     sec_name: secRec?.name || '',
     badges,
+    badge_flags: flags,
+    quality_tags: Array.isArray(f['Quality tags']) ? f['Quality tags'] : [],
+    photo_badge: f['Photo badge'] || null,
     total_stock_quantity: totalStock,
     sold_out,
     availability_status: availabilityStatus,
@@ -341,7 +323,6 @@ async function getProducts() {
 // image, price, stock and link; `id` stays the product record ID so cart, wishlist and
 // back-in-stock keep working. Set SHOP_COLOUR_CARDS=0 to switch the whole thing off.
 const colourCardsEnabled = () => process.env.SHOP_COLOUR_CARDS !== '0';
-const STOCK_BADGES = ['Sold Out', 'Out of Stock', "Only 'X' Left"];
 
 function nameSlug(name) {
   return (name || '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
@@ -407,8 +388,6 @@ function expandToCards(products, variantsByProduct) {
     if (!inStock.length) { cards.push(plainCard(p)); return; }
 
     inStock.forEach(g => {
-      const badges = p.badges.filter(b => !STOCK_BADGES.includes(b));
-      if (lowStockBadgeAllowed(g.stock, p.days_on_shop ?? Infinity)) badges.push("Only 'X' Left");
       const name = nameWithColour(p.name, g.colour);
       cards.push({
         ...p,
@@ -425,7 +404,11 @@ function expandToCards(products, variantsByProduct) {
         original_price: g.original_price,
         total_stock_quantity: g.stock,
         sold_out: false,
-        badges: applyNewStockBadge(badges, g.stock, p.listed_on),
+        // Badges follow this colour's own stock and price
+        badges: bb.badgeNames({
+          flags: p.badge_flags, stock: g.stock, hasPrice: !!g.price,
+          onSale: g.original_price != null, ageDays: p.days_on_shop, listedOn: p.listed_on,
+        }),
         // Quick "Add to Bag" needs an exact SKU — only possible when the colour has one size
         sku: g.variants.length === 1 ? g.variants[0].sku : null,
         has_variants: g.variants.length > 1,
@@ -533,6 +516,26 @@ router.get('/:id/variants', async (req, res) => {
   }
 });
 
+// What one bag line needs to show its badges: that SKU's own stock and price (the whole
+// product's when the line has no SKU).
+function bagLine(p, variants, sku) {
+  const v = sku ? variants.find(x => x.sku === sku) : null;
+  const stock = v ? (v.active ? Math.max(v.stock_quantity || 0, 0) : 0) : p.total_stock_quantity;
+  const price = v ? (v.price_override ?? p.price) : p.price;
+  const original_price = v ? (v.original_price ?? null) : p.original_price;
+  const badges = bb.badgeNames({
+    flags: p.badge_flags, stock, hasPrice: !!price,
+    onSale: original_price != null, ageDays: p.days_on_shop, listedOn: p.listed_on,
+  });
+  return {
+    badges, price, original_price,
+    total_stock_quantity: stock,
+    sold_out: badges.includes('Out of Stock') || (!v && p.sold_out),
+    quality_tags: p.quality_tags,
+    photo_badge: p.photo_badge,
+  };
+}
+
 // GET /api/products/:id
 // Adds `colours` (per-colour gallery + stock) for multi-colour products. With ?sku=…
 // the image_url is that SKU's colour photo — used to keep cart thumbnails correct.
@@ -552,6 +555,7 @@ router.get('/:id', async (req, res) => {
         has_own_image: g.has_own_image,
         stock: g.stock,
       })),
+      line: bagLine(p, variants, req.query.sku),
     };
     if (req.query.sku) {
       const group = groups.find(g => g.variants.some(v => v.sku === req.query.sku));

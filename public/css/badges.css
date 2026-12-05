@@ -1,0 +1,71 @@
+/* Badges and tags V1 (text only). Markup comes from /js/badges.js.
+   Mobile first; 1024px and up is the web layout. */
+:root {
+  --badge-sale: #0e0e0e;
+  --badge-low-stock: #2563eb;
+  --badge-new: #a07548;
+  --badge-selling-fast: #3b8a26;
+  --badge-coming-soon: #e8eaf0;
+  --badge-out-of-stock: #3f4147;
+  --on-badge: #ffffff;
+}
+
+/* ── Availability badges ── */
+.bb-badge { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 0; font: 600 10px/12px var(--font-sans); letter-spacing: .12em; text-transform: uppercase; color: var(--on-badge); white-space: nowrap; }
+.bb-badge--sale         { background: var(--badge-sale); }
+.bb-badge--low-stock    { background: var(--badge-low-stock); }
+.bb-badge--new          { background: var(--badge-new); }
+.bb-badge--selling-fast { background: var(--badge-selling-fast); }
+.bb-badge--coming-soon  { background: var(--badge-coming-soon); color: var(--black); }
+.bb-badge--out-of-stock { background: var(--badge-out-of-stock); }
+
+/* Top-left of the photo. Cards stack, the gallery puts them side by side. */
+.bb-badges { position: absolute; top: 8px; left: 8px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; pointer-events: none; }
+.bb-badges--row { flex-direction: row; gap: 8px; top: 12px; left: 12px; }
+.bb-badges--row .bb-badge { height: 22px; }
+
+/* ── Quality badge on the photo, bottom-left ── */
+.bb-qbadge { position: absolute; left: 8px; bottom: 8px; z-index: 2; display: inline-flex; align-items: center; height: 24px; padding: 0 8px; background: rgba(255,255,255,.78); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); color: #0e0e0e; font: 700 10px/16px var(--font-sans); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; }
+.bb-qbadge--lg { height: 28px; padding: 0 12px; font-size: 12px; letter-spacing: .12em; left: 12px; bottom: 12px; }
+
+@media (min-width: 1024px) {
+  .bb-badges--row { top: 24px; left: 24px; }
+  .bb-badges--row .bb-badge { height: 28px; padding: 0 12px; font-size: 12px; }
+  .bb-qbadge--lg { left: 24px; bottom: 24px; }
+}
+
+/* Desktop quick add slides over the bottom of the photo: the quality badge steps aside
+   while it is open, so the two never touch. */
+@media (hover: hover) and (min-width: 769px) {
+  .product-card:hover .product-img-wrap:has(.product-quick) .bb-qbadge { visibility: hidden; }
+}
+
+/* ── Quality tags in Product details ── */
+.bb-tags { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; }
+.accordion-content ul.bb-tags { padding: 0; margin: 0 0 16px; }
+.accordion-content li.bb-tag { margin: 0; }
+.bb-tag { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid var(--border); font: 500 11px/16px var(--font-sans); letter-spacing: .1em; text-transform: uppercase; color: var(--black); }
+
+/* ── Out of Stock card: photo fades ── */
+.bb-card--out img { opacity: .5; }
+.bb-card--out img.product-img-hover { opacity: 0; }
+@media (hover: hover) { .bb-card--out:hover img.product-img-hover { opacity: .5; } }
+
+/* ── Save (heart): 44px tap area, icon stays where it was ── */
+.product-img-wrap .product-save { top: 2px; right: 2px; width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; padding: 0; }
+
+/* ── Bag lines ── */
+.bb-line-price--sale { color: var(--accent); font-weight: 500; }
+.bb-line-price__was { font-size: 11px; color: var(--mid); margin-left: 4px; }
+.bb-line-badge { margin-top: 6px; }
+.bb-line-message { font-size: 12px; line-height: 1.5; color: var(--black); margin-top: 6px; }
+.bb-line-quality { font-size: 12px; color: var(--mid); margin-top: 4px; }
+.cart-item--out .cart-item-img { opacity: .5; }
+.bb-checkout--blocked, .bb-checkout--blocked:hover { background: #f5f4f2; color: #b9b5b0; cursor: not-allowed; pointer-events: none; }
+
+/* ── Checkout page notice (no badges there) ── */
+.bb-checkout-notice { border: 1px solid var(--black); padding: 14px 16px; margin-bottom: 16px; font-size: 13px; line-height: 1.6; }
+.bb-checkout-notice button { background: none; border: none; padding: 0; margin-top: 8px; font: inherit; text-decoration: underline; cursor: pointer; color: var(--black); }
+
+/* Product details must not clip once tags sit above a long description */
+.accordion-item#product_details.open .accordion-body { max-height: 2000px; }

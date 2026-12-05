@@ -16,7 +16,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
   *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
   :root{
@@ -216,6 +216,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   }
   @media(max-width:480px){.footer-grid{grid-template-columns:1fr}}
 </style>
+<link rel="stylesheet" href="/css/badges.css?v=1">
+<script src="/js/badges.js?v=1"></script>
 </head>
 <body>
 <!-- Google Tag Manager (noscript) -->
@@ -783,8 +785,35 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   let selectedPlace = null;   // { id, label, address, lat, lng } from Google Places
 
   // delivery is null while the fee is still unknown (no location chosen yet)
+  // A line that sold out since it was added blocks the order until it is removed
+  function renderSoldOutNotice() {
+    const send = document.querySelector('.btn-wa');
+    if (!send) return;
+    const out = cart.filter(i => BBBadges.lineSoldOut(i));
+    send.disabled = out.length > 0;
+    send.classList.toggle('bb-checkout--blocked', out.length > 0);
+    document.getElementById('soldOutNotice')?.remove();
+    if (!out.length) return;
+    const box = document.createElement('div');
+    box.id = 'soldOutNotice';
+    box.className = 'bb-checkout-notice';
+    box.setAttribute('role', 'alert');
+    box.innerHTML = `${out.map(i => `<div><strong>${i.name}</strong></div>`).join('')}
+      <div>${BBBadges.SOLD_OUT_MESSAGE}</div>
+      <button type="button" onclick="removeSoldOut()">Remove ${out.length > 1 ? 'them' : 'it'}</button>`;
+    send.parentNode.insertBefore(box, send);
+  }
+
+  function removeSoldOut() {
+    for (let i = cart.length - 1; i >= 0; i--) if (BBBadges.lineSoldOut(cart[i])) cart.splice(i, 1);
+    localStorage.setItem('bb_cart', JSON.stringify(cart));
+    updateCartCount();
+    renderSummary();
+    renderSoldOutNotice();
+  }
+
   function getCartTotals() {
-    const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
+    const subtotal = BBBadges.payableLines(cart).reduce((s, i) => s + i.price * i.qty, 0);
     let delivery = null;
     if (deliveryZone) {
       const freeFrom = FREE_DELIVERY_FROM[deliveryZone];
@@ -1105,7 +1134,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
   // ── SEND TO WHATSAPP ──
   function sendToWhatsApp() {
-    if (!cart.length) return;
+    if (!cart.length || BBBadges.bagBlocked(cart)) return;
     if (!validate()) return;
     if (window.bbTrack) {
       var total = cart.reduce(function (sum, item) {
@@ -1122,6 +1151,13 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
   updateCartCount();
   renderSummary();
+  renderSoldOutNotice();
+  BBBadges.refreshBag(cart).then(changed => {
+    if (!changed) return;
+    localStorage.setItem('bb_cart', JSON.stringify(cart));
+    renderSummary();
+    renderSoldOutNotice();
+  });
   buildMegaNav();
   buildDrawer();
 

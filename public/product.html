@@ -17,7 +17,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
   *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
   :root{
@@ -175,24 +175,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   .gallery-main{position:relative;flex:1;min-width:0;aspect-ratio:3/4;background:var(--product-img-bg);overflow:hidden;touch-action:pan-y}
   .gallery-main img{width:100%;height:100%;object-fit:cover;display:block;transition:opacity .3s}
   .gallery-main img.fade{opacity:0}
-  .gallery-badges{position:absolute;top:14px;left:14px;display:flex;gap:4px;flex-wrap:wrap;z-index:2}
-  .gallery-badge{font-size:9px;letter-spacing:.14em;text-transform:uppercase;padding:4px 9px;font-family:var(--font-sans);font-weight:500}
-  .gallery-badge.sale{background:#0e0e0e;color:var(--white)}
-  .gallery-badge.new-in{background:#A8733F;color:var(--white)}
-  .gallery-badge.out-of-stock{background:#1A1A1A;color:var(--white)}
-  .gallery-badge.sold-out{background:#1A1A1A;color:var(--white)}
-  .gallery-badge.selling-fast{background:#16a34a;color:var(--white)}
-  .gallery-badge.coming-soon{background:#B8946A;color:var(--white)}
-  .gallery-badge.only-x-left{background:#2563eb;color:var(--white)}
-  .also-card-badges{position:absolute;top:10px;left:10px;display:flex;gap:4px;flex-wrap:wrap;z-index:2}
-  .also-card-badge{font-size:9px;letter-spacing:.14em;text-transform:uppercase;padding:4px 9px;font-family:var(--font-sans);font-weight:500}
-  .also-card-badge.sale{background:#0e0e0e;color:var(--white)}
-  .also-card-badge.new-in{background:#A8733F;color:var(--white)}
-  .also-card-badge.out-of-stock{background:#1A1A1A;color:var(--white)}
-  .also-card-badge.sold-out{background:#1A1A1A;color:var(--white)}
-  .also-card-badge.selling-fast{background:#16a34a;color:var(--white)}
-  .also-card-badge.coming-soon{background:#B8946A;color:var(--white)}
-  .also-card-badge.only-x-left{background:#2563eb;color:var(--white)}
 
   /* ── PRODUCT INFO ── */
   .product-info{padding-top:4px}
@@ -372,6 +354,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     .gallery-slide img{width:100%;height:auto;object-fit:unset;display:block}
   }
 </style>
+<link rel="stylesheet" href="/css/badges.css?v=1">
+<script src="/js/badges.js?v=1"></script>
 </head>
 <body>
 <!-- Google Tag Manager (noscript) -->
@@ -869,20 +853,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     renderCartItems();
   }
 
-  // Airtable image links expire, so cart thumbnails are refreshed when the bag opens.
-  // Lines with a SKU ask for that SKU's colour photo, so each colour keeps its own picture.
+  // Refreshed when the bag opens: photos (Airtable image links expire) and each line's live
+  // stock, price and quality. Lines with a SKU ask for that SKU, so colours stay correct.
   async function refreshCartImages() {
     if (!cart.length) return;
-    const fresh = await Promise.all(cart.map(item =>
-      fetch(`/api/products/${item.id}${item.sku ? `?sku=${encodeURIComponent(item.sku)}` : ''}`)
-        .then(r => r.ok ? r.json() : null).catch(() => null)
-    ));
-    let changed = false;
-    cart.forEach((item, i) => {
-      const p = fresh[i];
-      if (p && p.image_url && item.image_url !== p.image_url) { item.image_url = p.image_url; changed = true; }
-    });
-    if (changed) { localStorage.setItem('bb_cart', JSON.stringify(cart)); renderCartItems(); }
+    if (await BBBadges.refreshBag(cart)) { localStorage.setItem('bb_cart', JSON.stringify(cart)); renderCartItems(); }
   }
 
   function openCartPanel() {
@@ -923,16 +898,19 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       return;
     }
     footer && (footer.style.display = 'block');
-    const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
-    const delivery = subtotal >= 7500 ? 0 : 350;
+    // Sold-out lines are left out of the totals and block checkout until removed
+    const subtotal = BBBadges.payableLines(cart).reduce((s, i) => s + i.price * i.qty, 0);
+    const delivery = subtotal >= 7500 || !subtotal ? 0 : 350;
+    BBBadges.setCheckoutBlocked(document.querySelector('.cart-checkout-btn'), BBBadges.bagBlocked(cart));
     const grand = subtotal + delivery;
     el.innerHTML = cart.map(i => {
       const key = itemKey(i);
-      return `<div class="cart-item">
+      return `<div class="cart-item${BBBadges.lineSoldOut(i) ? ' cart-item--out' : ''}">
         <img class="cart-item-img" src="${i.image_url || ''}" alt="${i.name}" onerror="this.style.display='none'">
         <div class="cart-item-info">
           <div class="cart-item-name">${i.name}</div>
-          <div class="cart-item-price">${fmt(i.price)}</div>
+          <div class="cart-item-price">${BBBadges.bagPriceHtml(i, fmt)}</div>
+          ${BBBadges.bagLineHtml(i)}
           <div class="cart-item-controls">
             <button class="qty-btn" onclick="changeQty('${key}',-1)">−</button>
             <span class="qty-num">${i.qty}</span>
@@ -969,7 +947,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     if (sku) {
       const existing = cart.find(i => i.sku === sku);
       if (existing) existing.qty++;
-      else cart.push({ sku, id: product.id, name: product.name + label, price, image_url, qty: 1 });
+      else cart.push({ sku, id: product.id, name: product.name + label, price, original_price: resolvedVariant.original_price ?? null, image_url, qty: 1 });
     } else {
       const existing = cart.find(i => i.id === product.id && !i.sku);
       if (existing) existing.qty++;
@@ -1180,7 +1158,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     const sections = sectionsFor(p);
     const items = sections.map(key => {
       if (key === 'product_details') {
-        return accordionItem(key, 'Product Details', descriptionHtml(p.description));
+        return accordionItem(key, 'Product Details', BBBadges.tagsHtml(p) + descriptionHtml(p.description));
       }
       if (key === 'delivery_and_returns') {
         const body = p.returns_override ? fieldHtml(p.returns_override) : DELIVERY_AND_RETURNS_HTML;
@@ -1302,7 +1280,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     if (!resolvedVariant) return;
     const effectivePrice = resolvedVariant.price_override ?? product.price;
     const stock          = resolvedVariant.stock_quantity ?? 0;
-    const threshold      = resolvedVariant.reorder_threshold_override ?? 2;
+    const comingSoon     = BBBadges.productState(product).comingSoon;
+    const view           = variantView(resolvedVariant);
+
+    const galleryBadges = document.getElementById('galleryBadges');
+    if (galleryBadges) galleryBadges.innerHTML = galleryBadgesHtml(view);
 
     const priceRow = document.getElementById('price-row');
     if (priceRow) {
@@ -1314,11 +1296,14 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         : `<span class="price enquire">Enquire for price</span>`;
     }
 
+    // Same "Only X Left" rule as the badges
     const stockCue = document.getElementById('stock-cue');
     if (stockCue) {
-      if (stock <= 0)          { stockCue.textContent = 'Out of stock';       stockCue.className = 'stock-cue oos'; }
-      else if (stock <= threshold) { stockCue.textContent = `Only ${stock} left`; stockCue.className = 'stock-cue low'; }
-      else                     { stockCue.textContent = '';                   stockCue.className = 'stock-cue'; }
+      const low = BBBadges.availability(view).some(b => b.type === 'low-stock');
+      if (comingSoon)      { stockCue.textContent = '';                    stockCue.className = 'stock-cue'; }
+      else if (stock <= 0) { stockCue.textContent = 'Out of stock';        stockCue.className = 'stock-cue oos'; }
+      else if (low)        { stockCue.textContent = `Only ${stock} left`;  stockCue.className = 'stock-cue low'; }
+      else                 { stockCue.textContent = '';                    stockCue.className = 'stock-cue'; }
     }
 
     const addBtn = document.getElementById('add-to-bag-btn');
@@ -1330,7 +1315,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     // Swap between Notify Me form and normal action buttons for variant-level sold out
     const actionStack = document.querySelector('.action-stack');
     const existingNotify = document.getElementById('notify-block');
-    if (stock <= 0 && product && actionStack && !existingNotify) {
+    if (comingSoon) {
+      // Coming Soon keeps its Notify me block whatever the option's stock says
+    } else if (stock <= 0 && product && actionStack && !existingNotify) {
       actionStack.innerHTML = `
         <div class="notify-block" id="notify-block">
           <div class="notify-label">Notify me when back in stock</div>
@@ -1435,6 +1422,36 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     _stripObserver.observe(heroEl);
   }
 
+  // Availability badges top-left (side by side) and the quality badge bottom-left.
+  // `view` is the product, or the product narrowed to the selected option.
+  function galleryBadgesHtml(view) {
+    return BBBadges.availabilityHtml(view, 'gallery') + BBBadges.photoBadgeHtml(view, 'gallery');
+  }
+
+  // The product as the selected option sees it: that option's stock and price
+  function variantView(variant) {
+    const stock = variant.stock_quantity ?? 0;
+    const price = variant.price_override ?? product.price;
+    const original_price = variant.original_price ?? null;
+    const badges = BBBadges.badgeNames({
+      flags: product.badge_flags, stock, hasPrice: !!price, onSale: original_price != null,
+      ageDays: product.days_on_shop, listedOn: product.listed_on,
+    });
+    return { ...product, badges, price, original_price, total_stock_quantity: stock, sold_out: badges.includes('Out of Stock') };
+  }
+
+  function notifyBlockHtml(productId, comingSoon) {
+    return `
+          <div class="notify-block" id="notify-block">
+            <div class="notify-label">${comingSoon ? 'Notify me when it arrives' : 'Notify me when back in stock'}</div>
+            <div class="notify-row">
+              <input class="notify-input" id="notify-phone" type="tel" placeholder="+254 7XX XXX XXX" maxlength="16">
+              <button class="notify-btn" id="notify-btn" onclick="submitNotify('${productId}')">Notify Me</button>
+            </div>
+            <div class="notify-error" id="notify-error"></div>
+          </div>`;
+  }
+
   function render(p) {
     product = p;
     galleryColour = null;
@@ -1461,21 +1478,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     const hasImages = p.images && p.images.length > 0;
     const primarySrc = hasImages ? p.images[0].full : '';
 
-    const badges     = Array.isArray(p.badges) ? p.badges : [];
-    const soldOut    = p.sold_out || (p.total_stock_quantity <= 0 && !!p.price && !badges.includes('Coming Soon'));
-    const comingSoon = badges.includes('Coming Soon') || p.availability_status === 'coming_soon';
-    const unavailable = soldOut || comingSoon;
-
-    let galleryBadgesHtml;
-    if (soldOut) {
-      galleryBadgesHtml = `<span class="gallery-badge out-of-stock">Out of Stock</span>`;
-    } else {
-      galleryBadgesHtml = badges.map(b => {
-        const cls   = b.toLowerCase().replace(/[\s']+/g,'-').replace(/[^a-z0-9-]/g,'');
-        const label = b === "Only 'X' Left" ? `Only ${p.total_stock_quantity ?? 'X'} Left` : (b === 'Sale' ? (p.original_price ? Math.round((1 - p.price / p.original_price) * 100) + '% OFF' : '') : b);
-        return label ? `<span class="gallery-badge ${cls}">${label}</span>` : '';
-      }).join('');
-    }
+    const { soldOut, comingSoon } = BBBadges.productState(p);
 
     const priceHtml = p.price
       ? `<span class="price ${p.original_price ? 'sale' : ''}">${fmt(p.price)}</span>${p.original_price ? `<span class="price original">${fmt(p.original_price)}</span>` : ''}`
@@ -1487,11 +1490,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       <!-- GALLERY -->
       <div class="gallery">
         <div class="gallery-main">
-          <div class="gallery-badges">${galleryBadgesHtml}</div>
           <div class="gallery-track" id="galleryTrack">${hasImages
             ? p.images.map((img, i) => `<div class="gallery-slide"><img src="${img.full}" alt="${p.name}"${i > 0 ? ' loading="lazy"' : ''}></div>`).join('')
             : `<div class="gallery-slide"><div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--light);font-size:12px;letter-spacing:.06em">No photo yet</div></div>`
           }</div>
+          <div class="bb-gallery__badges" id="galleryBadges">${galleryBadgesHtml(p)}</div>
           ${hasImages ? `
           <button class="gallery-arrow gallery-arrow-prev"${p.images.length < 2 ? ' style="display:none"' : ''} onclick="prevImage()" aria-label="Previous image"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
           <button class="gallery-arrow gallery-arrow-next"${p.images.length < 2 ? ' style="display:none"' : ''} onclick="nextImage()" aria-label="Next image"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></button>` : ''}
@@ -1510,16 +1513,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <div id="stock-cue" class="stock-cue"></div>
 
         <div class="action-stack">
-          ${soldOut ? `
-          <div class="notify-block" id="notify-block">
-            <div class="notify-label">Notify me when back in stock</div>
-            <div class="notify-row">
-              <input class="notify-input" id="notify-phone" type="tel" placeholder="+254 7XX XXX XXX" maxlength="16">
-              <button class="notify-btn" id="notify-btn" onclick="submitNotify('${p.id}')">Notify Me</button>
-            </div>
-            <div class="notify-error" id="notify-error"></div>
-          </div>` : comingSoon ? `
-          <p class="coming-soon-msg">This product is coming soon — check back shortly or follow us on Instagram for launch updates.</p>` : `
+          ${soldOut ? notifyBlockHtml(p.id, false) : comingSoon ? `
+          <p class="coming-soon-msg">This product is coming soon — check back shortly or follow us on Instagram for launch updates.</p>
+          ${notifyBlockHtml(p.id, true)}` : `
           ${p.price ? `<button class="btn-primary" id="add-to-bag-btn" onclick="addToCart()">Add to Bag</button>` : ''}
           <button class="btn-whatsapp" onclick="openWhatsApp()">
             ${waIcon}
@@ -1574,25 +1570,14 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
       const grid = document.getElementById('alsoLikeGrid');
       grid.innerHTML = similar.map(p => {
-        const priceStr = p.price ? fmt(p.price) : 'Enquire';
-        const alsoBadges  = Array.isArray(p.badges) ? p.badges : [];
-        const alsoSoldOut = p.sold_out || (p.total_stock_quantity <= 0 && !!p.price && !alsoBadges.includes('Coming Soon'));
-        let badgesHtml;
-        if (alsoSoldOut) {
-          badgesHtml = `<span class="also-card-badge out-of-stock">Out of Stock</span>`;
-        } else {
-          badgesHtml = alsoBadges.map(b => {
-            const cls   = b.toLowerCase().replace(/[\s']+/g, '-').replace(/[^a-z0-9-]/g, '');
-            const label = b === "Only 'X' Left" ? `Only ${p.total_stock_quantity ?? 'X'} Left` : (b === 'Sale' ? (p.original_price ? Math.round((1 - p.price / p.original_price) * 100) + '% OFF' : '') : b);
-            return label ? `<span class="also-card-badge ${cls}">${label}</span>` : '';
-          }).join('');
-        }
+        const priceStr = p.price ? BBBadges.bagPriceHtml(p, fmt) : 'Enquire';
+        const { soldOut } = BBBadges.productState(p);
         return `
-          <a class="also-card" href="${p.url}">
+          <a class="also-card${soldOut ? ' bb-card--out' : ''}" href="${p.url}">
             <div class="also-card-img">
-              <div class="also-card-badges">${badgesHtml}</div>
               <img src="${p.image_url}" alt="${p.name}" loading="lazy"
                 onerror="this.src='https://placehold.co/400x533/FAFBFB/6b6560?text=Photo+Coming'">
+              ${BBBadges.availabilityHtml(p, 'card')}${BBBadges.photoBadgeHtml(p, 'card')}
             </div>
             <div class="also-card-name">${p.name}</div>
             <div class="also-card-price">${priceStr}</div>
@@ -1652,7 +1637,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       if (!res.ok) { errEl.textContent = data.error || 'Could not save — please try again.'; btn.disabled = false; return; }
 
       const block = document.getElementById('notify-block');
-      if (block) block.innerHTML = `<div class="notify-success">✓ You're on the list! We'll WhatsApp you as soon as this is back in stock.</div>`;
+      if (block) block.innerHTML = `<div class="notify-success">✓ You're on the list! We'll WhatsApp you as soon as ${BBBadges.productState(product).comingSoon ? 'it arrives' : 'this is back in stock'}.</div>`;
     } catch {
       errEl.textContent = 'Network error — please try again.';
       btn.disabled = false;

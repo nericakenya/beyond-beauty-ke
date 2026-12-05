@@ -17,7 +17,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet">
 <style>
   *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
   :root{
@@ -198,15 +198,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   .product-img-wrap{position:relative;overflow:hidden;aspect-ratio:3/4;background:var(--product-img-bg);margin-bottom:14px}
   .product-img-wrap img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .55s cubic-bezier(.25,.46,.45,.94)}
   .product-card:hover .product-img-wrap img{transform:scale(1.04)}
-  .product-badges{position:absolute;top:12px;left:12px;display:flex;gap:4px;flex-wrap:wrap;z-index:2}
-  .product-badge{font-size:9px;letter-spacing:.14em;text-transform:uppercase;padding:4px 9px;font-family:var(--font-sans);font-weight:500}
-  .product-badge.sale{background:#0e0e0e;color:var(--white)}
-  .product-badge.new-in{background:#A8733F;color:var(--white)}
-  .product-badge.out-of-stock{background:#1A1A1A;color:var(--white)}
-  .product-badge.sold-out{background:#1A1A1A;color:var(--white)}
-  .product-badge.selling-fast{background:#16a34a;color:var(--white)}
-  .product-badge.coming-soon{background:#B8946A;color:var(--white)}
-  .product-badge.only-x-left{background:#2563eb;color:var(--white)}
   .product-info{padding:0 2px}
   .product-name{font-size:13px;font-weight:400;margin-bottom:5px;line-height:1.4;letter-spacing:.02em}
   .product-price-row{display:flex;align-items:center;gap:8px;margin-bottom:10px}
@@ -255,6 +246,8 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   }
   @media(max-width:480px){.footer-grid{grid-template-columns:1fr}}
 </style>
+<link rel="stylesheet" href="/css/badges.css?v=1">
+<script src="/js/badges.js?v=1"></script>
 </head>
 <body>
 <!-- Google Tag Manager (noscript) -->
@@ -735,8 +728,14 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     renderCartItems();
   }
 
+  async function refreshCartLines() {
+    if (!cart.length) return;
+    if (await BBBadges.refreshBag(cart)) { localStorage.setItem('bb_cart', JSON.stringify(cart)); renderCartItems(); }
+  }
+
   function openCartPanel() {
     renderCartItems();
+    refreshCartLines();
     document.getElementById('cartPanel').classList.add('open');
     document.getElementById('cartOverlay').classList.add('open');
     document.body.style.overflow = 'hidden';
@@ -772,16 +771,19 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       return;
     }
     footer && (footer.style.display = 'block');
-    const subtotal = cart.reduce((s, i) => s + i.price * i.qty, 0);
-    const delivery = subtotal >= 7500 ? 0 : 350;
+    // Sold-out lines are left out of the totals and block checkout until removed
+    const subtotal = BBBadges.payableLines(cart).reduce((s, i) => s + i.price * i.qty, 0);
+    const delivery = subtotal >= 7500 || !subtotal ? 0 : 350;
+    BBBadges.setCheckoutBlocked(document.querySelector('.cart-checkout-btn'), BBBadges.bagBlocked(cart));
     const grand = subtotal + delivery;
     el.innerHTML = cart.map(i => {
       const key = itemKey(i);
-      return `<div class="cart-item">
+      return `<div class="cart-item${BBBadges.lineSoldOut(i) ? ' cart-item--out' : ''}">
         <img class="cart-item-img" src="${i.image_url || ''}" alt="${i.name}" onerror="this.style.display='none'">
         <div class="cart-item-info">
           <div class="cart-item-name">${i.name}</div>
-          <div class="cart-item-price">${fmt(i.price)}</div>
+          <div class="cart-item-price">${BBBadges.bagPriceHtml(i, fmt)}</div>
+          ${BBBadges.bagLineHtml(i)}
           <div class="cart-item-controls">
             <button class="qty-btn" onclick="changeQty('${key}',-1)">−</button>
             <span class="qty-num">${i.qty}</span>
@@ -808,6 +810,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     const existing = p.sku ? cart.find(i => i.sku === p.sku) : cart.find(i => i.id === p.id && !i.sku);
     if (existing) { existing.qty++; return; }
     const line = { id: p.id, name: p.name, price: p.price, image_url: p.image_url, qty: 1 };
+    if (p.original_price > p.price) line.original_price = p.original_price;
     if (!p.sku && p.style_code) line.code = p.style_code; // shown in the WhatsApp order message
     if (p.sku) { line.sku = p.sku; line.name = (p.style_name || p.name) + (p.colour ? ` · ${p.colour}` : ''); }
     cart.push(line);
@@ -828,7 +831,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     // One of each style — not every colour of the same bag
     const seenStyles = new Set();
     const buyable = collectionProducts.filter(p => {
-      if (!p.price || p.sold_out || seenStyles.has(p.style_key || p.id)) return false;
+      if (!p.price || BBBadges.productState(p).unavailable || seenStyles.has(p.style_key || p.id)) return false;
       seenStyles.add(p.style_key || p.id);
       return true;
     });
@@ -855,33 +858,22 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   }
 
   function cardHtml(p, i) {
-    const badges = Array.isArray(p.badges) ? p.badges : [];
-    const soldOut = p.sold_out || (p.total_stock_quantity <= 0 && !!p.price && !badges.includes('Coming Soon'));
-    let badgesHtml;
-    if (soldOut) {
-      badgesHtml = `<span class="product-badge out-of-stock">Out of Stock</span>`;
-    } else {
-      badgesHtml = badges.map(b => {
-        const cls = b.toLowerCase().replace(/[\s']+/g, '-').replace(/[^a-z0-9-]/g, '');
-        const label = b === "Only 'X' Left" ? `Only ${p.total_stock_quantity ?? 'X'} Left` : (b === 'Sale' ? (p.original_price ? Math.round((1 - p.price / p.original_price) * 100) + '% OFF' : '') : b);
-        return label ? `<span class="product-badge ${cls}">${label}</span>` : '';
-      }).join('');
-    }
+    const { soldOut, unavailable } = BBBadges.productState(p);
     const priceHtml = p.price
       ? `<span class="product-price ${p.original_price ? 'sale-price' : ''}">${fmt(p.price)}</span>${p.original_price ? `<span class="product-price original">${fmt(p.original_price)}</span>` : ''}`
       : `<span class="product-price" style="color:var(--accent);font-style:italic">Enquire for price</span>`;
     const slug = p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
     const href = (p.url || `/product?id=${p.id}&name=${slug}`).replace(/'/g, '%27');
     return `
-    <div class="product-card" onclick="location.href='${href}'">
+    <div class="product-card${soldOut ? ' bb-card--out' : ''}" onclick="location.href='${href}'">
       <div class="product-img-wrap">
-        <div class="product-badges">${badgesHtml}</div>
         <img src="${p.image_url}" alt="${p.name}" loading="lazy" onerror="this.src='https://placehold.co/400x533/FAFBFB/6b6560?text=Photo+Coming'">
+        ${BBBadges.availabilityHtml(p, 'card')}${BBBadges.photoBadgeHtml(p, 'card')}
       </div>
       <div class="product-info">
         <div class="product-name">${p.name}</div>
         <div class="product-price-row">${priceHtml}</div>
-        ${!soldOut && p.price ? `<button class="product-add-btn" onclick="event.stopPropagation();addToCartByIndex(${i})">Add to Bag</button>` : ''}
+        ${!unavailable && p.price ? `<button class="product-add-btn" onclick="event.stopPropagation();addToCartByIndex(${i})">Add to Bag</button>` : ''}
       </div>
     </div>`;
   }

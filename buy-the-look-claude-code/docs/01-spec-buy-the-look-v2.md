@@ -70,7 +70,7 @@ The older inline-panel and accordion designs (canvas Archive page: Look-Product,
 ### 3.2 Entry points on the product page
 
 - **Buy the Look button.** Full-width stone (`--surface-stone` #e8e4df) button directly under "Order on WhatsApp": hanger icon, "BUY THE LOOK", then "· 4 items" in regular weight (`--ink-on-stone`). On desktop it sits in the right-hand details column under the same two buttons. It is an `<a>`/`<button>` with `aria-haspopup="dialog"` and `id="buy-the-look"`.
-- **Sticky buy bar (mobile and tablet, below 1024px).** The live site had no sticky bar, so it is built (`bb-buybar`, markup from the design system's MobileStickyBuyBar): product photo, price (gold on sale) with an underlined "Buy the look · 4 items" link under it, an outline WhatsApp icon button and ADD TO BAG. It shows while the main Add to Bag block is off screen, hides the floating WhatsApp button while showing, and is **only rendered on products that have a look**, so other product pages are unchanged. When the whole site moves to V2, render it on every product (the link only where there is a look).
+- **Sticky buy bar (mobile and tablet, below 1024px).** The live site had no sticky bar, so it is built (`bb-buybar`, markup from the design system's MobileStickyBuyBar): product photo, price (gold on sale) with an underlined "Buy the look · 4 items" link under it, an outline WhatsApp icon button and ADD TO BAG. It shows while the main Add to Bag block is off screen, hides the floating WhatsApp button while showing, and is **rendered on every product page** (decision, 7 Dec); the "Buy the look" link replaces the chosen-option line only where there is a look. It is hidden when the product can't be bought (sold out, coming soon, no price).
 - Below the button: Product details, Care & maintenance and Delivery & returns accordions, all closed on load, then "Similar Styles".
 - Both entry points render only when the product is in a look that passes the display rules (section 4). A product with no look shows today's product page unchanged.
 
@@ -145,7 +145,7 @@ A look is shown only when the shopper can buy a set from it: the viewed product 
 
 **Free delivery.** Today: Nairobi KSh 350, free over KSh 7,500; Greater Nairobi KSh 450, free over KSh 10,500; rest of Kenya KSh 500, never free (checkout, the order API and Joy agree). The shop, collection and product bag drawers used a flat KSh 7,500 / KSh 350. These now all read **one shared setting, `public/js/delivery.js`** (done). Joy's copy in `whatsapp-agent/src/config.js` is deployed separately and must be changed by hand if a figure changes. The announcement bars and the Delivery & Returns text are still typed in by hand.
 
-**Decision for Janet:** the designs show one flat KSh 9,500. Either keep the zone rules (current build: the bar and sheet use Nairobi's KSh 7,500 and say "Nairobi") or move to one flat figure, which means editing `delivery.js`, the announcement bars, the Delivery & Returns text and Joy's config, and telling customers.
+**Decided (7 Dec): keep the zone rules.** The bar and sheet use Nairobi's KSh 7,500 and say "Nairobi". The designs' flat "KSh 9,500" is not used.
 
 ## 5. Data in Airtable
 
@@ -223,6 +223,5 @@ Checked against the code on 7 Dec 2026: Node/Express API with `routes/*.js` ✓,
 - Which products get the first 8 to 10 Live looks after the test looks?
 - Is skincare included as routines ("Buy the routine"), or is V1 fashion and accessories only?
 - Is a full-look discount acceptable on margin, and at what level?
-- Free delivery: keep the zone rules (7,500 / 10,500) or move to one flat figure (section 4)?
-- Should the V2 bag be rolled out to shop, collection and checkout now or with the V2 rollout?
+- Roll the V2 bag out to shop, collection and checkout with the full V2 rollout (decided: the product page's bag is the V2 panel for all products).
 - Should a row's name or thumbnail link to that product's page? The V2 rows are not linked.

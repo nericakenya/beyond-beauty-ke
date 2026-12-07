@@ -21,7 +21,7 @@ const table = {
     { name: 'Slug', type: 'singleLineText', description: 'Lowercase, hyphens: amber-slouch-weekend. Used in tracking and, later, the look page address' },
     { name: 'Look Image', type: 'multipleAttachments', description: 'The styled photo shown in the sheet; usually the hero product\'s first gallery photo' },
     { name: 'Photo Focus', type: 'singleLineText', description: 'Crop centre, e.g. "50% 35%" (default). Mobile shows a wide strip, so keep the items in frame' },
-    { name: 'Hero Product', type: 'multipleRecordLinks', options: { linkedTableId: process.env.AIRTABLE_TABLE_ID, prefersSingleRecordLink: true }, description: 'The product whose page shows this look first' },
+    { name: 'Hero Product', type: 'multipleRecordLinks', options: { linkedTableId: process.env.AIRTABLE_TABLE_ID }, description: 'The product whose page shows this look first' },
     { name: 'Items', type: 'multipleRecordLinks', options: { linkedTableId: process.env.AIRTABLE_VARIANTS_TABLE_ID }, description: 'The exact colour of each item in the photo, in display order. Sizes of that colour come from the site' },
     { name: 'Status', type: 'singleSelect', options: { choices: [{ name: 'Draft' }, { name: 'Preview' }, { name: 'Live' }] }, description: 'Draft: hidden. Preview: only with ?looks=preview on the product page address. Live: everyone' },
     { name: 'Start Date', type: 'date', options: { dateFormat: { name: 'iso' } }, description: 'Optional, for seasonal looks' },

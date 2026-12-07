@@ -1,0 +1,33 @@
+# Buy the Look: photos that show more than one product
+
+Found 7 Dec 2026 by matching camera frame numbers (e.g. 6N8A0314) across SKU folders in `Beyond Beauty Assets/Visual Content/Photographs/Processed`. Only frames that appear under SKUs of **different products** are listed (the same bag in several colours is not a look). Prices and stock are from Airtable today. Please tick the ones you want as looks and add any I missed.
+
+| Frame | Products in the photo | Files (Processed/…) |
+| --- | --- | --- |
+| 6N8A0129 | **XL Heritage Structured City Bag** (TOT-001, KSh 12,650, 6 in stock)<br>NKL-003 — not in Airtable yet | Handbags/TOT-001-RASP/TOT-001-RASP_08_6N8A0129_model.jpg<br>Jewellery/NKL-003-GOLD/NKL-003-GOLD_05_6N8A0129_model.jpg |
+| 6N8A0152 | **Mini Duo Zip Bag** (SHB-016, KSh 4,700, 9 in stock)<br>**Cat-Eye Polarised Sunglasses** (SUN-020, KSh 2,850, 6 in stock) | Handbags/SHB-016-BLAC/SHB-016-BLAC_07_6N8A0152_model.jpg<br>Handbags/SHB-016-CHOC/SHB-016-CHOC_08_6N8A0152_model.jpg<br>Sunglasses/SUN-020-CREA/SUN-020-CREA_03_6N8A0152.jpg |
+| 6N8A0155 | **Mini Duo Zip Bag** (SHB-016, KSh 4,700, 9 in stock)<br>**Ornamental Faux Pearl Ring** (RNG-005, KSh 1,750, 9 in stock) | Handbags/SHB-016-BLAC/SHB-016-BLAC_08_6N8A0155_model.jpg<br>Handbags/SHB-016-CHOC/SHB-016-CHOC_09_6N8A0155_model.jpg<br>Jewellery/RNG-005-GOLD/RNG-005-GOLD_05_6N8A0155.jpg |
+| 6N8A0157 | **Serpentine Tortoiseshell Acrylic Box Clutch** (CLT-009, KSh 3,650, 2 in stock)<br>NKL-003 — not in Airtable yet<br>**Slim Oval Bar Detail Sunglasses** (SUN-005, KSh 2,400, 11 in stock) | Clutches/CLT-009-TORT/CLT-009-TORT_04_6N8A0157.jpg<br>Jewellery/NKL-003-GOLD/NKL-003-GOLD_04_6N8A0157.jpg<br>Sunglasses/SUN-005-TOSH/SUN-005-TOSH_03_6N8A0157.jpg |
+| 6N8A0172 | **Falling Orchids Bag Charm** (CHM-017, KSh 450, 15 in stock)<br>**Slimline City Bag** (SHB-007, KSh 5,550, 2 in stock) | Bag Charms/CHM-017/CHM-017_06_6N8A0172_model.jpg<br>Handbags/SHB-007-BLAC/SHB-007-BLAC_08_6N8A0172_model.jpg |
+| 6N8A0186 | **Amara Oversized Clutch Bag** (CRB-002, KSh 11,000, 11 in stock)<br>**Octagonal Metal Sunglasses** (SUN-012, KSh 2,550, 12 in stock) | Handbags/CRB-002-CARA/CRB-002-CARA_07_6N8A0186_model.jpg<br>Sunglasses/SUN-012-GOLD-DABL/SUN-012-GOLD-DABL_03_6N8A0186.jpg |
+| 6N8A0212 | **Savannah Everyday Carryall Bag** (CRB-001, KSh 11,000, 4 in stock)<br>**Gold Detail Cat-Eye Sunglasses** (SUN-007, KSh 3,800, 6 in stock) | Handbags/CRB-001-CHOC/CRB-001-CHOC_05_6N8A0212_model.jpg<br>Sunglasses/SUN-007-WHIT/SUN-007-WHIT_03_6N8A0212.jpg |
+| 6N8A0222 | **Mini Woven Strap Bag** (MNB-002, KSh 3,400, 5 in stock)<br>**Beaded Bezel Pearl Ring** (RNG-007, KSh 1,750, 12 in stock) | Handbags/MNB-002-OLIV/MNB-002-OLIV_07_6N8A0222_model.jpg<br>Jewellery/RNG-007-GOLD/RNG-007-GOLD_03_6N8A0222.jpg<br>Jewellery/RNG-007-GOLD/RNG-007-GOLD_05_6N8A0222_model.jpg |
+| 6N8A0235 | **Beaded Bezel Pearl Ring** (RNG-007, KSh 1,750, 12 in stock)<br>**Rimless Tiger Detail Sunglasses** (SUN-010, KSh 2,550, 6 in stock) | Jewellery/RNG-007-GOLD/RNG-007-GOLD_06_LIBR_04_6N8A0235.jpg<br>Sunglasses/SUN-010-LIBR/SUN-010-LIBR_04_6N8A0235.jpg |
+| 6N8A0239 | **Woven Puppy Charm** (CHM-001, KSh 1,900, 2 in stock)<br>**XL Heritage Structured City Bag** (TOT-002, KSh 12,650, 4 in stock)<br>**Cat-Eye Polarised Sunglasses** (SUN-020, KSh 2,850, 6 in stock) | Bag Charms/CHM-001/CHM-001_03_6N8A0239_model_crop1.jpg<br>Bag Charms/CHM-001/CHM-001_04_6N8A0239_model_crop2.jpg<br>Handbags/TOT-002-CRIM/TOT-002-CRIM_06_6N8A0239_model_crop1.jpg<br>Handbags/TOT-002-CRIM/TOT-002-CRIM_07_6N8A0239_model_crop2.jpg<br>Sunglasses/SUN-020-TRBE/SUN-020-TRBE_03_6N8A0239.jpg |
+| 6N8A0272 | **Bucket Bag** (SHB-015, KSh 6,450, 7 in stock)<br>**Gold Detail Cat-Eye Sunglasses** (SUN-007, KSh 3,800, 6 in stock) | Handbags/SHB-015-CHOC/SHB-015-CHOC_04_6N8A0272_model.jpg<br>Handbags/SHB-015-CHOC/SHB-015-CHOC_07_6N8A0272_model_crop2.jpg<br>Sunglasses/SUN-007-TOSH/SUN-007-TOSH_05_6N8A0272.jpg |
+| 6N8A0276 | **Bucket Bag** (SHB-015, KSh 6,450, 7 in stock)<br>**Gold Detail Cat-Eye Sunglasses** (SUN-007, KSh 3,800, 6 in stock) | Handbags/SHB-015-CHOC/SHB-015-CHOC_05_6N8A0276_model.jpg<br>Sunglasses/SUN-007-TOSH/SUN-007-TOSH_06_6N8A0276.jpg |
+| 6N8A0284 | **Marquise Zirconia Dome Ring** (RNG-006, KSh 1,750, 12 in stock)<br>**Crystal Pavé Open Band Ring** (RNG-010, KSh 2,200, 3 in stock) | Jewellery/RNG-006-GOLD/RNG-006-GOLD_02_6N8A0284.jpg<br>Jewellery/RNG-010-GOLD/RNG-010-GOLD_03_6N8A0284.jpg |
+| 6N8A0298 | **Natalia Knotted Work Bag** (SHB-008, KSh 6,050, 3 in stock)<br>**Gold Detail Cat-Eye Sunglasses** (SUN-007, KSh 3,800, 6 in stock) | Handbags/SHB-008-MARO/SHB-008-MARO_06_6N8A0298_model.jpg<br>Sunglasses/SUN-007-TOSH/SUN-007-TOSH_04_6N8A0298.jpg |
+| 6N8A0308 | **Natalia Knotted Work Bag** (SHB-008, KSh 6,050, 3 in stock)<br>**Gold Detail Cat-Eye Sunglasses** (SUN-007, KSh 3,800, 6 in stock) | Handbags/SHB-008-MARO/SHB-008-MARO_07_6N8A0308_model.jpg<br>Sunglasses/SUN-007-TOSH/SUN-007-TOSH_07_6N8A0308.jpg |
+| 6N8A0310 | **Natalia Knotted Work Bag** (SHB-008, KSh 6,050, 3 in stock)<br>**Marquise Zirconia Dome Ring** (RNG-006, KSh 1,750, 12 in stock)<br>**Crystal Pavé Open Band Ring** (RNG-010, KSh 2,200, 3 in stock) | Handbags/SHB-008-MARO/SHB-008-MARO_09_6N8A0310_model.jpg<br>Jewellery/RNG-006-GOLD/RNG-006-GOLD_03_6N8A0310.jpg<br>Jewellery/RNG-006-GOLD/RNG-006-GOLD_04_6N8A0310_crop.jpg<br>Jewellery/RNG-010-GOLD/RNG-010-GOLD_04_6N8A0310_crop.jpg |
+| 6N8A0314 | **Duo Knot Detail Workbag** (SHB-003, KSh 6,350, 5 in stock)<br>**Hammered Wide Band Ring** (RNG-011, KSh 2,100, 3 in stock) | Handbags/SHB-003-COFF/SHB-003-COFF_05_6N8A0314_model.jpg<br>Jewellery/RNG-011-GOLD/RNG-011-GOLD_02_6N8A0314.jpg |
+| 6N8A0319 | **Duo Knot Detail Workbag** (SHB-003, KSh 6,350, 5 in stock)<br>**Hammered Wide Band Ring** (RNG-011, KSh 2,100, 3 in stock) | Handbags/SHB-003-COFF/SHB-003-COFF_06_6N8A0319_model.jpg<br>Jewellery/RNG-011-GOLD/RNG-011-GOLD_03_6N8A0319_model.jpg |
+| 6N8A0394 | **Rose Pink Split-Band Ring** (RNG-009, KSh 2,200, 3 in stock)<br>**Geometric Cat-Eye Sunglasses** (SUN-001, KSh 2,400, 15 in stock) | Jewellery/RNG-009-GOLD/RNG-009-GOLD_06_6N8A0394.jpg<br>Jewellery/RNG-009-GOLD/RNG-009-GOLD_04_6N8A0394_crop.jpg<br>Sunglasses/SUN-001-WHIT/SUN-001-WHIT_04_6N8A0394.jpg |
+
+## Not looks, but worth a check
+
+6N8A8863 (Mina Foldover Flap Bag, SHB-019 and SHB-020) and 6N8A8931 (Midi Duo Zip, SHB-017 and SHB-018) appear under two style codes each. They look like the same bag listed twice rather than a styled look.
+
+## Missing from Airtable
+
+NKL-003 (gold necklace) has photos in Jewellery but no product record, so it can't be added to a look yet.

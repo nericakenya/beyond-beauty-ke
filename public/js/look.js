@@ -4,7 +4,8 @@
  * BBLook.init(productId) asks the server for the look this product belongs to and, if there
  * is one, adds the "Buy the Look" button (under Order on WhatsApp) and the link in the sticky
  * buy bar. Both open the look in a sheet: bottom sheet on mobile and tablet, pop-up on web.
- * Pages without a look are left exactly as they were.
+ * Every product page also gets the sticky buy bar (price, chosen option, WhatsApp, Add to bag);
+ * the "Buy the look" link appears in it only where there is a look.
  *
  * Needs on the page: window.BBPage (bag bridge, defined in product.html), BBDialog
  * (js/dialog.js), BBDelivery (js/delivery.js) and css/look.css.
@@ -94,10 +95,9 @@
     barEl.id = 'bbBuyBar';
     barEl.innerHTML = `<img class="bb-buybar__thumb" src="${esc(p.product.image_url || '')}" alt="">
       <div class="bb-buybar__info"><span class="bb-buybar__price" id="bbBarPrice"></span>
-        <button type="button" class="bb-buybar__note" aria-haspopup="dialog">Buy the look · ${look.items.length} items</button></div>
+        <span class="bb-buybar__note" id="bbBarNote" style="text-decoration:none"></span></div>
       <button type="button" class="bb-buybar__wa" aria-label="Order on WhatsApp">${ICON.wa}</button>
       <button type="button" class="bb-button bb-button--primary">Add to bag</button>`;
-    barEl.querySelector('.bb-buybar__note').addEventListener('click', () => open('buybar'));
     barEl.querySelector('.bb-buybar__wa').addEventListener('click', () => p.openWhatsApp());
     barEl.querySelector('.bb-button').addEventListener('click', () => p.addToCart());
     document.body.appendChild(barEl);
@@ -123,6 +123,19 @@
     const priceEl = barEl.querySelector('#bbBarPrice');
     priceEl.textContent = price ? fmt(price) : '';
     priceEl.classList.toggle('bb-buybar__price--sale', !!was);
+    // Under the price: the "Buy the look" link where there is a look, else the chosen option
+    const note = barEl.querySelector('#bbBarNote');
+    if (look) {
+      if (note.tagName !== 'BUTTON') {
+        const b = document.createElement('button');
+        b.type = 'button'; b.id = 'bbBarNote'; b.className = 'bb-buybar__note'; b.setAttribute('aria-haspopup', 'dialog');
+        b.addEventListener('click', () => open('buybar'));
+        note.replaceWith(b);
+      }
+      barEl.querySelector('#bbBarNote').textContent = `Buy the look · ${look.items.length} items`;
+    } else if (v) {
+      note.textContent = [v.colour, v.size != null ? `Size ${v.size}` : '', v.length != null ? `${v.length}"` : ''].filter(Boolean).join(' · ');
+    }
     const addBtn = document.getElementById('add-to-bag-btn');
     const canBuy = !!addBtn && !addBtn.disabled;           // not sold out, not coming soon
     barEl.classList.toggle('is-visible', canBuy && barOffscreen);
@@ -448,6 +461,7 @@
   // ── Start ───────────────────────────────────────────────────────────────
   async function init(id) {
     productId = id;
+    renderBar();   // the sticky buy bar is on every product page; the look link joins it if a look arrives
     try {
       const preview = new URLSearchParams(location.search).get('looks') === 'preview';
       const res = await fetch(`/api/products/${encodeURIComponent(id)}/looks${preview ? '?looks=preview' : ''}`);
@@ -456,8 +470,8 @@
       if (!data.looks || !data.looks.length) return;
       look = data.looks[0];
       renderEntry();
-      renderBar();
-    } catch (e) { /* no look: the page stays as it is */ }
+      syncBar();
+    } catch (e) { /* no look: the page stays as it is, with just the buy bar */ }
   }
 
   root.BBLook = { init, open, syncBar };

@@ -7,9 +7,9 @@
 .bb-product-card__media--swipe::-webkit-scrollbar { display: none; }
 .bb-product-card__media--swipe img { flex: 0 0 100%; width: 100%; height: 100%; object-fit: cover; scroll-snap-align: start; }
 .bb-product-card .bb-badges { top: var(--space-8); left: var(--space-8); }
-.bb-product-card .bb-product-card__name { display: block; text-decoration: none; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-top: 0; }
+.bb-product-card .bb-product-card__name { display: block; text-decoration: none; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-top: var(--space-12); }
 .bb-progress--none { background: transparent; }
-.bb-progress { margin-top: var(--space-4); }
+.bb-product-card .bb-progress { margin-top: 0; }
 .bb-card-price { font: 400 14px/20px var(--font-sans); color: var(--ink-muted); margin-top: 2px; }
 .bb-card-price--sale { color: var(--gold-print); font-weight: 500; }
 .bb-card-price__was { font-size: 12px; font-weight: 400; color: var(--ink-muted); text-decoration: line-through; }

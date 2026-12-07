@@ -133,6 +133,8 @@
         note.replaceWith(b);
       }
       barEl.querySelector('#bbBarNote').textContent = `Buy the look · ${look.items.length} items`;
+    } else if (p.pending) {
+      note.textContent = `${p.pending === 'size' ? 'Size' : 'Length'}: choose one`;
     } else if (v) {
       note.textContent = [v.colour, v.size != null ? `Size ${v.size}` : '', v.length != null ? `${v.length}"` : ''].filter(Boolean).join(' · ');
     }

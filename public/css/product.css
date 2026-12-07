@@ -1,0 +1,89 @@
+/* Product page (V1). Gallery, summary and accordion come from components.css; this is the page glue.
+   Phone first; 768px tablet (two photos across, one centred column); 1024px web (gallery left, details stick right). */
+
+/* Breadcrumbs: Shop › Category › Sub-category, on stone, pinned with the header */
+.bb-crumbs { display: flex; align-items: center; gap: var(--space-4); padding: 0 var(--space-16); background: var(--hairline); border-bottom: 1px solid var(--hairline); white-space: nowrap; overflow-x: auto; scrollbar-width: none; font: 400 12px/16px var(--font-sans); letter-spacing: 0.08em; text-transform: uppercase; }
+.bb-crumbs::-webkit-scrollbar { display: none; }
+.bb-crumbs:empty { display: none; }
+.bb-crumbs__link { min-height: var(--tap-min); display: flex; align-items: center; color: var(--ink-on-stone); text-decoration: none; }
+.bb-crumbs__link:hover { color: var(--ink); }
+.bb-crumbs__link[aria-current="page"] { color: var(--ink); }
+.bb-crumbs .bb-icon { width: 12px; height: 12px; color: var(--ink-on-stone); }
+@media (min-width: 768px) { .bb-crumbs { padding-inline: max(24px, calc((100% - 1360px) / 2 + 24px)); } }
+@media (min-width: 1024px) { .bb-crumbs { padding-inline: max(40px, calc((100% - 1360px) / 2 + 40px)); } }
+
+/* Gallery */
+.bb-pdp { background: var(--surface); }
+.bb-gallery__main { position: relative; }
+.bb-gallery__main > .bb-progress { margin-top: 0; }
+.bb-gallery__track { scrollbar-width: none; overscroll-behavior-x: contain; }
+.bb-gallery__track img { min-width: 0; aspect-ratio: auto; }
+.bb-gallery__track:focus-visible { outline-offset: -2px; }
+.bb-gallery__actions { gap: 0; top: var(--space-4); right: var(--space-4); }
+.bb-gallery__actions .bb-icon-btn[aria-pressed="true"] .bb-icon { fill: currentColor; }
+.bb-pdp__nophoto { flex: 0 0 100%; display: flex; align-items: center; justify-content: center; color: var(--ink-muted); font-size: 12px; letter-spacing: .06em; }
+.bb-gallery__badges .bb-badge { height: 22px; }
+.bb-gallery__thumbs { scroll-snap-type: x proximity; }
+
+/* Summary */
+.bb-pdp__eyebrow { align-self: flex-start; color: var(--ink-muted); text-decoration: none; }
+.bb-pdp__cue:empty { display: none; }
+.bb-pdp__cue { margin: calc(-1 * var(--space-8)) 0 0; font-size: 14px; line-height: 20px; }
+.bb-pdp__cue--low { color: var(--badge-low-stock); }
+.bb-pdp__buy { display: flex; flex-direction: column; gap: var(--space-8); }
+.bb-pdp__bag { display: flex; align-items: center; justify-content: space-between; gap: var(--space-12); min-height: var(--tap-min); padding: 0 var(--space-12); background: var(--surface-stone); font-size: 14px; }
+.bb-pdp__bag .bb-button--text { padding: 0; height: var(--tap-min); }
+.bb-pdp__err { margin: 0; color: var(--danger); font-size: 13px; line-height: 18px; }
+.bb-pdp__muted { margin: 0; color: var(--ink-muted); }
+.bb-pdp__delivery { padding: 12px 14px; gap: 10px; background: var(--surface-stone); }
+.bb-pdp__delivery .bb-delivery__text { gap: 10px; }
+.bb-pdp__delivery .bb-delivery__text span { flex: 1 1 0; }
+.bb-pdp__delivery strong { font-weight: 500; }
+.bb-pdp__delivery .meta { color: var(--ink-on-stone); font-size: 13px; line-height: 18px; }
+.bb-notify .bb-field__label { display: block; }
+
+/* Accordion: edge to edge on phones and tablets, flush in the web column */
+.bb-pdp__accordion { margin: 0 calc(-1 * var(--space-16)); padding-top: var(--space-4); }
+.bb-pdp__accordion .bb-accordion__trigger { padding: 0 var(--space-16); }
+.bb-pdp__accordion .bb-accordion__body { padding: 0 var(--space-16) var(--space-20); display: flex; flex-direction: column; gap: var(--space-12); font-size: 14px; line-height: 22px; }
+.bb-pdp__accordion .bb-accordion__body p { margin: 0; }
+.bb-pdp__accordion .bb-accordion__body ul:not(.bb-tags) { margin: 0; padding-left: 18px; }
+.bb-pdp__accordion .bb-accordion__body a { color: var(--ink); }
+.bb-pdp__rows { display: flex; flex-direction: column; border-top: 1px solid var(--hairline); padding-top: var(--space-8); }
+.bb-pdp__row { display: flex; justify-content: space-between; gap: var(--space-16); padding: var(--space-4) 0; }
+.bb-pdp__row > span:first-child { color: var(--ink-muted); flex: none; }
+.bb-pdp__row > span:last-child { text-align: right; }
+.bb-pdp__row p { margin: 0; }
+.bb-zones { display: flex; flex-direction: column; gap: var(--space-12); }
+.bb-zone__row { display: flex; justify-content: space-between; font-weight: 500; padding: var(--space-4) 0; }
+.bb-zone p { margin: 0; color: var(--ink-muted); font-size: 13px; line-height: 19px; }
+.bb-zone .bb-zone__note { color: var(--ink); }
+
+/* Similar styles rail */
+.bb-rail .bb-section-heading { padding: 0 var(--space-16); }
+.bb-rail .bb-product-card { animation: none; }
+
+/* Tablet: two photos across, details in one centred column */
+@media (min-width: 768px) and (max-width: 1023px) {
+  .bb .bb-gallery__track { aspect-ratio: 3 / 2; }
+  .bb .bb-gallery__track img { flex-basis: 50%; }
+  .bb .bb-pdp__side { max-width: 648px; margin: 0 auto; }
+  .bb .bb-summary { padding: var(--space-24) var(--space-24) 0; }
+  .bb .bb-pdp__accordion { margin: 0 calc(-1 * var(--space-24)); }
+  .bb .bb-pdp__accordion .bb-accordion__trigger { padding: 0 var(--space-24); }
+  .bb .bb-pdp__accordion .bb-accordion__body { padding: 0 var(--space-24) var(--space-20); }
+  .bb .bb-gallery__thumbs { padding: var(--space-8) var(--space-24) 0; }
+  .bb .bb-rail .bb-product-card { flex-basis: 200px; }
+  .bb .bb-rail__track > * { flex-basis: 200px; }
+}
+
+/* Web: gallery left, details stick on the right while the gallery scrolls */
+@media (min-width: 1024px) {
+  .bb .bb-pdp__grid { display: grid; grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr); gap: 64px; align-items: start; max-width: 1360px; margin: 0 auto; padding: var(--space-32) 40px 0; }
+  .bb .bb-pdp__side { position: sticky; top: calc(var(--header-h, 160px) + 24px); }
+  .bb .bb-summary { padding: 0; max-width: none; gap: var(--space-24); }
+  .bb .bb-pdp__accordion { margin: 0; }
+  .bb .bb-pdp__accordion .bb-accordion__trigger { padding: 0; }
+  .bb .bb-pdp__accordion .bb-accordion__body { padding: 0 0 var(--space-20); }
+  .bb .bb-gallery__arrow { cursor: pointer; }
+}

@@ -159,7 +159,7 @@ Product and collection pages are the landing pages for social ads, so they come 
 | **0 · Foundations** (built, uncommitted) | Generated `tokens.css` + `components.css`, self-hosted fonts, server-side include mechanism, 16px checkout fields. Header/drawer/footer extraction moved to Phase 1 (they are restyled at the same time). Type floor and WhatsApp icon style move to each page's conversion. | none | Almost none (checkout fields 13px → 16px) |
 | **1 · Shell** (built, committed) | Restyled announcement bar, header, category row, nav row + mega menu, drawer, search, footer on home, shop, collection, product, checkout and the three policy pages | 0 | Yes, site-wide |
 | **2 · Browse** (built, committed) | One card, shop + category pages, gold sub-bar, style chips, toolbar, load-more, filter & sort sheet, quick add, added-to-bag | 1 | Yes |
-| **3 · Product** | Product V1 on top of the merged Buy the Look branch | **BTL merged**, 1 | Yes |
+| **3 · Product** (built, committed) | Product V1 on top of the merged Buy the Look | **BTL merged**, 1 | Yes |
 | **4 · Bag & checkout** | V2 bag everywhere, checkout restyle, order-sent screen | 3 | Yes |
 | **5 · Save** | 5.3a now; 5.3b once you confirm email and price-drop alerts | 2 | Yes |
 | **6 · Home V1** | Re-skin onto shared card and sections; trust strip | 1–2 | Yes |
@@ -242,3 +242,31 @@ Left for later phases on purpose: `look.css` still overrides the overlay rules f
 - The shop pages' bag is still the old side panel until Phase 4; "View bag" opens it.
 
 **Left for later:** the old `.product-card`, `.filter-bar` and pill-bar CSS in `index.html`/`collection.html` is unused and still there (Phase 7 cleanup). `look.css` was not needed on the browse pages: the overlay and sheet rules are in `shell.css` and `components.css`.
+
+---
+
+## 12. Phase 3 status (7 Dec, branch `feature/v2-foundations`)
+
+**Buy the Look** was merged into the local `main` (a straight fast-forward, no conflicts) before this phase. Not pushed, so nothing is live.
+
+**Built:** the product page now follows the V1 design on phone, tablet and web (`public/product.html`, new `public/css/product.css`, small changes to `look.js` and `shell.css`). `scripts/test-product.js` runs 24 checks (all pass); shell, browse and Buy the Look checks still pass.
+
+- **Gallery:** edge-to-edge swipe (scroll-snap), "1 / 4" count, progress bar and thumbnails that follow the photo, heart and share top-right (share uses the phone's share sheet, else copies the link), V1 badges. Tablet shows two photos across. Web: thumbnails in a column on the left, arrows, details sticky on the right.
+- **Header:** the category row is not shown on product pages (the design has none); breadcrumbs sit on stone under the header: Shop › Category › Sub-category.
+- **Summary:** label, name, price (gold with the old price struck), colour/size/length as **text pills** (sold-out options struck through but selectable), "Only X left", ADD TO BAG, ORDER ON WHATSAPP (outline, no green), the Buy the Look button and sticky buy bar from the branch, then the delivery card (stone, progress bar, "Spend KSh X more for free delivery within Nairobi", read from `delivery.js`).
+- **Size first:** a size or length is never pre-selected when there is a choice. Add to bag without one scrolls to the options and says "Choose a size to add this to your bag"; the buy bar says "Size: choose one".
+- **In the bag:** "1 already in your bag · Size 7 · View bag" above the buttons, and the button reads "Add another to bag".
+- **Accordion** (native, closed on load): Product Details (tags, description, Material and Dimensions rows), Care & Maintenance, Delivery & Returns (the three zones with fees and free-over amounts from `delivery.js`, processing times, policy link). Beauty keeps How to Use, Ingredients, Concerns & Benefits. Empty sections hide.
+- **Similar styles:** a rail with the shared card (peeks on phones, 4 across on web) under an eyebrow and italic heading.
+- **Sold out:** unchanged logic, restyled: red "Out of stock", Notify me in place of the buy buttons.
+
+**Fixed along the way**
+- Adding to the bag before the options had finished loading could add the wrong line; it now waits for them.
+- Before a size is chosen the page no longer looks sold out just because the first size is.
+
+**Decisions I made that you may want to change**
+- The text "Only 2 left" still shows under the options as well as the badge on the photo (as before). The design shows the badge only; say if you want the text removed.
+- Hearts on the product page last for the visit only (Phase 5).
+- Sale price on a size-first product shows the price of an in-stock size until you choose one.
+
+**Not built (not in this repo's data):** star ratings and the video tag from the Variation 3 board (no reviews or video exist).

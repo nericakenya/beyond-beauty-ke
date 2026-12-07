@@ -330,13 +330,14 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <link rel="stylesheet" href="/css/shell.css">
 <link rel="stylesheet" href="/css/browse.css">
 <link rel="stylesheet" href="/css/look.css?v=1">
+<link rel="stylesheet" href="/css/product.css">
 <script src="/js/badges.js?v=1"></script>
 <script src="/js/card.js"></script>
 <script src="/js/sheets.js"></script>
 <script src="/js/delivery.js?v=1"></script>
 <script src="/js/look.js?v=1"></script>
 </head>
-<body>
+<body data-shell="no-catrow">
 <!-- Google Tag Manager (noscript) -->
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NJDHG99R"
 height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
@@ -347,24 +348,18 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <div class="sticky-shell" id="stickyShell">
   <!--include:header-->
 
-  <div class="breadcrumb-bar" id="breadcrumbBar">
-    <div class="breadcrumb" id="breadcrumb">&nbsp;</div>
-  </div>
+    <nav class="bb bb-crumbs" aria-label="Breadcrumb" id="breadcrumb"></nav>
 </div>
 
 <!--include:drawer-->
 
-<div class="product-section" id="productWrap">
+<div id="productWrap">
   <!-- filled by JS -->
 </div>
 
-<div class="section-divider" id="sectionDivider" style="display:none"></div>
-
-<section class="also-like" id="alsoLike" style="display:none">
-  <div class="also-like-inner">
-    <h2 class="also-like-title">You Might Also Like</h2>
-    <div class="bb"><div class="bb-product-grid" id="alsoLikeGrid"></div></div>
-  </div>
+<section class="bb bb-rail" id="alsoLike" hidden>
+  <div class="bb-section-heading"><span class="bb-eyebrow">You may also like</span><h2>Similar styles</h2></div>
+  <div class="bb-rail__track" id="alsoLikeGrid"></div>
 </section>
 
 <!--include:footer-->
@@ -389,7 +384,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   let variants        = [];
   let resolvedVariant = null;
   let selectedValues  = {};
-  let _stripObserver  = null;
 
   // ── STICKY OFFSET ── measures full shell (announce + header + breadcrumb)
   function updateStickyOffset() {
@@ -423,6 +417,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
     el.dataset.prev = total;
     renderCartItems();
+    if (typeof renderBagStrip === 'function') { renderBagStrip(); renderDeliveryStrip(); if (resolvedVariant) updateVariantUICore(); }
   }
 
   // Refreshed when the bag opens: photos (Airtable image links expire) and each line's live
@@ -526,6 +521,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
   function addToCart() {
     if (!product) return;
+    // Options (colour, size) come from a second request: wait for it so the right SKU is added
+    if (!variantsLoaded && variantsPromise) { variantsPromise.then(addToCart); return; }
+    const pending = pendingAxis();
+    if (pending) {
+      selectorError = pending;
+      refreshSelectors();
+      const block = document.getElementById('sel-' + pending);
+      if (block) block.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
     if (window.bbTrack && typeof product !== 'undefined') {
       bbTrack('add_to_cart', {
         product_id: product.id || product.sku || '',
@@ -569,117 +574,96 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   }
 
   // ── GALLERY ──
-  function switchImage(idx) {
-    if (!currentImages[idx]) return;
+  // ── GALLERY ──
+  // One scroll-snap track (swipe on touch, arrows on web). The thumbnails, the progress bar and
+  // the "1 / 3" count follow whatever photo is showing. Tablet shows two photos across.
+  const perView = () => (window.innerWidth >= 768 && window.innerWidth < 1024 ? 2 : 1);
+  const galleryTrackEl = () => document.getElementById('galleryTrack');
+
+  function colourStock(name) {
+    if (!name || !variants.length) return null;
+    const vs = variants.filter(v => v.active && v.colour === name);
+    return vs.length ? vs.reduce((n, v) => n + (v.stock_quantity || 0), 0) : null;
+  }
+
+  function setActiveImage(idx, fromUser) {
     activeImageIdx = idx;
-    const track = document.getElementById('galleryTrack');
-    if (track) {
-      const w = track.parentElement?.offsetWidth || 0;
-      track.style.transition = 'transform .25s cubic-bezier(.25,.46,.45,.94)';
-      track.style.transform = w ? `translateX(${-idx * w}px) translateZ(0)` : `translateX(-${idx * 100}%) translateZ(0)`;
-    }
-    document.querySelectorAll('.gallery-thumb').forEach((el, i) => {
-      el.classList.toggle('active', i === idx);
-      if (i === idx) el.scrollIntoView({ inline: 'nearest', block: 'nearest' });
-    });
-    // With a per-colour gallery every photo already belongs to the selected colour,
-    // so browsing photos must not change the selection.
-    if (hasColourGalleries()) return;
-    const colourName = currentImages[idx]?.name;
-    if (colourName && variants.length) {
-      const match = variants.find(v => v.active && v.colour === colourName);
-      if (match) { selectedValues.colour = colourName; resolvedVariant = match; updateVariantUI(); syncURL(); }
-    }
-  }
-
-  function prevImage() {
-    if (!currentImages.length) return;
-    switchImage((activeImageIdx - 1 + currentImages.length) % currentImages.length);
-  }
-
-  function nextImage() {
-    if (!currentImages.length) return;
-    switchImage((activeImageIdx + 1) % currentImages.length);
-  }
-
-  function initSwipeGallery() {
-    const track = document.getElementById('galleryTrack');
-    if (!track || !currentImages.length) return;
-
-    let startX = 0, startY = 0, startTime = 0, slideW = 0;
-    let decided = false, dragging = false, rafId = null;
-
-    track.addEventListener('touchstart', e => {
-      slideW = track.parentElement.offsetWidth;          // measure once, reuse every frame
-      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-      track.style.transition = 'none';
-      track.style.transform  = `translateX(${-activeImageIdx * slideW}px) translateZ(0)`;
-      startX    = e.touches[0].clientX;
-      startY    = e.touches[0].clientY;
-      startTime = Date.now();
-      decided   = false;
-      dragging  = false;
-    }, { passive: true });
-
-    track.addEventListener('touchmove', e => {
-      const dx = e.touches[0].clientX - startX;
-      const dy = e.touches[0].clientY - startY;
-      if (!decided) {
-        if (Math.abs(dx) < 5 && Math.abs(dy) < 5) return;
-        decided = true;
-        dragging = Math.abs(dx) >= Math.abs(dy);
-        if (!dragging) { track.style.transition = ''; return; }
+    const n = currentImages.length;
+    document.querySelectorAll('#galleryThumbs .bb-gallery__thumb').forEach((el, i) => el.setAttribute('aria-pressed', String(i === idx)));
+    const strip = document.getElementById('galleryThumbs');
+    const thumb = strip && strip.children[idx];
+    if (thumb && window.innerWidth < 1024) strip.scrollTo({ left: thumb.offsetLeft - (strip.clientWidth - thumb.offsetWidth) / 2, behavior: 'smooth' });
+    const pv = perView();
+    document.querySelectorAll('#galleryProgress span').forEach((el, i) => el.classList.toggle('is-active', i >= idx && i < idx + pv));
+    const count = document.getElementById('galleryCount');
+    if (count) count.textContent = `${idx + 1} / ${n}`;
+    // Selecting a colour's photo selects that colour (shops with one strip of photos for every colour)
+    if (fromUser && !hasColourGalleries()) {
+      const colourName = currentImages[idx]?.name;
+      if (colourName && variants.length) {
+        const match = variants.find(v => v.active && v.colour === colourName);
+        if (match && selectedValues.colour !== colourName) { selectedValues.colour = colourName; resolvedVariant = match; refreshSelectors(); updateVariantUI(); syncURL(); }
       }
-      if (!dragging) return;
-      e.preventDefault();
-      if (rafId) return;                                 // already a frame queued, skip
-      rafId = requestAnimationFrame(() => {
-        rafId = null;
-        const currentDx = e.touches[0]?.clientX - startX || dx;
-        track.style.transform = `translateX(${-activeImageIdx * slideW + currentDx}px) translateZ(0)`;
-      });
-    }, { passive: false });
-
-    function release(e) {
-      if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
-      if (!decided || !dragging) { track.style.transition = ''; return; }
-      const dx       = (e.changedTouches[0]?.clientX ?? startX) - startX;
-      const velocity = Math.abs(dx) / Math.max(1, Date.now() - startTime);
-      const commit   = Math.abs(dx) > 30 || velocity > 0.3;
-      track.style.transition = 'transform .25s cubic-bezier(.25,.46,.45,.94)';
-      if      (commit && dx < 0) nextImage();
-      else if (commit && dx > 0) prevImage();
-      else track.style.transform = `translateX(${-activeImageIdx * slideW}px) translateZ(0)`;
     }
+  }
 
-    track.addEventListener('touchend',    release, { passive: true });
-    track.addEventListener('touchcancel', release, { passive: true });
+  function switchImage(idx, instant) {
+    if (!currentImages[idx]) return;
+    const track = galleryTrackEl();
+    const el = track && track.children[idx];
+    if (el) track.scrollTo({ left: el.offsetLeft - track.offsetLeft, behavior: instant ? 'auto' : 'smooth' });
+    setActiveImage(idx, false);
+  }
+  function prevImage() { if (currentImages.length) switchImage((activeImageIdx - 1 + currentImages.length) % currentImages.length); }
+  function nextImage() { if (currentImages.length) switchImage((activeImageIdx + 1) % currentImages.length); }
+
+  let _galleryRaf = null;
+  function onGalleryScroll() {
+    if (_galleryRaf) return;
+    _galleryRaf = requestAnimationFrame(() => {
+      _galleryRaf = null;
+      const track = galleryTrackEl();
+      if (!track || !track.children.length) return;
+      const w = track.children[0].offsetWidth || 1;
+      const idx = Math.max(0, Math.min(currentImages.length - 1, Math.round(track.scrollLeft / w)));
+      if (idx !== activeImageIdx) setActiveImage(idx, true);
+    });
   }
 
   function rebuildGallery(images, startIdx = 0) {
     currentImages  = images;
     activeImageIdx = startIdx;
-    const track = document.getElementById('galleryTrack');
+    const track = galleryTrackEl();
     if (!track) return;
-    track.style.transition = '';
     track.innerHTML = images.map((img, i) =>
-      `<div class="gallery-slide"><img src="${img.full}" alt="${product ? product.name : ''}"${i > 0 ? ' loading="lazy"' : ''}></div>`
-    ).join('');
-    const w = track.parentElement?.offsetWidth || 0;
-    track.style.transform = startIdx > 0 && w
-      ? `translateX(${-startIdx * w}px) translateZ(0)`
-      : 'translateX(0)';
+      `<img src="${esc(img.full)}" alt="${esc(product ? product.name : '')}"${i > 0 ? ' loading="lazy"' : ''} width="900" height="1200">`).join('');
     const thumbsEl = document.getElementById('galleryThumbs');
     if (thumbsEl) {
-      thumbsEl.innerHTML = images.map((img, i) =>
-        `<button class="gallery-thumb${i === startIdx ? ' active' : ''}" onclick="switchImage(${i})" aria-label="Image ${i + 1}"><img src="${img.thumb || img.full}" alt="${product ? product.name : ''}" loading="lazy"></button>`
-      ).join('');
-      const activeThumb = thumbsEl.children[startIdx];
-      if (activeThumb) activeThumb.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+      thumbsEl.innerHTML = images.map((img, i) => {
+        const out = colourStock(img.name);
+        return `<button class="bb-gallery__thumb${out === 0 ? ' bb-gallery__thumb--sold-out' : ''}" type="button" onclick="switchImage(${i})" aria-label="Photo ${i + 1}${out === 0 ? ' (out of stock)' : ''}" aria-pressed="${i === startIdx}"><img src="${esc(img.thumb || img.full)}" alt="" width="64" height="85"></button>`;
+      }).join('');
+      thumbsEl.hidden = images.length < 2;
     }
-    document.querySelectorAll('.gallery-arrow').forEach(btn => {
-      btn.style.display = images.length > 1 ? '' : 'none';
-    });
+    const prog = document.getElementById('galleryProgress');
+    if (prog) { prog.innerHTML = images.map(() => '<span></span>').join(''); prog.hidden = images.length < 2; }
+    const count = document.getElementById('galleryCount');
+    if (count) count.hidden = images.length < 2;
+    document.querySelectorAll('.bb-gallery__arrow').forEach(b => { b.hidden = images.length < 2; });
+    requestAnimationFrame(() => switchImage(startIdx, true));
+  }
+
+  function shareProduct() {
+    const data = { title: product.name, text: product.name + ' · Beyond Beauty KE', url: location.href };
+    if (navigator.share) { navigator.share(data).catch(() => {}); return; }
+    (navigator.clipboard ? navigator.clipboard.writeText(location.href) : Promise.reject()).then(() => showToast('Link copied')).catch(() => showToast('Copy the link from the address bar'));
+  }
+  function toggleSaveProduct(btn) {
+    const key = String(product.id);
+    const on = !BBCard.saved.has(key);
+    if (on) BBCard.saved.add(key); else BBCard.saved.delete(key);
+    btn.setAttribute('aria-pressed', String(on));
+    if (window.bbTrack) bbTrack(on ? 'add_to_wishlist' : 'remove_from_wishlist', { card: key });
   }
 
   // ── ACCORDION REGISTRY ──
@@ -701,11 +685,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         return content && content.trim();
       });
     return ['product_details', ...conditional, 'delivery_and_returns'];
-  }
-
-  // ── ACCORDION ──
-  function toggleAccordion(el) {
-    el.closest('.accordion-item').classList.toggle('open');
   }
 
   // ── RENDER DESCRIPTION ──
@@ -737,42 +716,40 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       .join('');
   }
 
-  const DELIVERY_AND_RETURNS_HTML = `<ul>
-    <li>Free delivery in Nairobi over KSh 7,500 and Greater Nairobi over KSh 10,500</li>
-    <li>Standard delivery within Nairobi: KES 350 — 1 to 3 hours</li>
-    <li>Greater Nairobi (up to 45 km from the city centre): KES 450</li>
-    <li>We deliver nationwide across Kenya: KES 500 — 1 to 3 working days</li>
-    <li>Exchanges accepted within 24 hours of delivery</li>
-    <li>For full details, see our <a href="/policies/delivery-refund">Delivery &amp; Refund Policy</a></li>
-  </ul>`;
+  // Delivery & Returns: the rates come from the one shared setting (js/delivery.js)
+  function deliveryReturnsHtml(p) {
+    if (p.returns_override) return fieldHtml(p.returns_override);
+    const F = BBDelivery.FEES, FREE = BBDelivery.FREE_FROM, k = n => 'KSh ' + n.toLocaleString('en-KE');
+    const zone = (name, fee, text, note) => `<div class="bb-zone"><div class="bb-zone__row"><span>${name}</span><span>${k(fee)}</span></div><p>${text}</p>${note ? `<p class="bb-zone__note">${note}</p>` : ''}</div>`;
+    return `<div class="bb-zones">
+      ${zone('Nairobi', F.nairobi, 'For areas within 35 minutes of Nairobi CBD, orders are processed within 1 to 3 hours on business days.', `Free on orders over ${k(FREE.nairobi)}.`)}
+      ${zone('Greater Nairobi', F.metro, 'For areas outside 45 minutes of Nairobi CBD, orders are processed on the same day on business days.', `Free on orders over ${k(FREE.metro)}.`)}
+      ${zone('Rest of Kenya', F.outside, 'Processed within 48 hours on business days.', 'The full order amount must be paid before dispatch.')}
+    </div>
+    <p class="bb-pdp__muted">Delivery fees are confirmed from the location you enter at checkout. If anything is wrong, contact us within 24 hours of delivery and we will offer an exchange or store credit.</p>
+    <a class="bb-button bb-button--text" href="/policies/delivery-refund" style="align-self:center">Delivery &amp; refund policy</a>`;
+  }
 
   function accordionItem(key, title, contentHtml) {
-    return `
-      <div class="accordion-item" id="${key}">
-        <button class="accordion-trigger" onclick="toggleAccordion(this)">
-          ${title}
-          <span class="accordion-icon">+</span>
-        </button>
-        <div class="accordion-body">
-          <div class="accordion-content">${contentHtml}</div>
-        </div>
-      </div>`;
+    return `<details class="bb-accordion__item" id="${key}"><summary class="bb-accordion__trigger"><span class="bb-accordion__title">${title}</span><span class="bb-accordion__sign" aria-hidden="true"></span></summary><div class="bb-accordion__body">${contentHtml}</div></details>`;
+  }
+
+  // Product details: tags, description, then Material and Dimensions as rows
+  function detailsHtml(p) {
+    const row = (label, text) => (text && text.trim()) ? `<div class="bb-pdp__row"><span>${label}</span><span>${fieldHtml(text)}</span></div>` : '';
+    const rows = row('Material', p.materials) + row('Dimensions', p.dimensions);
+    return BBBadges.tagsHtml(p) + descriptionHtml(p.description) + (rows ? `<div class="bb-pdp__rows">${rows}</div>` : '');
   }
 
   function renderAccordion(p) {
-    const sections = sectionsFor(p);
-    const items = sections.map(key => {
-      if (key === 'product_details') {
-        return accordionItem(key, 'Product Details', BBBadges.tagsHtml(p) + descriptionHtml(p.description));
-      }
-      if (key === 'delivery_and_returns') {
-        const body = p.returns_override ? fieldHtml(p.returns_override) : DELIVERY_AND_RETURNS_HTML;
-        return accordionItem(key, 'Delivery & Returns', body);
-      }
-      const meta = SECTION_META[key];
-      return accordionItem(key, meta.title, fieldHtml(meta.field(p)));
-    });
-    return `<div class="accordion">${items.join('')}</div>`;
+    const items = [accordionItem('product_details', 'Product Details', detailsHtml(p))];
+    const care = [p.care_instructions, p.hair_care].filter(Boolean).join('\n\n');
+    if (care.trim()) items.push(accordionItem('care_instructions', 'Care &amp; Maintenance', fieldHtml(care)));
+    [['how_to_use', 'How to Use', p.how_to_use], ['ingredients', 'Ingredients', p.ingredients],
+     ['concerns_and_benefits', 'Concerns &amp; Benefits', [p.skin_concerns_and_benefits, p.hair_concerns_and_benefits].filter(Boolean).join('\n\n')]]
+      .forEach(([key, title, text]) => { if (text && text.trim()) items.push(accordionItem(key, title, fieldHtml(text))); });
+    items.push(accordionItem('delivery_and_returns', 'Delivery &amp; Returns', deliveryReturnsHtml(p)));
+    return `<div class="bb-accordion">${items.join('')}</div>`;
   }
 
   // ── VARIANT LOGIC ──
@@ -803,16 +780,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     return product.name.toLowerCase().includes(String(colour).toLowerCase()) ? product.name : `${product.name} in ${colour}`;
   }
 
-  function colourThumbsHtml(values) {
-    const esc = v => String(v).replace(/&/g, '&amp;').replace(/"/g, '&quot;');
-    const thumbs = values.map(val => {
-      const group = colourGroup(val);
-      const cls = ['colour-thumb-wrap', String(selectedValues.colour) === String(val) ? 'active' : '', group.stock <= 0 ? 'unavailable' : ''].filter(Boolean).join(' ');
-      return `<button type="button" class="${cls}" data-axis="colour" data-value="${esc(val)}" title="${esc(val)}${group.stock <= 0 ? ' (out of stock)' : ''}" aria-label="${esc(val)}" onclick="onPillClick(this)"><img src="${group.images[0].thumb}" alt="${esc(val)}" loading="lazy"></button>`;
-    }).join('');
-    return `<div class="colour-selector" id="sel-colour"><div class="colour-label">Colour: <strong id="colourName">${esc(selectedValues.colour ?? '')}</strong></div><div class="colour-row">${thumbs}</div></div>`;
-  }
-
   function discoverAxes(activeVariants) {
     return AXES_ORDER
       .map(axis => {
@@ -839,22 +806,43 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     for (const [axis, value] of Object.entries(selectedValues)) {
       candidates = candidates.filter(v => String(v[axis]) === String(value));
     }
-    return candidates[0] || null;
+    // Before a size is chosen several options match: show one that is in stock, so the page is not
+    // "sold out" just because the first size is
+    return candidates.find(v => v.stock_quantity > 0) || candidates[0] || null;
   }
+
+  // Options are words and numbers, never photos. A sold-out option stays selectable (struck through).
+  const AXIS_LABEL = { colour: 'Colour', texture: 'Texture', size: 'Size', length: 'Length' };
+  const CHOICE_AXES = ['size', 'length'];   // chosen by the shopper before adding (never pre-selected)
+  let selectorError = null;
+  let variantsLoaded = false, variantsPromise = null;
+  function discoveredAxes() { return discoverAxes(variants.filter(v => v.active)); }
+  // The first size/length the shopper still has to choose, or null
+  function pendingAxis() {
+    const found = discoveredAxes().find(a => CHOICE_AXES.includes(a.axis) && a.values.length > 1 && selectedValues[a.axis] == null);
+    return found ? found.axis : null;
+  }
+  function axisDisplay(axis, val) { return axis === 'length' ? `${val}"` : axis === 'size' && /^\d+(\.\d+)?$/.test(String(val)) ? val : val; }
 
   function buildSelectorsHtml(axes) {
     return axes.map(({ axis, values }) => {
-      if (axis === 'colour' && useColourThumbs()) return colourThumbsHtml(values);
-      const label = axis.charAt(0).toUpperCase() + axis.slice(1);
+      const label = AXIS_LABEL[axis] || axis;
+      const chosen = selectedValues[axis];
       const pills = values.map(val => {
-        const display = axis === 'length' ? `${val}"` : val;
         const hasStock = variants.some(v => v.active && v[axis] === val && v.stock_quantity > 0);
-        const isSelected = String(selectedValues[axis]) === String(val);
-        const cls = ['pill', isSelected ? 'selected' : '', !hasStock ? 'out-of-stock' : ''].filter(Boolean).join(' ');
-        return `<button class="${cls}" data-axis="${axis}" data-value="${String(val).replace(/"/g,'&quot;')}" onclick="onPillClick(this)">${display}</button>`;
+        const selected = String(chosen) === String(val);
+        const out = !hasStock;
+        return `<button class="bb-pill${out ? ' bb-pill--sold-out' : ''}" type="button" data-axis="${axis}" data-value="${String(val).replace(/"/g, '&quot;')}" aria-pressed="${selected}"${out ? ` aria-label="${esc(axisDisplay(axis, val))}, out of stock"` : ''} onclick="onPillClick(this)">${esc(axisDisplay(axis, val))}</button>`;
       }).join('');
-      return `<div class="selector-block" id="sel-${axis}"><div class="selector-label">${label}</div><div class="pills-row">${pills}</div></div>`;
+      const text = chosen != null ? esc(String(axisDisplay(axis, chosen))) : `choose ${axis === 'size' ? 'a size' : 'one'}`;
+      const err = selectorError === axis ? `<p class="bb-pdp__err" role="alert">Choose ${axis === 'size' ? 'a size' : 'a ' + axis} to add this to your bag</p>` : '';
+      return `<div class="bb-variant" id="sel-${axis}"><div class="bb-variant__label">${label}: <span>${text}</span></div><div class="bb-variant__options">${pills}</div>${err}</div>`;
     }).join('');
+  }
+
+  function refreshSelectors() {
+    const c = document.getElementById('variant-selectors');
+    if (c) c.innerHTML = buildSelectorsHtml(discoveredAxes());
   }
 
   function onPillClick(btn) {
@@ -874,9 +862,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       resolvedVariant = defaultVariant(inColour);
       if (resolvedVariant) AXES_ORDER.forEach(a => { if (a in selectedValues && resolvedVariant[a] != null) selectedValues[a] = resolvedVariant[a]; });
     }
-    const axes = discoverAxes(variants.filter(v => v.active));
-    const container = document.getElementById('variant-selectors');
-    if (container) container.innerHTML = buildSelectorsHtml(axes);
+    if (selectorError === axis) selectorError = null;
+    refreshSelectors();
     updateVariantUI();
     syncURL();
   }
@@ -901,64 +888,90 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       const wasPrice = resolvedVariant.original_price;
       priceRow.innerHTML = effectivePrice
         ? (wasPrice
-            ? `<span class="price sale">${fmt(effectivePrice)}</span><span class="price original">${fmt(wasPrice)}</span>`
-            : `<span class="price">${fmt(effectivePrice)}</span>`)
-        : `<span class="price enquire">Enquire for price</span>`;
+            ? `<span class="bb-price bb-price--sale">${fmt(effectivePrice)}</span><span class="bb-price__was">${fmt(wasPrice)}</span>`
+            : `<span class="bb-price">${fmt(effectivePrice)}</span>`)
+        : `<span class="bb-price">Enquire for price</span>`;
     }
 
     // Same "Only X Left" rule as the badges
     const stockCue = document.getElementById('stock-cue');
     if (stockCue) {
       const low = BBBadges.availability(view).some(b => b.type === 'low-stock');
-      if (comingSoon)      { stockCue.textContent = '';                    stockCue.className = 'stock-cue'; }
-      else if (stock <= 0) { stockCue.textContent = 'Out of stock';        stockCue.className = 'stock-cue oos'; }
-      else if (low)        { stockCue.textContent = `Only ${stock} left`;  stockCue.className = 'stock-cue low'; }
-      else                 { stockCue.textContent = '';                    stockCue.className = 'stock-cue'; }
+      if (comingSoon)      { stockCue.textContent = '';                    stockCue.className = 'bb-pdp__cue'; }
+      else if (stock <= 0) { stockCue.textContent = 'Out of stock';        stockCue.className = 'bb-pdp__cue bb-stock-note'; }
+      else if (low)        { stockCue.textContent = `Only ${stock} left`;  stockCue.className = 'bb-pdp__cue bb-pdp__cue--low'; }
+      else                 { stockCue.textContent = '';                    stockCue.className = 'bb-pdp__cue'; }
     }
 
     const addBtn = document.getElementById('add-to-bag-btn');
     if (addBtn) {
       addBtn.disabled = stock <= 0;
-      addBtn.textContent = stock <= 0 ? 'Out of Stock' : 'Add to Bag';
+      addBtn.textContent = stock <= 0 ? 'Out of stock' : (bagQtyForCurrent() > 0 ? 'Add another to bag' : 'Add to bag');
     }
 
-    // Swap between Notify Me form and normal action buttons for variant-level sold out
+    // Swap between the Notify me form and the normal buttons for an option that is sold out
     const actionStack = document.querySelector('.action-stack');
     const existingNotify = document.getElementById('notify-block');
     if (comingSoon) {
       // Coming Soon keeps its Notify me block whatever the option's stock says
     } else if (stock <= 0 && product && actionStack && !existingNotify) {
-      actionStack.innerHTML = `
-        <div class="notify-block" id="notify-block">
-          <div class="notify-label">Notify me when back in stock</div>
-          <div class="notify-row">
-            <input class="notify-input" id="notify-phone" type="tel" placeholder="+254 7XX XXX XXX" maxlength="16">
-            <button class="notify-btn" id="notify-btn" onclick="submitNotify('${product.id}')">Notify Me</button>
-          </div>
-          <div class="notify-error" id="notify-error"></div>
-        </div>`;
+      actionStack.innerHTML = notifyBlockHtml(product.id, false);
     } else if (stock > 0 && actionStack && (existingNotify || !document.getElementById('add-to-bag-btn'))) {
-      // Restore normal buttons: either after a notify-block, or on first load when product has no base price
-      const waIcon2 = `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>`;
-      actionStack.innerHTML = `
-        ${effectivePrice ? `<button class="btn-primary" id="add-to-bag-btn" onclick="addToCart()">Add to Bag</button>` : ''}
-        <button class="btn-whatsapp" onclick="openWhatsApp()">${waIcon2} ${effectivePrice ? 'Order' : 'Enquire'} via WhatsApp</button>`;
+      actionStack.innerHTML = buyButtonsHtml(!!effectivePrice);
     }
+    renderBagStrip();
+    renderDeliveryStrip();
 
-    // Jump hero to selected variant's image in the strip (strip is built once in initVariants).
-    // Only jump when the variant actually has its own gallery image (e.g. colour) — axes like
-    // size shouldn't move the hero.
+    // Jump the photos to the selected colour. Only colours (and options with their own photo) move the
+    // gallery; a size never does.
     if (hasColourGalleries()) {
       showColourGallery(resolvedVariant.colour);
       const title = displayName();
-      const h1 = document.querySelector('.product-title');
+      const h1 = document.querySelector('.bb-summary__title');
       if (h1) h1.textContent = title;
       document.title = `${title} · Beyond Beauty KE`;
       return;
     }
     const variantImg = resolvedVariant.images?.[0] || null;
     const variantIdx = variantImg ? currentImages.indexOf(variantImg) : -1;
-    if (variantIdx !== -1) switchImage(variantIdx);
+    if (variantIdx !== -1 && variantIdx !== activeImageIdx) switchImage(variantIdx);
+  }
+
+  // ── IN THE BAG, DELIVERY ──
+  function currentLineMatch(i) {
+    if (!product) return false;
+    const sku = resolvedVariant && resolvedVariant.sku;
+    return sku ? i.sku === sku : (i.id === product.id && !i.sku);
+  }
+  function bagQtyForCurrent() { return cart.filter(currentLineMatch).reduce((n, i) => n + i.qty, 0); }
+  function bagSubtotal() { return cart.reduce((n, i) => n + (Number(i.price) || 0) * i.qty, 0); }
+
+  // "1 already in your bag · Size 7" with View bag, above the buttons
+  function renderBagStrip() {
+    const el = document.getElementById('bag-strip');
+    if (!el) return;
+    const q = bagQtyForCurrent();
+    if (!q || !resolvedVariant) { el.hidden = true; el.innerHTML = ''; return; }
+    const v = resolvedVariant;
+    const opt = [v.size != null ? `Size ${v.size}` : '', v.length != null ? `${v.length}"` : ''].filter(Boolean).join(' · ');
+    el.innerHTML = `<span>${q} already in your bag${opt ? ' · ' + esc(opt) : ''}</span><button class="bb-button bb-button--text" type="button" onclick="openCartPanel()">View bag</button>`;
+    el.hidden = false;
+  }
+
+  // Delivery from KSh 350 · free over KSh 7,500, with the progress this item (plus the bag) makes
+  function renderDeliveryStrip() {
+    const el = document.getElementById('delivery-strip');
+    if (!el || !product || !window.BBDelivery) return;
+    const price = resolvedVariant ? (resolvedVariant.price_override ?? product.price) : product.price;
+    if (!price) { el.hidden = true; return; }
+    const sub = bagSubtotal() + (bagQtyForCurrent() ? 0 : price);
+    const z = BBDelivery.DEFAULT_ZONE, pr = BBDelivery.progress(sub, z);
+    const k = n => 'KSh ' + n.toLocaleString('en-KE');
+    const place = z === 'nairobi' ? ' within Nairobi' : '';
+    el.innerHTML = `<div class="bb-delivery__text"><svg class="bb-icon" aria-hidden="true" viewBox="0 0 24 24"><rect x="1" y="6" width="14" height="11"/><path d="M15 10h4l3 3v4h-7z"/><circle cx="6" cy="18.5" r="1.8"/><circle cx="18" cy="18.5" r="1.8"/></svg><span>Delivery from <strong>${k(BBDelivery.FEES[z])}</strong> · free over ${k(pr.threshold)}</span></div>`
+      + `<div class="bb-delivery__track" aria-hidden="true"><span class="bb-delivery__fill" style="width:${pr.percent}%"></span></div>`
+      + `<div class="meta">${pr.qualifies ? `You have free delivery${place}` : `Spend ${k(pr.remaining)} more for free delivery${place}`}</div>`;
+    el.hidden = false;
   }
 
   function syncURL() {
@@ -988,6 +1001,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     const def = defaultVariant(active);
     if (def) axes.forEach(({ axis }) => { if (def[axis] != null) selectedValues[axis] = def[axis]; });
 
+    // Sizes and lengths are chosen by the shopper (never pre-selected), unless there is only one
+    axes.forEach(({ axis, values }) => { if (CHOICE_AXES.includes(axis) && values.length > 1) delete selectedValues[axis]; });
+
     // Override with URL params where valid
     for (const { axis } of axes) {
       const raw = params.get(axis);
@@ -1008,30 +1024,12 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       rebuildGallery(allImages, heroIdx !== -1 ? heroIdx : 0);
     }
 
-    const container = document.getElementById('variant-selectors');
-    if (container) container.innerHTML = buildSelectorsHtml(axes);
+    refreshSelectors();
     updateVariantUI();
     syncURL();
   }
 
   // ── RENDER ──
-  function initStripScroll() {
-    if (_stripObserver) { _stripObserver.disconnect(); _stripObserver = null; }
-    const heroEl  = document.querySelector('.gallery-main');
-    const stripEl = document.getElementById('galleryThumbs');
-    if (!heroEl || !stripEl) return;
-    function apply() {
-      if (window.innerWidth > 900) {
-        stripEl.style.height = heroEl.getBoundingClientRect().height + 'px';
-      } else {
-        stripEl.style.height = '';
-      }
-    }
-    apply();
-    _stripObserver = new ResizeObserver(apply);
-    _stripObserver.observe(heroEl);
-  }
-
   // Availability badges top-left (side by side) and the quality badge bottom-left.
   // `view` is the product, or the product narrowed to the selected option.
   function galleryBadgesHtml(view) {
@@ -1050,17 +1048,29 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     return { ...product, badges, price, original_price, total_stock_quantity: stock, sold_out: badges.includes('Out of Stock') };
   }
 
+  const WA_ICON = `<svg class="bb-icon bb-icon--solid" aria-hidden="true" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>`;
+
+  function buyButtonsHtml(hasPrice) {
+    return `${hasPrice ? `<button class="bb-button bb-button--primary bb-button--block" type="button" id="add-to-bag-btn" onclick="addToCart()">Add to bag</button>` : ''}
+          <button class="bb-button bb-button--outline bb-button--block" type="button" onclick="openWhatsApp()">${WA_ICON} ${hasPrice ? 'Order on WhatsApp' : 'Enquire on WhatsApp'}</button>`;
+  }
+
   function notifyBlockHtml(productId, comingSoon) {
-    return `
-          <div class="notify-block" id="notify-block">
-            <div class="notify-label">${comingSoon ? 'Notify me when it arrives' : 'Notify me when back in stock'}</div>
-            <div class="notify-row">
-              <input class="notify-input" id="notify-phone" type="tel" placeholder="+254 7XX XXX XXX" maxlength="16">
-              <button class="notify-btn" id="notify-btn" onclick="submitNotify('${productId}')">Notify Me</button>
+    return `<div class="bb-notify" id="notify-block">
+            <label class="bb-field__label" for="notify-phone">${comingSoon ? 'Notify me when it arrives' : 'Notify me when back in stock'}</label>
+            <div class="bb-notify__row">
+              <input class="bb-input" id="notify-phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="+254 7XX XXX XXX" maxlength="16">
+              <button class="bb-button bb-button--primary" type="button" id="notify-btn" onclick="submitNotify('${productId}')">Notify me</button>
             </div>
-            <div class="notify-error" id="notify-error"></div>
+            <div class="bb-pdp__err" id="notify-error" role="alert"></div>
           </div>`;
   }
+
+  const CHEVRON = '<svg class="bb-icon" aria-hidden="true" width="12" height="12" viewBox="0 0 24 24"><polyline points="9 6 15 12 9 18"/></svg>';
+  const SAVE_ICON = '<svg class="bb-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>';
+  const SHARE_ICON = '<svg class="bb-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M4 12v7a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-7"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>';
+  const ARROW_L = '<svg class="bb-icon" aria-hidden="true" viewBox="0 0 24 24"><polyline points="15 6 9 12 15 18"/></svg>';
+  const ARROW_R = '<svg class="bb-icon" aria-hidden="true" viewBox="0 0 24 24"><polyline points="9 6 15 12 9 18"/></svg>';
 
   function render(p) {
     product = p;
@@ -1074,11 +1084,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     currentImages = p.images || [];
     document.title = `${p.name} · Beyond Beauty KE`;
 
+    // Breadcrumbs: Shop › Category › Sub-category (the last one is the current level)
     const categoryLabel = p.category.charAt(0).toUpperCase() + p.category.slice(1);
-    document.getElementById('breadcrumb').innerHTML =
-      `<a href="/">Shop</a><span>›</span><a href="/${p.category}">${categoryLabel}</a><span>›</span>${p.name}`;
+    const crumbs = [{ name: 'Shop', href: '/shop' }];
+    if (p.cat_slug) crumbs.push({ name: p.cat_name || categoryLabel, href: `/shop/${p.cat_slug}` });
+    if (p.cat_slug && p.sub_slug && p.sub_name) crumbs.push({ name: p.sub_name, href: `/shop/${p.cat_slug}/${p.sub_slug}` });
+    if (crumbs.length === 1) crumbs.push({ name: categoryLabel, href: `/${p.category}` });
+    document.getElementById('breadcrumb').innerHTML = crumbs.map((c, i) =>
+      `<a class="bb-crumbs__link" href="${c.href}"${i === crumbs.length - 1 ? ' aria-current="page"' : ''}>${esc(c.name)}</a>${i < crumbs.length - 1 ? CHEVRON : ''}`).join('');
 
-    // Sub-nav label above the title: Secondary Sub-Category → Sub-Category → Category
+    // The label above the title: secondary sub-category, else sub-category, else category
     const subNavLabel = p.sec_name || p.sub_name || p.cat_name || categoryLabel;
     const subNavHref = (p.cat_slug && p.sub_slug && p.sec_slug) ? `/shop/${p.cat_slug}/${p.sub_slug}/${p.sec_slug}`
                       : (p.cat_slug && p.sub_slug)              ? `/shop/${p.cat_slug}/${p.sub_slug}`
@@ -1086,68 +1101,72 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                       : `/${p.category}`;
 
     const hasImages = p.images && p.images.length > 0;
-    const primarySrc = hasImages ? p.images[0].full : '';
-
     const { soldOut, comingSoon } = BBBadges.productState(p);
 
     const priceHtml = p.price
-      ? `<span class="price ${p.original_price ? 'sale' : ''}">${fmt(p.price)}</span>${p.original_price ? `<span class="price original">${fmt(p.original_price)}</span>` : ''}`
-      : `<span class="price enquire">Enquire for price</span>`;
-
-    const waIcon = `<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>`;
+      ? `<span class="bb-price${p.original_price ? ' bb-price--sale' : ''}">${fmt(p.price)}</span>${p.original_price ? `<span class="bb-price__was">${fmt(p.original_price)}</span>` : ''}`
+      : `<span class="bb-price">Enquire for price</span>`;
 
     document.getElementById('productWrap').innerHTML = `
-      <!-- GALLERY -->
-      <div class="gallery">
-        <div class="gallery-main">
-          <div class="gallery-track" id="galleryTrack">${hasImages
-            ? p.images.map((img, i) => `<div class="gallery-slide"><img src="${img.full}" alt="${p.name}"${i > 0 ? ' loading="lazy"' : ''}></div>`).join('')
-            : `<div class="gallery-slide"><div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--light);font-size:12px;letter-spacing:.06em">No photo yet</div></div>`
-          }</div>
-          <div class="bb-gallery__badges" id="galleryBadges">${galleryBadgesHtml(p)}</div>
-          ${hasImages ? `
-          <button class="gallery-arrow gallery-arrow-prev"${p.images.length < 2 ? ' style="display:none"' : ''} onclick="prevImage()" aria-label="Previous image"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="15 18 9 12 15 6"/></svg></button>
-          <button class="gallery-arrow gallery-arrow-next"${p.images.length < 2 ? ' style="display:none"' : ''} onclick="nextImage()" aria-label="Next image"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg></button>` : ''}
+      <div class="bb bb-pdp">
+        <div class="bb-pdp__grid">
+          <div class="bb-gallery" id="gallery">
+            <div class="bb-gallery__main">
+              <div class="bb-gallery__track" id="galleryTrack" tabindex="0" aria-label="Product photos">${hasImages
+                ? p.images.map((img, i) => `<img src="${esc(img.full)}" alt="${esc(p.name)}"${i > 0 ? ' loading="lazy"' : ' fetchpriority="high"'} width="900" height="1200">`).join('')
+                : `<div class="bb-pdp__nophoto">No photo yet</div>`}</div>
+              <div class="bb-gallery__badges" id="galleryBadges">${galleryBadgesHtml(p)}</div>
+              <div class="bb-gallery__actions">
+                <button class="bb-icon-btn" type="button" aria-pressed="${BBCard.saved.has(String(p.id))}" aria-label="Save ${esc(p.name)}" onclick="toggleSaveProduct(this)">${SAVE_ICON}</button>
+                <button class="bb-icon-btn" type="button" aria-label="Share" onclick="shareProduct()">${SHARE_ICON}</button>
+              </div>
+              <button class="bb-square-btn bb-gallery__arrow bb-gallery__arrow--prev" type="button" aria-label="Previous photo" onclick="prevImage()"${(p.images || []).length < 2 ? ' hidden' : ''}>${ARROW_L}</button>
+              <button class="bb-square-btn bb-gallery__arrow bb-gallery__arrow--next" type="button" aria-label="Next photo" onclick="nextImage()"${(p.images || []).length < 2 ? ' hidden' : ''}>${ARROW_R}</button>
+              <span class="bb-gallery__count" id="galleryCount"${(p.images || []).length < 2 ? ' hidden' : ''}>1 / ${(p.images || []).length}</span>
+              <div class="bb-progress" id="galleryProgress" aria-hidden="true"${(p.images || []).length < 2 ? ' hidden' : ''}>${(p.images || []).map((_, i) => `<span${i === 0 ? ' class="is-active"' : ''}></span>`).join('')}</div>
+            </div>
+            <div class="bb-gallery__thumbs" id="galleryThumbs"${(p.images || []).length < 2 ? ' hidden' : ''}>${(p.images || []).map((img, i) => `<button class="bb-gallery__thumb" type="button" onclick="switchImage(${i})" aria-label="Photo ${i + 1}" aria-pressed="${i === 0}"><img src="${esc(img.thumb || img.full)}" alt="" loading="lazy" width="64" height="85"></button>`).join('')}</div>
+          </div>
+
+          <div class="bb-pdp__side">
+            <div class="bb-summary">
+              <div class="bb-summary__head">
+                ${subNavLabel ? `<a class="bb-eyebrow bb-pdp__eyebrow" href="${subNavHref}">${esc(subNavLabel)}</a>` : ''}
+                <h1 class="bb-summary__title">${esc(p.name)}</h1>
+                <div class="bb-price-row bb-price-row--lg" id="price-row">${priceHtml}</div>
+              </div>
+
+              <div id="variant-selectors"></div>
+              <div id="stock-cue" class="bb-pdp__cue"></div>
+
+              <div class="bb-pdp__buy">
+                <div class="bb-pdp__bag" id="bag-strip" hidden></div>
+                <div class="bb-summary__actions action-stack">
+                  ${soldOut ? notifyBlockHtml(p.id, false) : comingSoon ? `
+                  <p class="bb-pdp__muted">This product is coming soon. Check back shortly or follow us on Instagram for launch updates.</p>
+                  ${notifyBlockHtml(p.id, true)}` : buyButtonsHtml(!!p.price)}
+                </div>
+                <div id="look-entry"></div>
+              </div>
+
+              <div class="bb-delivery bb-delivery--on-stone bb-pdp__delivery" id="delivery-strip" hidden></div>
+              <div class="bb-pdp__accordion">${renderAccordion(p)}</div>
+            </div>
+          </div>
         </div>
-        ${hasImages ? `<div class="gallery-thumbs" id="galleryThumbs">${p.images.map((img, i) => `<button class="gallery-thumb${i === 0 ? ' active' : ''}" onclick="switchImage(${i})" aria-label="Image ${i + 1}"><img src="${img.thumb}" alt="${p.name}" loading="lazy"></button>`).join('')}</div>` : ''}
-      </div>
-
-      <!-- INFO -->
-      <div class="product-info">
-        ${subNavLabel ? `<a class="product-sub" href="${subNavHref}">${subNavLabel}</a>` : ''}
-        <h1 class="product-title">${p.name}</h1>
-        <div class="price-row" id="price-row">${priceHtml}</div>
-
-        <div id="variant-selectors"></div>
-
-        <div id="stock-cue" class="stock-cue"></div>
-
-        <div class="action-stack">
-          ${soldOut ? notifyBlockHtml(p.id, false) : comingSoon ? `
-          <p class="coming-soon-msg">This product is coming soon — check back shortly or follow us on Instagram for launch updates.</p>
-          ${notifyBlockHtml(p.id, true)}` : `
-          ${p.price ? `<button class="btn-primary" id="add-to-bag-btn" onclick="addToCart()">Add to Bag</button>` : ''}
-          <button class="btn-whatsapp" onclick="openWhatsApp()">
-            ${waIcon}
-            ${p.price ? 'Order via WhatsApp' : 'Enquire via WhatsApp'}
-          </button>`}
-        </div>
-        <div id="look-entry"></div>
-
-        ${renderAccordion(p)}
-      </div>
-    `;
+      </div>`;
 
     document.getElementById('waFab').onclick = openWhatsApp;
+    const track = galleryTrackEl();
+    if (track) track.addEventListener('scroll', onGalleryScroll, { passive: true });
     updateStickyOffset();
-    initSwipeGallery();
-    initStripScroll();
+    renderDeliveryStrip();
 
     const hash = window.location.hash.slice(1);
     if (hash) {
       const target = document.getElementById(hash);
-      if (target && target.classList.contains('accordion-item')) {
-        target.classList.add('open');
+      if (target && target.tagName === 'DETAILS') {
+        target.open = true;
         target.scrollIntoView({ behavior: 'smooth', block: 'start' });
       }
     }
@@ -1187,6 +1206,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   window.BBPage = {
     get product() { return product; },
     get variant() { return resolvedVariant; },
+    get pending() { return pendingAxis(); },
     get cart() { return cart; },
     addLine(line) {
       const existing = line.sku ? cart.find(i => i.sku === line.sku) : cart.find(i => !i.sku && i.id === line.id);
@@ -1223,8 +1243,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         });
       }
 
-      document.getElementById('alsoLike').style.display = 'block';
-      document.getElementById('sectionDivider').style.display = 'block';
+      document.getElementById('alsoLike').hidden = false;
     } catch { /* silent fail */ }
   }
 
@@ -1244,7 +1263,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           value: Number(p.price) || 0
         });
       }
-      initVariants(id);
+      variantsPromise = initVariants(id).finally(() => { variantsLoaded = true; });
       loadSimilar(p);
       if (window.BBLook) BBLook.init(p.id); // after first render, so the look never delays the page
     } catch {

@@ -85,3 +85,5 @@
 /* Sticky block under the header (and the category row on phones): gold sub-bar + toolbar */
 .bb-browsebar { position: sticky; top: calc(var(--pb-top, 0px) + var(--pillbar-h, 0px)); z-index: 40; }
 .bb-browsebar .bb-toolbar { position: static; }
+/* Pages that do not show the category row under the header (product page): <body data-shell="no-catrow"> */
+body[data-shell~="no-catrow"] .bb-catrow { display: none !important; }

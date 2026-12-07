@@ -160,7 +160,7 @@ Product and collection pages are the landing pages for social ads, so they come 
 | **1 · Shell** (built, committed) | Restyled announcement bar, header, category row, nav row + mega menu, drawer, search, footer on home, shop, collection, product, checkout and the three policy pages | 0 | Yes, site-wide |
 | **2 · Browse** (built, committed) | One card, shop + category pages, gold sub-bar, style chips, toolbar, load-more, filter & sort sheet, quick add, added-to-bag | 1 | Yes |
 | **3 · Product** (built, committed) | Product V1 on top of the merged Buy the Look | **BTL merged**, 1 | Yes |
-| **4 · Bag & checkout** | V2 bag everywhere, checkout restyle, order-sent screen | 3 | Yes |
+| **4 · Bag & checkout** (built, committed) | Shared bag panel on every page, checkout restyle, order-sent screen | 3 | Yes |
 | **5 · Save** | 5.3a now; 5.3b once you confirm email and price-drop alerts | 2 | Yes |
 | **6 · Home V1** | Re-skin onto shared card and sections; trust strip | 1–2 | Yes |
 | **7 · Polish** | Remove old `:root` variable blocks, run the design-audit script, retire `look.css` duplicates | all | None |
@@ -270,3 +270,23 @@ Left for later phases on purpose: `look.css` still overrides the overlay rules f
 - Sale price on a size-first product shows the price of an in-stock size until you choose one.
 
 **Not built (not in this repo's data):** star ratings and the video tag from the Variation 3 board (no reviews or video exist).
+
+---
+
+## 13. Phase 4 status (7 Dec, branch `feature/v2-foundations`)
+
+**Built:** `public/js/bag.js` + `partials/bag.html` + `public/css/bag.css` (the bag panel, moved out of `look.css`), a rewritten `public/checkout.html` with `public/css/checkout.css`, and the order-sent screen. `scripts/test-checkout.js` runs 25 checks (all pass); shell, browse, product and Buy the Look checks still pass.
+
+**Bag (every page):** home, shop, collection and product now open the same panel (full screen on phones, side panel from 768px): "YOUR BAG (n)", free-delivery progress from `delivery.js`, lines with stepper and Remove, subtotal, "Delivery · worked out at checkout", CHECKOUT · KSH, and **ORDER ON WHATSAPP** (a direct message with every line, quantity, price and the subtotal, no form). The old side panel is gone from the shop and collection pages. Buy the Look's "n items added" strip still works.
+
+**Checkout:** logo and a way back only (announcement bar kept, no menu, footer or floating WhatsApp button, as drawn). A summary bar ("CHECKOUT · 2 ITEMS · KSh 4,399") opens to show the items; on web the summary sits beside the form, always open and sticky. Step 1 of 2 (name, WhatsApp number, optional email), Step 2 of 2 (delivery location, address details). Google Places search is kept: the picked place shows as a card with its rate ("Nairobi rate · KSh 350") and the payment rule ("Pay on delivery", or "Pay in full before we dispatch your order" outside Nairobi), with Change. If Google can't load, the delivery-area list is used, with the same rate and payment line. The send button is a **dark green** WhatsApp button (as drawn) and stays **inactive until the name, number, location and address are filled**, with a line saying what is missing. Sold-out lines still block sending, with the Remove button.
+
+**Order sent:** after the WhatsApp window opens, the page shows "Thank you" with the ribbon photo, **ORDER SENT VIA WHATSAPP · BB-W…** (the same reference that is in the message, which Joy saves as the Web Ref), delivering to, items and total, payment rule, what happens next, CONTINUE SHOPPING and OPEN WHATSAPP AGAIN (same message). No Airtable Order Number is shown (your decision).
+
+**Decisions I made that you may want to change**
+- **The bag is not emptied when the order is sent** (as before), so "Open WhatsApp again" can rebuild the message and nothing is lost if WhatsApp did not send. Say if you want it cleared on send.
+- The design's ribbon photo was copied into `public/images/order-sent.jpg`.
+- The phone number is required but not format-checked (as before).
+- Your 9,500 free-delivery figure appears nowhere; all amounts come from `delivery.js` (Nairobi 7,500, Greater Nairobi 10,500).
+
+**Left for Phase 7:** each page's old, unused cart-panel and checkout CSS; the Thriftly pages still use their own header and checkout.

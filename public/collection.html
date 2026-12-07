@@ -251,6 +251,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <link rel="stylesheet" href="/css/components.css">
 <link rel="stylesheet" href="/css/shell.css">
 <link rel="stylesheet" href="/css/browse.css">
+<link rel="stylesheet" href="/css/bag.css">
 <script src="/js/badges.js?v=1"></script>
 <script src="/js/card.js"></script>
 <script src="/js/sheets.js"></script>
@@ -305,6 +306,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
   function fmt(p) { return 'KSh ' + p.toLocaleString('en-KE'); }
   function saveCart() { localStorage.setItem('bb_cart', JSON.stringify(cart)); updateCartCount(); }
+  document.addEventListener('DOMContentLoaded', () => BBBag.init({ get: () => cart, set: c => { cart = c; }, save: saveCart }));
 
   function updateCartCount() {
     const total = cart.reduce((s, i) => s + i.qty, 0);
@@ -328,76 +330,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     renderCartItems();
   }
 
-  async function refreshCartLines() {
-    if (!cart.length) return;
-    if (await BBBadges.refreshBag(cart)) { localStorage.setItem('bb_cart', JSON.stringify(cart)); renderCartItems(); }
-  }
-
-  function openCartPanel() {
-    renderCartItems();
-    refreshCartLines();
-    document.getElementById('cartPanel').classList.add('open');
-    document.getElementById('cartOverlay').classList.add('open');
-    document.body.style.overflow = 'hidden';
-  }
-
-  function closeCartPanel() {
-    document.getElementById('cartPanel').classList.remove('open');
-    document.getElementById('cartOverlay').classList.remove('open');
-    document.body.style.overflow = '';
-  }
-
-  function itemKey(i) { return i.sku || String(i.id); }
-
-  function removeFromCart(key) {
-    cart = cart.filter(i => itemKey(i) !== key);
-    saveCart();
-  }
-
-  function changeQty(key, delta) {
-    const item = cart.find(i => itemKey(i) === key);
-    if (!item) return;
-    item.qty = Math.max(1, item.qty + delta);
-    saveCart();
-  }
-
-  function renderCartItems() {
-    const el = document.getElementById('cartItemsEl');
-    const footer = document.getElementById('cartFooter');
-    if (!el) return;
-    if (!cart.length) {
-      el.innerHTML = `<div class="cart-empty"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg><p>Your bag is empty</p></div>`;
-      footer && (footer.style.display = 'none');
-      return;
-    }
-    footer && (footer.style.display = 'block');
-    // Sold-out lines are left out of the totals and block checkout until removed
-    const subtotal = BBBadges.payableLines(cart).reduce((s, i) => s + i.price * i.qty, 0);
-    const delivery = BBDelivery.fee(subtotal);
-    BBBadges.setCheckoutBlocked(document.querySelector('.cart-checkout-btn'), BBBadges.bagBlocked(cart));
-    const grand = subtotal + delivery;
-    el.innerHTML = cart.map(i => {
-      const key = itemKey(i);
-      return `<div class="cart-item${BBBadges.lineSoldOut(i) ? ' cart-item--out' : ''}">
-        <img class="cart-item-img" src="${i.image_url || ''}" alt="${i.name}" onerror="this.style.display='none'">
-        <div class="cart-item-info">
-          <div class="cart-item-name">${i.name}</div>
-          <div class="cart-item-price">${BBBadges.bagPriceHtml(i, fmt)}</div>
-          ${BBBadges.bagLineHtml(i)}
-          <div class="cart-item-controls">
-            <button class="qty-btn" onclick="changeQty('${key}',-1)">−</button>
-            <span class="qty-num">${i.qty}</span>
-            <button class="qty-btn" onclick="changeQty('${key}',1)">+</button>
-            <button class="cart-item-remove" onclick="removeFromCart('${key}')">Remove</button>
-          </div>
-        </div>
-      </div>`;
-    }).join('');
-    document.getElementById('cartSubtotal').textContent = fmt(subtotal);
-    document.getElementById('cartDelivery').textContent = delivery === 0 ? 'Free' : fmt(delivery);
-    document.getElementById('cartGrand').textContent = fmt(grand);
-    document.getElementById('cartDeliveryMsg').textContent = delivery === 0 ? 'You qualify for free Nairobi delivery!' : `Add ${fmt(BBDelivery.progress(subtotal).remaining)} more for free Nairobi delivery`;
-  }
+  // The bag panel is shared (js/bag.js); this page keeps its own `cart` array
+  function renderCartItems() { if (window.BBBag) BBBag.render(); }
+  function openCartPanel(note) { BBBag.open(note); }
+  function closeCartPanel() { BBBag.close(); }
 
   function showToast(msg) {
     const t = document.getElementById('toast');
@@ -517,26 +453,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 </script>
 
-<!-- Cart Panel -->
-<div class="cart-overlay" id="cartOverlay" onclick="closeCartPanel()"></div>
-<div class="cart-panel" id="cartPanel">
-  <div class="cart-header">
-    <span></span>
-    <span class="cart-header-title">Cart</span>
-    <button class="cart-close" onclick="closeCartPanel()">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-    </button>
-  </div>
-  <div class="cart-items" id="cartItemsEl"></div>
-  <div class="cart-footer" id="cartFooter" style="display:none">
-    <div class="cart-totals">
-      <div class="cart-total-row"><span>Subtotal</span><span id="cartSubtotal">KSh 0</span></div>
-      <div class="cart-total-row"><span>Delivery</span><span id="cartDelivery">KSh 350</span></div>
-      <div class="cart-total-row grand"><span>Total</span><span id="cartGrand">KSh 0</span></div>
-    </div>
-    <p class="cart-delivery-msg" id="cartDeliveryMsg"></p>
-    <a href="/checkout" class="cart-checkout-btn">Proceed to Checkout</a>
-  </div>
-</div>
+<!--include:bag-->
 </body>
 </html>

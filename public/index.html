@@ -725,6 +725,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <link rel="stylesheet" href="/css/components.css">
 <link rel="stylesheet" href="/css/shell.css">
 <link rel="stylesheet" href="/css/browse.css">
+<link rel="stylesheet" href="/css/bag.css">
 <script src="/js/badges.js?v=1"></script>
 <script src="/js/card.js"></script>
 <script src="/js/sheets.js"></script>
@@ -870,27 +871,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   </button>
 </div>
 
-<!-- Cart Panel -->
-<div class="cart-overlay" id="cartOverlay" onclick="closeCartPanel()"></div>
-<div class="cart-panel" id="cartPanel">
-  <div class="cart-header">
-    <span></span>
-    <span class="cart-header-title">Cart</span>
-    <button class="cart-close" onclick="closeCartPanel()">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-    </button>
-  </div>
-  <div class="cart-items" id="cartItemsEl"></div>
-  <div class="cart-footer" id="cartFooter" style="display:none">
-    <div class="cart-totals">
-      <div class="cart-total-row"><span>Subtotal</span><span id="cartSubtotal">KSh 0</span></div>
-      <div class="cart-total-row"><span>Delivery</span><span id="cartDelivery">KSh 350</span></div>
-      <div class="cart-total-row grand"><span>Total</span><span id="cartGrand">KSh 0</span></div>
-    </div>
-    <p class="cart-delivery-msg" id="cartDeliveryMsg"></p>
-    <a href="/checkout" class="cart-checkout-btn">Proceed to Checkout</a>
-  </div>
-</div>
+<!--include:bag-->
 
 <!-- Toast -->
 <div class="toast" id="toast"></div>
@@ -956,6 +937,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     localStorage.setItem('bb_cart', JSON.stringify(cart));
     updateCartUI();
   }
+  document.addEventListener('DOMContentLoaded', () => BBBag.init({ get: () => cart, set: c => { cart = c; }, save: saveCart }));
 
   function addToCart(product, opts) {
     opts = opts || {};
@@ -987,20 +969,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     if (!opts.silent) showToast('Added to bag');
   }
 
-  function itemKey(i) { return i.sku || String(i.id); }
-
-  function removeFromCart(key) {
-    cart = cart.filter(i => itemKey(i) !== key);
-    saveCart();
-  }
-
-  function changeQty(key, delta) {
-    const item = cart.find(i => itemKey(i) === key);
-    if (!item) return;
-    item.qty = Math.max(1, item.qty + delta);
-    saveCart();
-  }
-
   function updateCartUI() {
     const total = cart.reduce((s, i) => s + i.qty, 0);
     const el = document.getElementById('cartCount');
@@ -1027,65 +995,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     renderCartItems();
   }
 
-  function renderCartItems() {
-    const el = document.getElementById('cartItemsEl');
-    const footer = document.getElementById('cartFooter');
-    if (!cart.length) {
-      el.innerHTML = `<div class="cart-empty"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg><p>Your bag is empty</p></div>`;
-      footer.style.display = 'none';
-      return;
-    }
-    footer.style.display = 'block';
-    // Sold-out lines are left out of the totals and block checkout until removed
-    const subtotal = BBBadges.payableLines(cart).reduce((s, i) => s + i.price * i.qty, 0);
-    const delivery = BBDelivery.fee(subtotal);
-    BBBadges.setCheckoutBlocked(document.querySelector('.cart-checkout-btn'), BBBadges.bagBlocked(cart));
-    const grand = subtotal + delivery;
-    document.getElementById('cartSubtotal').textContent = fmt(subtotal);
-    document.getElementById('cartDelivery').textContent = delivery === 0 ? 'Free' : fmt(delivery);
-    document.getElementById('cartGrand').textContent = fmt(grand);
-    document.getElementById('cartDeliveryMsg').textContent = delivery > 0 ? `Add ${fmt(BBDelivery.progress(subtotal).remaining)} more for free Nairobi delivery` : '✓ You qualify for free Nairobi delivery';
-    el.innerHTML = cart.map(item => {
-      const key = itemKey(item);
-      return `
-      <div class="cart-item${BBBadges.lineSoldOut(item) ? ' cart-item--out' : ''}">
-        <img class="cart-item-img" src="${item.image_url || ''}" alt="${item.name}" onerror="this.style.display='none'">
-        <div class="cart-item-info">
-          <div class="cart-item-name">${item.name}</div>
-          <div class="cart-item-price">${BBBadges.bagPriceHtml(item, fmt)}</div>
-          ${BBBadges.bagLineHtml(item)}
-          <div class="cart-item-controls">
-            <button class="qty-btn" onclick="changeQty('${key}', -1)">−</button>
-            <span class="qty-num">${item.qty}</span>
-            <button class="qty-btn" onclick="changeQty('${key}', 1)">+</button>
-            <button class="cart-item-remove" onclick="removeFromCart('${key}')">Remove</button>
-          </div>
-        </div>
-      </div>`;
-    }).join('');
-  }
+  // The bag panel is shared (js/bag.js); this page keeps its own `cart` array
+  function renderCartItems() { if (window.BBBag) BBBag.render(); }
+  function openCartPanel(note) { BBBag.open(note); }
+  function closeCartPanel() { BBBag.close(); }
 
-  // Refreshed when the bag opens: photos (Airtable image links expire) and each line's live
-  // stock, price and quality. Lines with a SKU ask for that SKU, so colours stay correct.
-  async function refreshCartImages() {
-    if (!cart.length) return;
-    if (await BBBadges.refreshBag(cart)) { localStorage.setItem('bb_cart', JSON.stringify(cart)); renderCartItems(); }
-  }
-
-  function openCartPanel() {
-    document.getElementById('cartOverlay').classList.add('open');
-    document.getElementById('cartPanel').classList.add('open');
-    document.body.style.overflow = 'hidden';
-    refreshCartImages();
-  }
-
-  function closeCartPanel() {
-    document.getElementById('cartOverlay').classList.remove('open');
-    document.getElementById('cartPanel').classList.remove('open');
-    document.body.style.overflow = '';
-  }
-
-  // ── TOAST ──
   function showToast(msg) {
     const t = document.getElementById('toast');
     t.textContent = msg;

@@ -70,12 +70,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failed+
   ok(p.errs.length === 0, 'desktop: no page errors ' + p.errs.join('|'));
   await p.context().close();
 
-  // Product + checkout load with the shell, bag count mirrors
+  // Checkout keeps the announcement bar but has its own minimal header (logo and a way back), no footer
   p = await mk(1440, 900, false);
   await p.goto(base + '/checkout', { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2500);
-  ok(await p.evaluate(() => !!document.getElementById('bbShell') && !!document.getElementById('bbFooter')), 'checkout: shell and footer present');
-  await p.evaluate(() => { const c = document.getElementById('cartCount'); c.textContent = '3'; }); await p.waitForTimeout(100);
-  ok(await p.evaluate(() => document.getElementById('bbBagText').textContent === '(3)'), 'checkout: BAG (n) mirrors #cartCount');
+  ok(await p.evaluate(() => !!document.getElementById('bbAnnouncement') && !!document.getElementById('coBack') && !document.getElementById('bbFooter') && !document.getElementById('bbNav')), 'checkout: announcement bar and minimal header, no nav or footer');
   ok(p.errs.length === 0, 'checkout: no page errors ' + p.errs.join('|'));
   await b.close();
   console.log(failed ? failed + ' FAILED' : 'all shell checks passed');

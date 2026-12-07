@@ -330,6 +330,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <link rel="stylesheet" href="/css/shell.css">
 <link rel="stylesheet" href="/css/browse.css">
 <link rel="stylesheet" href="/css/look.css?v=1">
+<link rel="stylesheet" href="/css/bag.css">
 <link rel="stylesheet" href="/css/product.css">
 <script src="/js/badges.js?v=1"></script>
 <script src="/js/card.js"></script>
@@ -420,104 +421,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     if (typeof renderBagStrip === 'function') { renderBagStrip(); renderDeliveryStrip(); if (resolvedVariant) updateVariantUICore(); }
   }
 
-  // Refreshed when the bag opens: photos (Airtable image links expire) and each line's live
-  // stock, price and quality. Lines with a SKU ask for that SKU, so colours stay correct.
-  async function refreshCartImages() {
-    if (!cart.length) return;
-    if (await BBBadges.refreshBag(cart)) { localStorage.setItem('bb_cart', JSON.stringify(cart)); renderCartItems(); }
-  }
-
-  // ── BAG (design-system panel: full screen on phones, side panel from 768px) ──
-  // note = { lookAdded, failed } when opened straight after Buy the Look adds items
-  let bagDialog = null, bagNote = null;
-  function openCartPanel(note) {
-    bagNote = (note && typeof note.lookAdded === 'number') ? note : null;
-    renderCartItems();
-    const layer = document.getElementById('bagLayer');
-    bagDialog = BBDialog.open(layer, {
-      dialog: document.getElementById('bagPanel'),
-      opener: bagNote ? (document.getElementById('buy-the-look') || document.getElementById('bagBtn')) : null,
-      onClose: () => { bagDialog = null; bagNote = null; },
-    });
-    refreshCartImages();
-  }
-
-  function closeCartPanel() { if (bagDialog) bagDialog.close(); }
-
-  function itemKey(i) { return i.sku || String(i.id); }
-
-  function removeFromCart(key) {
-    cart = cart.filter(i => itemKey(i) !== key);
-    saveCart();
-  }
-
-  function changeQty(key, delta) {
-    const item = cart.find(i => itemKey(i) === key);
-    if (!item) return;
-    const stock = item.live ? item.live.total_stock_quantity : null;
-    if (delta > 0 && stock != null && item.qty >= stock) return; // never above what is in stock
-    item.qty = Math.max(1, item.qty + delta);
-    saveCart();
-  }
-
-  function bagLineHtml(i) {
-    const key = itemKey(i);
-    const stock = i.live ? i.live.total_stock_quantity : null;
-    const out = BBBadges.lineSoldOut(i);
-    return `<div class="bb-bagline${out ? ' bb-bagline--out' : ''}">
-      <img class="bb-bagline__img" src="${esc(i.image_url || '')}" alt="" onerror="this.style.visibility='hidden'">
-      <div class="bb-bagline__info">
-        <div class="bb-bagline__top"><span>${esc(i.name)}</span><span>${BBBadges.bagPriceHtml(i, fmt)}</span></div>
-        ${BBBadges.bagLineHtml(i)}
-        <div class="bb-bagline__controls">
-          <div class="bb-stepper">
-            <button type="button" aria-label="Decrease quantity" data-key="${esc(key)}" data-act="dec"${i.qty <= 1 ? ' disabled' : ''}>\u2212</button>
-            <span>${i.qty}</span>
-            <button type="button" aria-label="Increase quantity" data-key="${esc(key)}" data-act="inc"${stock != null && i.qty >= stock ? ' disabled' : ''}>+</button>
-          </div>
-          <button type="button" class="bb-bagline__remove" data-key="${esc(key)}" data-act="rm">Remove</button>
-        </div>
-      </div>
-    </div>`;
-  }
-
-  function renderCartItems() {
-    const linesEl = document.getElementById('bagLines');
-    if (!linesEl) return;
-    const stripEl = document.getElementById('bagStrip');
-    const footEl = document.getElementById('bagFoot');
-    const count = cart.reduce((n, i) => n + i.qty, 0);
-    document.getElementById('bagTitle').textContent = `Your bag (${count})`;
-    if (!cart.length) {
-      stripEl.innerHTML = '';
-      footEl.hidden = true;
-      linesEl.innerHTML = '<div class="bb-bag__empty"><p>Your bag is empty</p><a class="bb-button bb-button--outline" href="/shop">Shop all</a></div>';
-      return;
-    }
-    footEl.hidden = false;
-    // Sold-out lines are left out of the totals and block checkout until removed
-    const subtotal = BBBadges.payableLines(cart).reduce((s, i) => s + i.price * i.qty, 0);
-    const prog = BBDelivery.progress(subtotal);
-
-    let strip = '';
-    if (bagNote && bagNote.lookAdded > 0) {
-      const n = bagNote.lookAdded;
-      strip += `<div class="bb-bag-strip__done"><svg class="bb-icon" width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" style="stroke-width:1.5"><polyline points="4 12 10 18 20 6"/></svg><span>${n} item${n === 1 ? '' : 's'} from the look added to your bag</span></div>`;
-    }
-    (bagNote && bagNote.failed || []).forEach(t => { strip += `<div class="bb-bag-strip__note" role="alert">Couldn\u2019t add ${esc(t)}.</div>`; });
-    if (prog.threshold != null) {
-      strip += `<div class="bb-delivery"><div class="bb-delivery__text">${prog.qualifies ? 'You have free Nairobi delivery' : `Spend ${fmt(prog.remaining)} more for free Nairobi delivery`}</div>
-        <div class="bb-delivery__track" aria-hidden="true"><span class="bb-delivery__fill" style="width:${prog.percent}%"></span></div></div>`;
-    }
-    stripEl.innerHTML = strip ? `<div class="bb-bag-strip">${strip}</div>` : '';
-    linesEl.innerHTML = cart.map(bagLineHtml).join('');
-    footEl.innerHTML = `<div class="bb-totals">
-        <div class="bb-totals__row"><span>Subtotal</span><span>${fmt(subtotal)}</span></div>
-        <div class="bb-totals__row"><span>Delivery</span><span>Worked out at checkout</span></div></div>
-      <a class="bb-button bb-button--primary bb-button--block" id="bagCheckout" href="/checkout">Checkout \u00b7 ${fmt(subtotal)}</a>
-      <button type="button" class="bb-button bb-button--text bb-button--block" data-dialog-close>Continue shopping</button>`;
-    BBBadges.setCheckoutBlocked(document.getElementById('bagCheckout'), BBBadges.bagBlocked(cart));
-  }
+  // ── BAG: one panel for every page (js/bag.js). This page keeps its own `cart` array. ──
+  function openCartPanel(note) { BBBag.open(note); }
+  function closeCartPanel() { BBBag.close(); }
+  function renderCartItems() { if (window.BBBag) BBBag.render(); }
 
   function addToCart() {
     if (!product) return;
@@ -555,17 +462,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     saveCart();
     showToast('Added to bag');
   }
-
-  document.addEventListener('click', e => {
-    const b = e.target.closest('#bagLines [data-act]');
-    if (!b) return;
-    const key = b.dataset.key, act = b.dataset.act;
-    if (act === 'rm') removeFromCart(key);
-    else changeQty(key, act === 'inc' ? 1 : -1);
-    const again = Array.from(document.querySelectorAll('#bagLines [data-act]')).find(x => x.dataset.key === key && x.dataset.act === act && !x.disabled);
-    const next = again || document.querySelector('#bagLines [data-act]') || document.querySelector('#bagPanel [data-dialog-close]');
-    if (next) next.focus();
-  });
 
   function showToast(msg) {
     const t = document.getElementById('toast');
@@ -1308,18 +1204,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
 </script>
 
-<!-- Cart Panel -->
-<div class="bb bb-layer" id="bagLayer" hidden>
-  <div class="bb-scrim" data-dialog-close></div>
-  <div class="bb-panel" id="bagPanel" role="dialog" aria-modal="true" aria-labelledby="bagTitle">
-    <div class="bb-panel-head">
-      <h2 id="bagTitle">Your bag (0)</h2>
-      <button type="button" class="bb-icon-btn" data-dialog-close aria-label="Close bag"><svg class="bb-icon" aria-hidden="true" viewBox="0 0 24 24"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg></button>
-    </div>
-    <div id="bagStrip"></div>
-    <div class="bb-bag__lines" id="bagLines"></div>
-    <div class="bb-bag__foot" id="bagFoot" hidden></div>
-  </div>
-</div>
+<!--include:bag-->
+<script>
+  BBBag.init({ get: () => cart, set: c => { cart = c; }, save: saveCart });
+</script>
 </body>
 </html>

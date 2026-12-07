@@ -1,0 +1,37 @@
+/* The bag panel (side panel on tablet and web, full screen on phones). Markup: partials/bag.html. Behaviour: js/bag.js.
+   Needs tokens.css + components.css + shell.css. Moved out of look.css so every page with a bag can load it. */
+
+/* ── Bag panel: full screen on mobile, 400px / 440px panel from the right on tablet / web ── */
+.bb .bb-panel { position: absolute; top: 0; right: 0; bottom: 0; width: 100%; display: flex; flex-direction: column; background: var(--surface); animation: bb-slide 220ms ease-out; }
+.bb .bb-panel-head { flex: none; min-height: var(--header-height-mobile); display: flex; align-items: center; justify-content: space-between; padding: 0 var(--space-4) 0 var(--space-16); border-bottom: 1px solid var(--hairline); }
+.bb .bb-panel-head h2 { margin: 0; font: 500 12px/16px var(--font-sans); letter-spacing: 0.15em; text-transform: uppercase; }
+.bb .bb-bag-strip { flex: none; background: var(--surface-stone); padding: var(--space-12) var(--space-16); display: flex; flex-direction: column; gap: var(--space-8); }
+.bb .bb-bag-strip__done { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; }
+.bb .bb-bag-strip__done .bb-icon { margin-top: 2px; }
+.bb .bb-bag-strip__note { font-size: 13px; line-height: 18px; color: var(--ink-on-stone); }
+.bb .bb-bag-strip .bb-delivery__text { font-size: 13px; line-height: 18px; color: var(--ink-on-stone); }
+.bb .bb-bag-strip .bb-delivery__track { background: var(--surface); }
+.bb .bb-bag__lines { flex: 1 1 auto; padding: 0 var(--space-16); overflow-y: auto; overscroll-behavior: contain; }
+.bb .bb-bag__empty { padding: 48px 0; text-align: center; display: flex; flex-direction: column; align-items: center; gap: var(--space-16); color: var(--ink-muted); }
+.bb .bb-bagline { display: flex; gap: var(--space-12); padding: 10px 0; border-bottom: 1px solid var(--hairline); }
+.bb .bb-bagline:last-child { border-bottom: 0; }
+.bb .bb-bagline__img { width: 60px; height: 80px; flex: none; object-fit: cover; background: var(--surface-stone); }
+.bb .bb-bagline__info { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.bb .bb-bagline__top { display: flex; justify-content: space-between; gap: var(--space-8); }
+.bb .bb-bagline__top span:last-child { color: var(--ink-muted); white-space: nowrap; }
+.bb .bb-bagline__controls { margin-top: auto; display: flex; align-items: center; }
+.bb .bb-bagline__remove { margin-left: auto; height: var(--tap-min); padding: 0; background: none; border: 0; color: var(--ink-muted); font-size: 13px; text-decoration: underline; text-underline-offset: 3px; }
+.bb .bb-bagline--out { opacity: 0.6; }
+.bb .bb-bagline .bb-line-message { font-size: 12px; }
+.bb .bb-bag__foot { flex: none; padding: var(--space-12) var(--space-16) var(--space-16); border-top: 1px solid var(--hairline); display: flex; flex-direction: column; gap: var(--space-8); }
+.bb .bb-totals { display: flex; flex-direction: column; gap: 6px; margin-bottom: var(--space-4); }
+.bb .bb-totals__row { display: flex; justify-content: space-between; font-size: 14px; color: var(--ink-muted); }
+@media (min-width: 768px) {
+  .bb .bb-panel { width: 400px; }
+  .bb .bb-bag__lines { padding: 0 var(--space-16); }
+}
+@media (min-width: 1024px) {
+  .bb .bb-panel { width: 440px; }
+  .bb .bb-bagline__img { width: 72px; height: 96px; }
+}
+

@@ -35,7 +35,7 @@
 .bb-searchbar__input { flex: 1 1 auto; min-width: 0; height: var(--tap-min); border: 0; background: transparent; color: var(--ink); font: 400 16px/24px var(--font-sans); outline: none; -webkit-appearance: none; appearance: none; }
 .bb-searchbar__input::-webkit-search-cancel-button { display: none; }
 .bb-searchbar__input::placeholder { color: var(--ink-muted); }
-.bb-shell.is-searching .bb-catrow, .bb-shell.is-searching .bb-nav { display: none !important; }
+.bb-searching .bb-catrow, .bb-searching .bb-nav { display: none !important; }
 @media (min-width: 1024px) {
   .bb .bb-searchbar { height: var(--nav-height); justify-content: center; padding: 0 var(--space-16); }
   .bb .bb-searchbar__input { flex: 0 1 560px; }

@@ -214,7 +214,7 @@ Left for later phases on purpose: `look.css` still overrides the overlay rules f
 - **Saved** (header, drawer) is left out until Phase 5; there is no Saved page to link to.
 - **New In** and **Fashion** are not in the menu or footer: neither exists as a category in the Airtable menu table. Add them there and they appear.
 - The announcement bar and footer show "Free Nairobi delivery over KSh 7,500", read from `delivery.js`.
-- On Home the category row now sits under the header on every screen (as on every other page), instead of at the bottom of the first screen as drawn. Phase 6 can move it.
+- On Home (phone and tablet) the category row sits at the bottom of the first screen under the hero and sticks under the header once you scroll to it, as on the live site today (your call, 7 Dec). On every other page it is in the header.
 - The WhatsApp floating button is untouched (still green; styled with the pages it sits on).
 - Thriftly pages and the Thriftly section on Home are untouched.
 

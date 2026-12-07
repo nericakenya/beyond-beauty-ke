@@ -10,13 +10,22 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failed+
 
   // Phone: home, category row navigates in-page (no reload) and highlights
   let p = await mk(390, 844, true);
-  await p.goto(base + '/', { waitUntil: 'networkidle' });
+  await p.goto(base + '/', { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2500);
   await p.evaluate(() => { window.__noReload = true; });
   await p.click('#bbCatLinks a[data-cat="accessories"]');
   await p.waitForTimeout(1200);
   ok(new URL(p.url()).pathname === '/shop/accessories', 'phone: category row link pushes /shop/accessories');
   ok(await p.evaluate(() => window.__noReload === true), 'phone: no full page reload');
   ok(await p.evaluate(() => document.querySelector('#bbCatLinks a[data-cat="accessories"]').classList.contains('is-active')), 'phone: Accessories marked active');
+  // Home: the category row starts at the bottom of the first screen, then sticks under the header after scrolling
+  await p.goto(base + '/', { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2500);
+  let top = await p.evaluate(() => document.getElementById('bbCatRow').getBoundingClientRect().top);
+  ok(top > 600 && top < 844, 'phone home: category row sits at the bottom of the first screen (top=' + Math.round(top) + ')');
+  await p.evaluate(() => window.scrollTo(0, 1500)); await p.waitForTimeout(400);
+  top = await p.evaluate(() => document.getElementById('bbCatRow').getBoundingClientRect().top);
+  const hdr = await p.evaluate(() => document.getElementById('stickyShell').offsetHeight);
+  ok(Math.abs(top - hdr) <= 2, 'phone home: category row sticks under the header after scrolling (top=' + Math.round(top) + ', header=' + hdr + ')');
+  await p.evaluate(() => window.scrollTo(0, 0));
   // drawer drill-down
   await p.click('#menuToggle'); await p.waitForTimeout(300);
   ok(await p.evaluate(() => !document.getElementById('bbDrawerLayer').hidden), 'phone: drawer opens');
@@ -35,20 +44,20 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failed+
 
   // /?q= works on home
   p = await mk(390, 844, true);
-  await p.goto(base + '/?q=earrings', { waitUntil: 'networkidle' }); await p.waitForTimeout(2500);
+  await p.goto(base + '/?q=earrings', { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2500); await p.waitForTimeout(2500);
   ok(await p.evaluate(() => document.title.startsWith('Search results for: earrings')), 'home: /?q=earrings runs the search');
   await p.context().close();
 
   // Collection page: search leaves for /?q=
   p = await mk(390, 844, true);
-  await p.goto(base + '/collections/cosrx-snail-mucin', { waitUntil: 'networkidle' });
+  await p.goto(base + '/collections/cosrx-snail-mucin', { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2500);
   await p.click('[data-bb-search-open]'); await p.fill('#bbSearchInput', 'serum'); await p.keyboard.press('Enter'); await p.waitForTimeout(3500);
   ok(new URL(p.url()).searchParams.get('q') === 'serum', 'collection: search goes to /?q=serum');
   await p.context().close();
 
   // Desktop: mega menu opens on hover; link navigates in-page on home
   p = await mk(1440, 900, false);
-  await p.goto(base + '/', { waitUntil: 'networkidle' });
+  await p.goto(base + '/', { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2500);
   await p.hover('#bbNav [data-mega]'); await p.waitForTimeout(600);
   ok(await p.evaluate(() => !document.getElementById('bbMega').hidden), 'desktop: mega menu opens on hover');
   const n = await p.evaluate(() => document.querySelectorAll('#bbMegaCols a').length);
@@ -63,7 +72,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failed+
 
   // Product + checkout load with the shell, bag count mirrors
   p = await mk(1440, 900, false);
-  await p.goto(base + '/checkout', { waitUntil: 'networkidle' });
+  await p.goto(base + '/checkout', { waitUntil: 'domcontentloaded' }); await p.waitForTimeout(2500);
   ok(await p.evaluate(() => !!document.getElementById('bbShell') && !!document.getElementById('bbFooter')), 'checkout: shell and footer present');
   await p.evaluate(() => { const c = document.getElementById('cartCount'); c.textContent = '3'; }); await p.waitForTimeout(100);
   ok(await p.evaluate(() => document.getElementById('bbBagText').textContent === '(3)'), 'checkout: BAG (n) mirrors #cartCount');

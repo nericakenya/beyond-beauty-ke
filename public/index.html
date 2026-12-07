@@ -1816,6 +1816,19 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   // The shared shell (js/shell.js) builds the nav and drawer; this page handles in-page navigation and search.
   BBShell.onNavigate = (cat, sub, sec) => { if (cat === 'shop-all') navigateShopAll(); else navigateShop(cat, sub, sec); return true; };
   BBShell.onSearch = (q) => { runSearch(q); return true; };
+  // Phone and tablet: the category row sits under the hero, at the bottom of the first screen, and only
+  // sticks under the header once the shopper scrolls down to it (the pill bar below is sticky). On web
+  // the nav row in the header is used and the row is hidden by css.
+  (function dockCategoryRow() {
+    const row = document.getElementById('bbCatRow'), pb = document.getElementById('pillBar');
+    if (!row || !pb) return;
+    const dock = document.createElement('div');
+    dock.className = 'bb';
+    dock.id = 'bbCatDock';
+    dock.appendChild(row);
+    pb.insertBefore(dock, pb.firstChild);
+  })();
+  document.addEventListener('bbshell:layout', updatePbTop);
   buildPillBar();
   // Only load the homepage marketing sections when we're actually on the
   // homepage — checked synchronously, before the async menu fetch below,

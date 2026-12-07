@@ -8,6 +8,7 @@
  *   BBShell.onSearch   = (query) => true           handle a search in the page; return true if handled
  *   BBShell.setActive(slug)                        highlight a category ('shop-all', 'beauty', ...) or null
  *   BBShell.openSearch() / closeSearch() / openDrawer() / closeDrawer()
+ *   document event 'bbshell:layout'                fired when the shell's height changes (search opened or closed)
  * Defaults: navigating goes to /shop/<cat>/<sub>/<sec>; searching goes to /?q=<query>.
  * Existing page code keeps working: it still calls openCartPanel() and updates #cartCount.
  */
@@ -210,7 +211,6 @@
       const b = e.target.closest('button[data-i]');
       if (b) { const it = drawerActions[Number(b.dataset.i)]; if (it && it.drill) it.drill(); }
     });
-    interceptLinks($('#bbDrawerLayer'));
   }
 
   // ── Search ──────────────────────────────────────────────────────────────
@@ -231,25 +231,27 @@
     if (searchOpen) return;
     searchOpen = true;
     shell.closeMega();
-    $('#bbShell').classList.add('is-searching');
+    document.body.classList.add('bb-searching');
     $('#bbSearchBar').hidden = false;
     $$('[aria-controls="bbSearchBar"]').forEach((b) => b.setAttribute('aria-expanded', 'true'));
     sugIdx = 0; setPlaceholder();
     sugTimer = setInterval(() => { sugIdx = (sugIdx + 1) % SUGGESTIONS.length; setPlaceholder(); }, 2500);
     if (window.visualViewport) { window.visualViewport.addEventListener('resize', syncViewport); window.visualViewport.addEventListener('scroll', syncViewport); }
+    document.dispatchEvent(new CustomEvent('bbshell:layout'));
     $('#bbSearchInput').focus({ preventScroll: true }); // inside the click handler, so iOS raises the keyboard
   };
   shell.closeSearch = function () {
     if (!searchOpen) return;
     searchOpen = false;
     clearInterval(sugTimer);
-    $('#bbShell').classList.remove('is-searching');
+    document.body.classList.remove('bb-searching');
     $('#bbSearchBar').hidden = true;
     $('#bbSearchInput').value = '';
     $$('[aria-controls="bbSearchBar"]').forEach((b) => b.setAttribute('aria-expanded', 'false'));
     if (window.visualViewport) { window.visualViewport.removeEventListener('resize', syncViewport); window.visualViewport.removeEventListener('scroll', syncViewport); }
     const host = $('#bbShell').parentElement;
     if (host && host.id === 'stickyShell') host.style.transform = '';
+    document.dispatchEvent(new CustomEvent('bbshell:layout'));
   };
   shell.search = function (q) {
     q = String(q || '').trim();
@@ -294,7 +296,7 @@
   function init() {
     if (!$('#bbShell')) return;
     wireMega(); wireDrawer(); wireSearch(); wireBag(); wireDelivery();
-    interceptLinks($('#bbShell'));
+    interceptLinks(document); // document-level, so links still work if a page moves the category row elsewhere (home does)
     try { const cached = JSON.parse(sessionStorage.getItem(CACHE_KEY) || 'null'); if (cached) setTree(cached); } catch (e) { /* ignore */ }
     fetch('/api/menu').then((r) => (r.ok ? r.json() : Promise.reject(new Error('menu ' + r.status)))).then((tree) => {
       try { sessionStorage.setItem(CACHE_KEY, JSON.stringify(tree)); } catch (e) { /* ignore */ }

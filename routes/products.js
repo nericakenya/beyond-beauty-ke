@@ -571,3 +571,8 @@ module.exports = router;
 module.exports.getProducts = getProducts;
 module.exports.getAllProducts = getAllProducts;
 module.exports.toShopCards = toShopCards;
+// Used by routes/looks.js
+module.exports.getVariantsByProduct = getVariantsByProduct;
+module.exports.applySale = applySale;
+module.exports.mapVariantRecord = mapVariantRecord;
+module.exports.fetchAllVariants = fetchAllVariants;

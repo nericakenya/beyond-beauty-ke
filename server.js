@@ -8,6 +8,13 @@ const { initDb } = require('./database');
 const app = express();
 app.use(cors());
 app.use(express.json());
+// Server-side partials: <!--include:name--> in a page is replaced by partials/name.html.
+// Pages without a marker are served exactly as before. See lib/includes.js.
+const includes = require('./lib/includes').create({
+  partialsDir: path.join(__dirname, 'partials'),
+  publicDir: path.join(__dirname, 'public'),
+});
+app.use(includes.middleware());
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.use('/api/products',      require('./routes/products'));

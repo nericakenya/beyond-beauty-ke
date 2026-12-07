@@ -1,0 +1,203 @@
+# Beyond Beauty KE — V2 UI/UX Rollout: Product Spec
+
+Drafted 7 December 2026, updated 7 December with your answers (section 8). Phase 0 is built on `feature/v2-foundations` (section 7); nothing else yet. Source: the canvas "Beyond Beauty — Mobile Page Designs" (V0 = live site, V1 = proposal), the design system files in that canvas (`tokens.css`, `bundle.css`), `design-audit.md`, the live code on `feature/buy-the-look`, and the Buy the Look spec/plan in `buy-the-look-claude-code/docs/`.
+
+---
+
+## 1. Scope
+
+**In scope:** everything on canvas pages 1–3, plus the Tablet (834) and Desktop (1440) versions.
+
+| Canvas page | Boards |
+|---|---|
+| 1 · Browse | Menu drawer, Shop grid, Category pages (gold sub-bar + style chips), Filter & sort, Quick add, Added-to-bag, Save + alerts, Saved items, Home V1, Tablet/Desktop equivalents |
+| 2 · Product | Product V1 (gallery, accordion, delivery, you may also like), sticky buy bar, size-first and in-bag states, out-of-stock |
+| 3 · Bag & checkout | Bag, WhatsApp checkout (4 states), order-sent screen |
+
+**Out of scope (per your instruction or the canvas):**
+- **Home → Buy the Look section.** The home V1 board has it; leave it out. The three "Look-Var" home boards are also out.
+- **Product page → Buy the Look.** Already built on `feature/buy-the-look` (sheet, stone button, buy bar, V2 bag panel). This spec builds *around* it and does not redo it.
+- **M-Pesa checkout** (Checkout, Mpesa, Confirmed boards). Marked "coming later" on the canvas.
+- **Thriftly** (confirmed out of scope for now): no Thriftly pages, and the Thriftly banner and listings on the live home page stay exactly as they are. Policy pages only inherit the new header and footer.
+- **Archive page** (old Buy the Look, old category, Delivery B/C).
+- **Badges V2 (icons).** V1 text badges went live 5 Dec. V2 is a later, separate step.
+
+---
+
+## 2. Where the site is today
+
+- **Plain HTML + Express, no build step.** `index.html` (home *and* shop grid, 3,086 lines), `collection.html`, `product.html`, `checkout.html`. Each carries its own `<style>` block and its own copy of the header, drawer, footer and bag.
+- **Two product cards** (shop and collection) that differ. Hearts exist on the shop card only; Quick add exists on the shop card only and is **hidden on phones**.
+- **Hearts don't persist.** They live in an in-memory `Set` and are lost on reload. There is no Saved items page.
+- **No filter sheet.** The shop has a sort `<select>` only. The product feed (`/api/products`, ~1.2 MB) is loaded whole, so filtering can run in the browser.
+- **Navigation:** a desktop mega-nav and a three-level mobile drawer, both fed by `/api/menu` (Category → Sub-Category → Secondary). This tree already matches the designs' gold sub-bar levels.
+- **Announcement bar** says "Free Nairobi delivery over KSh 7,500". The designs say "over KSh 9,500" everywhere.
+- **Checkout** is already WhatsApp-based (`wa.me` with a pre-filled message), with a location search and zone select. There is no "order sent" screen.
+- **Design-system adoption is partial.** Badges V1 (`css/badges.css`) is live. Buy the Look added `css/look.css`, a copy of the system's tokens and components **scoped under `.bb`** so it can't disturb the live pages' own `:root` variables. The product page's bag is the V2 panel.
+
+### What `feature/buy-the-look` already touches (avoid duplicate work and conflicts)
+`product.html` (large rewrite of the buy area and bag), `index.html` / `collection.html` / `checkout.html` (about 5–11 lines each, for the shared delivery module), new `look.css`, `look.js`, `dialog.js`, `delivery.js`, `routes/looks.js`.
+
+**Reusable from that branch:** `dialog.js` (focus trap, Esc, scroll lock — use it for every sheet), `delivery.js` (single source for fees and thresholds), the `bb-sheet`, `bb-panel`, `bb-buybar`, `bb-select` and `bb-delivery` classes.
+
+---
+
+## 3. Design system, and how we adopt it
+
+The system provides `tokens.css` (colour, spacing, type, layout sizes) and `bundle.css` (about 46 KB of components: header, drawer, sheet, pill, button, product card, badge, accordion, footer, and more). Mobile is the default; `bb--web` switches to the web layout in the canvas.
+
+**Adoption approach — page by page, not big bang:**
+1. Ship `public/css/tokens.css` and `public/css/components.css` (generated from the canvas files; `look.css` becomes part of it).
+2. A page opts in with `class="bb"` on `<body>` once it has been converted. Unconverted pages keep their old variables. This is the same mechanism Buy the Look already uses, so nothing breaks mid-rollout.
+3. Replace the canvas's `.bb--web` modifier with real media queries: **base = phone, `min-width: 768px` = tablet, `min-width: 1024px` = desktop.** Canvas tablet boards are 834 wide and desktop 1440; these breakpoints cover them.
+4. When the last page is converted, drop the old per-page `:root` blocks.
+
+**Decisions the designs already make (treat as settled, update the code to match):**
+- Palette: white, `#0e0e0e`, `#6b6560`, gold `#b5853a`; `gold-print #916a2e` for gold text under 24px.
+- Type floor: 12px minimum, 10px badges only, **16px on every form field** (stops iPhone zoom on tap).
+- Fonts: Jost 400/500/600 and Cormorant Garamond 400/500/400-italic only. Self-host them (the audit found five Cormorant styles loading from Google today and fake-bold from unloaded weights).
+- Square corners, no shadows, 44px minimum tap targets.
+- WhatsApp actions use the real WhatsApp icon in ink, outline style (the design retires the green button). This resolves audit decision 1.
+- Tagline "For everyday rituals" replaces "NAIROBI · KENYA".
+
+---
+
+## 4. Conflicts between the designs and the live site
+
+These need your call; the build can't guess them.
+
+| # | Conflict | Recommendation |
+|---|---|---|
+| 1 | **Free-delivery threshold.** Designs: KSh 9,500 everywhere. Live: zone-based, Nairobi 7,500 / Greater Nairobi 10,500, in `delivery.js`. | **Decided: keep zone-based.** Announcement bar reads "Free Nairobi delivery over KSh 7,500"; every figure comes from `delivery.js`. The 9,500 in the canvas boards is wrong and is not built. |
+| 2 | **Announcement bar.** Live bar also carries the WhatsApp number. Design is the delivery line only. | Follow the design. The number is in the footer, drawer and WhatsApp button. |
+| 3 | **Desktop hero.** Option A or B. | **Decided: keep the hero as it is today; the A/B question stays open.** Home phase builds no new hero. |
+| 4 | **Desktop filter.** Pop-up (Filter-Desktop) or sidebar column (option B). | Pop-up: one component for all three sizes. Sidebar later if wanted. |
+| 5 | **Style chips.** See section 5.2 for what they are. | No Airtable change needed: the chips are the existing secondary sub-categories, which already include Mini Bags. |
+| 6 | **Trust strip on Home.** Your own design differs from the system's Reassurance strip. | Build the canvas version (Order on WhatsApp · Pay with M-Pesa · Delivery across Kenya). "Pay with M-Pesa" is confirmed okay. |
+| 7 | **Product page V1 vs the branch.** The V1 product board has no Buy the Look; the branch's product page already has the V2 bag, stone button and buy bar on every product. | Product V1 is built on top of the branch after it merges (see phasing). The "Product-All" board is the target look. |
+
+---
+
+## 5. Feature spec by area
+
+Each item lists what changes, what exists, and what is genuinely new.
+
+### 5.1 Shell (every page): announcement bar, header, category row, drawer, footer
+- **Header (mobile):** menu icon left, logo centre, bag right, 56px. Row below: search icon + BEAUTY / ACCESSORIES / HOME / SALE ✦, sticky under the header. Matches live nav labels.
+- **Drawer:** SHOP ALL, NEW IN, FASHION›, BEAUTY›, ACCESSORIES›, HOME›, THRIFTLY ✦, SALE ✦; Saved items; Delivery & refunds; ORDER ON WHATSAPP; tagline. Keep the three-level drill-down fed by `/api/menu`.
+- **Desktop:** header with SEARCH / SAVED / BAG (n), nav row, mega menu per category (columns from the menu tree, plus a photo). Tablet gets the drawer with a sub-panel.
+- **Footer:** one shared component (SHOP / HELP columns, WhatsApp button, © line).
+- **Search (decided: keep the current implementation).** Live behaviour, now documented on the canvas (Browse page, new row "Home · Search · V0", five screenshots): an inline field replaces the category row on mobile or the nav row on desktop, the placeholder cycles through suggestions, and submitting shows results in the shop grid. The V2 header just hosts the same field. **One inconsistency to fix while here:** on the collection and product pages the search icon opens a plain browser `prompt()` instead of the inline field. Making the shared header use the home page's field everywhere is part of Phase 1, with no new design needed.
+- **Build as shared partials** (see 6), not copy-paste into five files.
+
+### 5.2 Browse: Shop and Category pages
+- **One product card** for Shop, Category, Home rails, "You may also like", Saved. Photo (3:4) with up to 3 swipeable photos (scroll-snap with dots), heart top-right, quick-add "+" bottom-right, V1 badges top-left (already live), name (2-line clamp), price (gold for sale, struck old price). Handmade stamp bottom-left is already part of the V1 badge rules.
+- **Collection band + toolbar:** page title, then `FILTER (n)` · `N products` · `SORT`. Toolbar sticks with the sub-bar.
+- **Style chips, explained.** The row of small grey pills under the toolbar on category pages (TOTE 6, SHOULDER 3, MINI 5, CLUTCH 3, WALLETS 5; the selected one turns black with a tick). They narrow the grid to one *type* of product within the category, and the number is how many items you'd get, so a shopper never lands on an empty result. They are multi-select (Shoulder + Mini = 8 items) and are the same values as a "Style" section in the Filter sheet. They appear only where a category has natural types (Bags & Wallets; jewellery would have Earrings, Rings and so on). They are **not** the gold bar: the gold bar moves between sibling categories (Jewellery, Bags & Wallets, Body Accessories…), the chips filter inside the one you picked. Data: no new Airtable field. Products already carry a secondary sub-category (`sec_name`); in Bags & Wallets today that gives Shoulder Bags 43, Clutches 33, Backpacks 17, Bag Charms 13, Mini Bags 9, Crossbody 8, Tote Bags 6, Handbags 4, Makeup Bags 2. The chips are built from those, with counts computed in the browser. **Decided:** show only chips that have products in them, computed from the products in the current view, so an empty type (such as "Wallets" today) never appears and the counts follow the current selection. When there are many types the row scrolls sideways, and every type stays available under Style in the Filter sheet.
+- **Category pages:** title only, then the **gold sub-bar** (siblings at this level, white text on gold, active = black chip, edge fade for scroll), then style chips with counts (multi-select, never a dead end), then the grid. "Clear selection · see all 22 bags" under the grid.
+- **Grid:** 2 columns mobile, 3 tablet, 4 desktop. "Showing 16 of 307" + progress line + LOAD MORE. The existing mixed-order rule (similar products and out-of-stock items kept apart) stays.
+- **Filter & sort sheet:** sort radios (Featured, Newest, Price ↑, Price ↓), category pills, price bands (Under 2,000 / 2,000–5,000 / Over 5,000), In stock only, On sale. Footer: CLEAR ALL (disabled until something is chosen) + "SHOW 307 RESULTS" (live count). Sheet on mobile and tablet, pop-up on desktop.
+  *Build note:* all client-side on the loaded feed. The count and the style-chip counts are computed from it, with no new endpoint.
+- **Quick add sheet:** product summary, colour pills (text, never photos), ADD TO BAG; confirms in place, then KEEP SHOPPING / VIEW BAG. Sizes appear when a product has them (follow the product page's size-first rule). **Fixes the audit's top phone problem** (no add-to-bag from the grid on a phone).
+- **Added-to-bag sheet:** item just added, free-delivery progress, "Goes well with" (two small add-ons, one tap each), CHECKOUT / VIEW BAG / CONTINUE SHOPPING. *Decision to confirm:* the existing bag panel (V2, from the branch) already shows an "added" strip. Recommend that the quick-add confirmation *is* this sheet and the bag panel stays for "View bag", so there aren't two competing post-add screens.
+- **Out of stock:** photo faded, quick-add hidden (V1 badge rule, already live).
+
+### 5.3 Save (hearts) and Saved items — **largest new feature**
+The designs show: first heart tap saves and offers optional alerts in a sheet (name / email / phone, all optional, "Turn on alerts" or "Not now, just save it"); later taps save instantly with a 4-second toast and Undo; a Saved items page with an "Alerts on" banner and per-item status (price dropped, only 1 left, in stock), ADD TO BAG, and ADD ALL TO BAG.
+
+What exists: hearts that don't persist; a back-in-stock "Notify me" that stores phone numbers in the Restock Requests table and is sent by Joy through WhatsApp.
+
+Decided: alerts use **both email and WhatsApp**, for **price drops** and **back in stock**. Recommended split so value ships early:
+- **5.3a Save without alerts (frontend only):** persist saved items in `localStorage` (keyed product + colour, matching the existing card key), toast with Undo, header/drawer count, Saved items page. Price shown is always the current price from the feed; "price dropped" can be shown by remembering the price at save time.
+- **5.3b Alerts (backend, confirmed wanted):** extend the Restock Requests table with Email, Alert type (Back in stock / Price drop) and Price when saved, and add a `POST /api/notifications/register` variant that accepts email or phone. Joy's 12-hourly job already checks stock and sends WhatsApp; add a price-drop check (current price below price when saved, notify once per drop) and send email through Resend, which the email-pipeline project already plans to use (React Email templates for the two alert types). Every email needs an unsubscribe link and every WhatsApp message a stop option, to match the "stop anytime" promise on the sheet. WhatsApp messages sent outside a customer's 24-hour window must be pre-approved Meta templates, so two new templates (back in stock, price drop) need submitting early because approval takes time. Opt-in is per person, not per item: the sheet says alerts stay on for everything saved from then on.
+- Saved items for someone without alerts lives only on that device. Say so in the empty state.
+
+### 5.4 Product page (V1)
+Built on top of Buy the Look. Changes relative to the branch:
+- **Gallery:** edge-to-edge swipe with a swipe bar and thumbnails below; badges per the V1 rules. Out-of-stock colours keep a faded, struck-through thumbnail (live rule).
+- **Breadcrumbs** start at SHOP with chevrons.
+- **Buy block, all on the first screen:** product type label, name, price (sale = gold + struck old), colour pills, ADD TO BAG, ORDER ON WHATSAPP, the Buy the Look button (branch), "Delivery from KSh 350 · free over …" and the progress line.
+- **Sticky buy bar:** already on every product (branch). Align its look with the canvas.
+- **States to cover:** size-first ("Choose a size" error on Add), already in bag ("1 already in your bag · Size 7 / View bag / Add another"), chosen colour out of stock (red "Out of stock", Notify me block replaces buy buttons, as today), on-model photo + video tag, star rating (**placeholder in the design; reviews don't exist, so build nothing for it**).
+- **Accordion** loads fully closed: Product Details (description, material, dimensions), Care & Maintenance, Delivery & Returns. Beauty keeps its extra sections (How to Use, Ingredients, Concerns & Benefits). The Delivery section follows **Option A** (browse strip + rates table, zone details), but its figures come from `delivery.js`, so it will say 7,500 / 10,500, not the board's single 9,500.
+- **You may also like → "Similar styles"** rail using the shared card.
+- **Placeholders in the boards** ([MATERIALS], [DIMENSIONS], [CARE & MAINTENANCE]) are real Airtable fields (`Materials`, `Dimensions`, `Care Instructions`); no new data needed. The handbag-listing memory says dimensions are still missing on many handbags, so the section must hide itself when empty.
+
+### 5.5 Bag and WhatsApp checkout
+- **Bag:** header "Your bag (n)", free-delivery progress, lines (image, name, colour, sale price with struck original, stepper, Remove), subtotal, "Delivery · worked out at checkout", CHECKOUT, ORDER ON WHATSAPP. The V2 panel from the branch already covers this on the product page; extend the same component to shop, collection and checkout, which still have the old panel.
+- **Checkout (WhatsApp):** logo + back only; collapsible order summary bar ("CHECKOUT · 2 ITEMS · KSh 4,399") on top; Step 1 of 2 (name, WhatsApp number, optional email), Step 2 of 2 (location search → zone rate and "Pay on delivery" or "Pay before dispatch" for outside Nairobi, address details); sticky "OPEN WHATSAPP & SEND ORDER" bar. Four boards = four states: empty/inactive, filled (Nairobi), summary open, outside Nairobi. Existing logic (location search, zone fees, message builder) is kept; this is a restyle plus the disabled-until-valid send button.
+- **Order sent screen (new):** "Thank you", order reference, delivering to, items/total, payment method, "what next", CONTINUE SHOPPING, OPEN WHATSAPP AGAIN. Shown after the `wa.me` window is opened.
+- **Order number (your question: can the site generate it, and Joy send it back?).** Yes for a reference, with a catch for the Airtable Order Number. The site already generates a reference when the order is sent (`Ref: BB-Wxxxxx` in the WhatsApp message), and Joy already saves it as `Web Ref` and detects duplicates by it. So: show that reference on the sent screen, and have Joy's confirmation message quote it back. The catch: the Airtable `Order Number` is a date-ordered sequence that is renumbered when an order is backdated, so a number promised at checkout could later change, and the site can't know the next number anyway. **Decided:** customers see the Web Ref (stable, instant) as their order number, and the Airtable Order Number rule is unchanged. Joy's confirmation says "Order BB-W4K2X9 (#123)" once she has created the order, so the Order Number is quoted only after it exists. The placement-time counter alternative is rejected.
+- Fields at 16px (fixes the audit's iPhone zoom issue).
+
+### 5.6 Home V1 (without Buy the Look)
+Announcement bar, header, hero (photo with headline and SHOP button, three category photos on desktop option A), category row, **Bestsellers** carousel ("Customer favourites" / "Our Bestsellers", next card peeks, VIEW ALL), **Join the List**, **Shop by category** (Fashion, Beauty, Accessories, Home), reassurance strip, footer. The live home already has these as Airtable-driven sections (`/api/homepage/sections`, hero slider table), so this is a re-skin onto the shared card and sections, not new data. The hero stays as it is today (decision 2). The Thriftly banner and listings stay untouched (Thriftly is out of scope); they remain where they are on the live home page, below the new sections.
+
+### 5.7 Tablet and Desktop
+Not separate builds. Each component is written mobile-first and widens at 768 / 1024. The canvas tablet/desktop boards are the visual targets for: 3-up / 4-up grids, mega menu, filter pop-up, quick-add and added-to-bag as centred panels, two-column product page, two-column checkout with summary alongside.
+
+---
+
+## 6. Technical approach
+
+1. **Shared shell without a build step:** server-side partials. `server.js` already rewrites `product.html` per request, so add a small include step (`<!--include:header-->`) fed from `public/partials/*.html`, cached. This avoids a flash of missing header and keeps SEO and WhatsApp link previews intact. Fallback if you'd rather not touch the server: a `shell.js` that injects them client-side (simpler, but flashes).
+2. **One card template** in `public/js/card.js`, used by Shop, Category, Home rails, Similar styles and Saved. Replaces the two script-string templates in `index.html` / `collection.html`.
+3. **State modules in `public/js/`:** `bag.js` (existing `bb_cart` logic pulled out of three pages), `saved.js` (new), `filters.js` (new). `dialog.js` for every sheet.
+4. **Collection vs shop page:** `index.html` serves both home and shop. Keep the routes, but split the shop grid logic out of the home page's script so Home and Browse can be converted independently.
+5. **Tracking:** keep `bbTrack` events and the `bb_cart` format unchanged. Add events for filter use, quick add, save/unsave, sort.
+6. **Performance (audit items that ride along):** compress the 2 MB hero, add width/height to card images, lazy-load below the fold, serve static files with cache headers, and consider a slim `?cards=1` feed for the grid (it already exists; check that it is what the grid loads).
+7. **Testing:** a Playwright check per converted page at 390 / 834 / 1440 against the canvas boards (as done for Buy the Look), plus `scripts/check-shop-spacing.js` kept passing for colour-split cards.
+
+---
+
+## 7. Phasing
+
+Product and collection pages are the landing pages for social ads, so they come before Home. Each phase ships on its own.
+
+| Phase | What | Depends on | Visible change |
+|---|---|---|---|
+| **0 · Foundations** (built, uncommitted) | Generated `tokens.css` + `components.css`, self-hosted fonts, server-side include mechanism, 16px checkout fields. Header/drawer/footer extraction moved to Phase 1 (they are restyled at the same time). Type floor and WhatsApp icon style move to each page's conversion. | none | Almost none (checkout fields 13px → 16px) |
+| **1 · Shell** | Restyled announcement bar, header, category row, drawer, mega menu, footer on all pages | 0 | Yes, site-wide |
+| **2 · Browse** | One card, shop + category pages, gold sub-bar, style chips, toolbar, load-more, filter & sort sheet, quick add, added-to-bag | 1 | Yes |
+| **3 · Product** | Product V1 on top of the merged Buy the Look branch | **BTL merged**, 1 | Yes |
+| **4 · Bag & checkout** | V2 bag everywhere, checkout restyle, order-sent screen | 3 | Yes |
+| **5 · Save** | 5.3a now; 5.3b once you confirm email and price-drop alerts | 2 | Yes |
+| **6 · Home V1** | Re-skin onto shared card and sections; trust strip | 1–2 | Yes |
+| **7 · Polish** | Remove old `:root` variable blocks, run the design-audit script, retire `look.css` duplicates | all | None |
+
+**Branching:** Phases 0–2 don't touch the Buy the Look code (only five-line edits in `index.html`/`collection.html`), so they can start from `main` in parallel. Phase 3 should wait for Buy the Look to merge. Recommend rebasing the new work on `feature/buy-the-look` before Phase 1 so the shared delivery module and `.bb` classes are the base, rather than merging two divergent copies later. **Recommendation (your question 8):** start Phase 0 now on a new branch `feature/v2-foundations` cut from `feature/buy-the-look`, not from `main`. Reason: Buy the Look's `look.css`, `dialog.js` and `delivery.js` are the first slice of the same system, so building on them avoids two copies of the tokens and a merge fight later. Ask Janet to settle the test-look photos so Buy the Look can merge to `main` before Phase 3; Phases 0–2 don't depend on it. If you'd rather keep Buy the Look isolated, the fallback is a branch from `main` that ports `look.css` into the new `components.css` by hand. Nothing is pushed or deployed without your OK; deploy is live on push to `main`.
+
+---
+
+## 8. Decisions and open questions
+
+**Decided (7 Dec):**
+1. Free delivery stays zone-based (Nairobi 7,500, Greater Nairobi 10,500, rest of Kenya never free).
+2. Hero stays as it is.
+3. Search stays as the live site has it; the live screens are on the canvas.
+4. Alerts: email and WhatsApp, for price drops and back in stock.
+5. Style chips come from existing secondary sub-categories (no Airtable change), and only chips with products are shown.
+6. Customers see the web reference (BB-W…) as their order number; Order Number bookkeeping is unchanged.
+7. Thriftly is out of scope.
+8. Phase 0 starts now on `feature/v2-foundations`, cut from `feature/buy-the-look`.
+9. "Pay with M-Pesa" stays in the trust strip.
+
+**Still open:**
+- Desktop hero A vs B (parked).
+- Alerts: approval of the two WhatsApp message templates with Meta, and the email sender address and unsubscribe wording.
+
+---
+
+## 9. Phase 0 status (7 Dec, branch `feature/v2-foundations`, not committed)
+
+| Piece | Where | Notes |
+|---|---|---|
+| Design-system snapshot | `design-system/source/tokens.css`, `bundle.css` | Copies of the canvas files. Refresh from the canvas, then re-run the build. |
+| Generator | `scripts/build-v2-css.js` (`--check` for CI) | Turns `.bb--web` / `.bb--tablet` into real media queries at 1024px and 768–1023px. Drops the dark theme. Scopes the type classes under `.bb`. |
+| Stylesheets | `public/css/tokens.css`, `components.css` | Generated. Nothing links to them yet, so no live page changes. |
+| Fonts | `public/fonts/*.woff2`, `public/css/fonts.css` | Jost 400–600, Cormorant Garamond 400–500 + 400 italic, latin subset, about 88 KB total. |
+| Includes | `lib/includes.js`, `partials/`, wired in `server.js` | `<!--include:name-->` is replaced by `partials/name.html`. Pages without a marker are served exactly as before (tested: `scripts/test-includes.js`). The `/product` route reads its HTML itself and will call `includes.expand()` in Phase 1. |
+| Kit page | `scripts/v2-kit/` | The category board rendered from the real CSS at 390 / 834 / 1440. Header measured 56px, 56px, 72px; fonts load; no failed requests. Not under `public/`, so it never deploys. |
+| Checkout fields | `public/checkout.html` | `.form-input` and `.form-select` 13px to 16px (stops the iPhone zoom on tap). The only live change. |
+
+Left for later phases on purpose: `look.css` still overrides the overlay rules for the live fixed layer, so it is not yet merged into `components.css` (done in Phase 2 when the sheets are converted; until then do not load both on one page); the type floor (12px) and WhatsApp outline style land with each page's conversion.

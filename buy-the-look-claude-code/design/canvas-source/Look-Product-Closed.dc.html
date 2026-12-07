@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Initial load, all accordions closed: Mobile product page, Buy the Look as an accordion</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/beyond-beauty/tokens.css">
+<link rel="stylesheet" href="ds/beyond-beauty/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&amp;family=Jost:wght@400;500;600&amp;display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+button,select,input{font-family:inherit}
+button{cursor:pointer}
+a{color:#0e0e0e}a:hover{color:#6b6560}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #0e0e0e;outline-offset:2px}
+.hs::-webkit-scrollbar{display:none}
+.acc-full .bb-accordion__trigger,.acc-full .bb-accordion__body,.acc-full .acc-panel{padding-left:16px !important;padding-right:16px !important}
+</style>
+</helmet>
+<div class="bb" style="width: 390px; min-height: 2328px; background: var(--surface); color: var(--ink); font-family: var(--font-sans); font-size: 14px; line-height: 20px; display: flex; flex-direction: column">
+
+  <!-- Announcement bar -->
+  <div class="bb-announcement" style="flex-shrink: 0">FREE DELIVERY ON ORDERS OVER KSH 9,500</div>
+
+  <!-- Header -->
+  <div class="bb-header" style="flex-shrink: 0">
+    <div style="display: flex">
+      <a class="bb-icon-btn" href="Menu.dc.html" aria-label="Menu">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25"><line x1="3" y1="7" x2="21" y2="7"></line><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="17" x2="21" y2="17"></line></svg>
+      </a>
+    </div>
+    <a href="Main.dc.html" aria-label="Beyond Beauty home" style="display: flex; justify-content: center"><img class="bb-header__logo" src="/_blob/4ab8ed08b5411f936480e7708c4015b4" alt="Beyond Beauty"></a>
+    <div style="display: flex; justify-content: flex-end">
+      <a class="bb-icon-btn" href="Look-Bag.dc.html" aria-label="Bag">
+        <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"></path><path d="M3 6h18"></path><path d="M16 10a4 4 0 0 1-8 0"></path></svg>
+      </a>
+    </div>
+  </div>
+
+  <!-- Breadcrumbs: start at Shop, chevron between each level -->
+  <nav class="nav" aria-label="Breadcrumb" style="flex-shrink: 0; padding: 0 16px; display: flex; align-items: center; gap: 4px; letter-spacing: 0.08em; font-size: 12px; border-bottom: 1px solid var(--hairline); white-space: nowrap; overflow-x: auto; scrollbar-width: none; background-color: var(--hairline, #e8e4df)">
+    <a href="Shop.dc.html" style="min-height: 44px; display: flex; align-items: center; color: var(--ink-on-stone, #5c5651); text-decoration: none">SHOP</a>
+    <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="flex-shrink: 0; color: var(--ink-on-stone, #5c5651)"><polyline points="9 6 15 12 9 18"></polyline></svg>
+    <a href="Shop.dc.html" style="min-height: 44px; display: flex; align-items: center; color: var(--ink-on-stone, #5c5651); text-decoration: none">FASHION</a>
+    <svg aria-hidden="true" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="flex-shrink: 0; color: var(--ink-on-stone, #5c5651)"><polyline points="9 6 15 12 9 18"></polyline></svg>
+    <a href="Shop.dc.html" aria-current="page" style="min-height: 44px; display: flex; align-items: center; color: var(--ink); text-decoration: none">BAGS &amp; WALLETS</a>
+  </nav>
+
+  <!-- Gallery: the styled photo leads -->
+  <div style="position: relative; flex-shrink: 0">
+    <img src="/_blob/43ea0355f19f49387d3ac07049637ace" alt="Model carrying the Amber Slouch Bag, styled with the full look" style="width: 390px; height: 520px; object-fit: cover; display: block; background: var(--surface-stone)">
+    <span class="bb-badge bb-badge--low-stock" style="position: absolute; top: 12px; left: 12px; height: 22px">ONLY 2 LEFT</span>
+    <div style="position: absolute; top: 4px; right: 4px; display: flex; flex-direction: column">
+      <button class="bb-icon-btn" aria-label="Save Amber Slouch Bag">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"></path></svg>
+      </button>
+      <button class="bb-icon-btn" aria-label="Share">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M4 12v8h16v-8"></path><line x1="12" y1="3" x2="12" y2="15"></line><polyline points="8 7 12 3 16 7"></polyline></svg>
+      </button>
+    </div>
+    <span class="bb-gallery__count">1 / 4</span>
+  </div>
+  <!-- Swipe bar: which photo is showing -->
+  <div class="bb-progress" aria-hidden="true" style="flex-shrink: 0">
+    <span class="is-active"></span>
+    <span></span>
+    <span></span>
+    <span></span>
+  </div>
+  <!-- Product gallery: thumbnails right under the hero photo -->
+  <div class="hs bb-gallery__thumbs" style="flex-shrink: 0">
+      <button class="bb-gallery__thumb" aria-label="Photo 1" aria-pressed="true"><img src="/_blob/43ea0355f19f49387d3ac07049637ace" alt="" style="width: 100%; height: 100%; object-fit: cover; display: block"></button>
+      <button class="bb-gallery__thumb" aria-label="Photo 2" aria-pressed="false"><span role="img" aria-label="Photo 2 (to come)" style="width: 100%; height: 100%; flex-shrink: 0; background: var(--surface-stone); display: flex; align-items: center; justify-content: center; font-size: 10px; letter-spacing: 0.12em; color: var(--ink-on-stone)">PHOTO 2</span></button>
+      <button class="bb-gallery__thumb" aria-label="Photo 3" aria-pressed="false"><span role="img" aria-label="Photo 3 (to come)" style="width: 100%; height: 100%; flex-shrink: 0; background: var(--surface-stone); display: flex; align-items: center; justify-content: center; font-size: 10px; letter-spacing: 0.12em; color: var(--ink-on-stone)">PHOTO 3</span></button>
+      <button class="bb-gallery__thumb" aria-label="Photo 4" aria-pressed="false"><span role="img" aria-label="Photo 4 (to come)" style="width: 100%; height: 100%; flex-shrink: 0; background: var(--surface-stone); display: flex; align-items: center; justify-content: center; font-size: 10px; letter-spacing: 0.12em; color: var(--ink-on-stone)">PHOTO 4</span></button>
+  </div>
+
+  <!-- Product info -->
+  <div style="padding: 20px 16px 24px 16px; display: flex; flex-direction: column; gap: 24px">
+    <div style="display: flex; flex-direction: column; gap: 4px">
+      <a class="eyebrow" href="Shop.dc.html" style="align-self: flex-start; color: var(--ink-muted, #6b6560); text-decoration: none">SHOULDER BAGS</a>
+      <h1 class="product-title-mobile" style="margin: 0">Amber Slouch Bag</h1>
+      <div class="price-large" style="color: var(--ink-muted)">KSh 3,999</div>
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 8px">
+      <button class="bb-button bb-button--primary">ADD TO BAG</button>
+      <a class="bb-button bb-button--outline bb-button--block" href="https://wa.me/254114481515">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"></path></svg>
+        ORDER ON WHATSAPP
+      </a><div style="background: var(--surface-stone); padding: 0 16px; margin-bottom: 8px; display: flex; flex-direction: column">
+      <!-- Buy the Look: centred beige button, tapping it opens the bottom sheet -->
+      <a class="bb-accordion__trigger" id="buy-the-look" href="Look-Sheet.dc.html" aria-haspopup="dialog" style="padding: 0; background: none; border: 0; text-decoration: none; color: var(--ink); justify-content: center">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25"><path d="M12 8a2 2 0 1 0-2-2"></path><path d="M12 8v2.5L3.5 16a1.2 1.2 0 0 0 .7 2.2h15.6a1.2 1.2 0 0 0 .7-2.2L12 10.5"></path></svg>
+        <span>BUY THE LOOK <span style="font-weight: 400; letter-spacing: 0; color: var(--ink-on-stone)">· 4 items</span></span>
+      </a>
+    </div>
+    </div>
+  </div>
+
+  <!-- Accordion: Buy the Look, product details, delivery -->
+  <div class="acc-full" style="display: flex; flex-direction: column; border-top: 1px solid var(--hairline)">
+    
+    <button class="bb-accordion__trigger" aria-expanded="{{ pdExpanded }}" onClick="{{ togglePd }}" style="padding: 0; background: none; border: 0; border-bottom: 1px solid {{ pdRule }}; justify-content: space-between">PRODUCT DETAILS<sc-if value="{{ pdOpen }}" hint-placeholder-val="{{ false }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25"><line x1="5" y1="12" x2="19" y2="12"></line></svg></sc-if><sc-if value="{{ pdClosed }}" hint-placeholder-val="{{ true }}"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></sc-if></button>
+    <sc-if value="{{ pdOpen }}" hint-placeholder-val="{{ false }}">
+    <div class="acc-panel" style="padding: 0 0 20px 0; border-bottom: 1px solid var(--hairline)">
+      <p class="body" style="margin: 0">Relaxed and roomy slouch bag with a soft structured silhouette. Perfect for everyday wear.</p>
+      <div style="display: flex; flex-direction: column; border-top: 1px solid var(--hairline); padding-top: 8px; margin-top: 12px"><div style="display: flex; justify-content: space-between; gap: 16px; padding: 4px 0"><span style="color: var(--ink-muted)">Material</span><span>[MATERIALS]</span></div><div style="display: flex; justify-content: space-between; gap: 16px; padding: 4px 0"><span style="color: var(--ink-muted)">Dimensions</span><span>[DIMENSIONS]</span></div></div>
+    </div>
+    </sc-if>
+    <button class="bb-accordion__trigger" aria-expanded="false" style="padding: 0; background: none; border: 0; border-bottom: 1px solid var(--hairline); justify-content: space-between">CARE &amp; MAINTENANCE<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></button>
+    <button class="bb-accordion__trigger" aria-expanded="false" style="padding: 0; background: none; border: 0; border-bottom: 1px solid var(--hairline); justify-content: space-between">DELIVERY &amp; RETURNS<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg></button>
+  </div>
+
+  <!-- You may also like -->
+  <div style="padding: 48px 0 40px 0; display: flex; flex-direction: column; gap: 24px">
+    <div style="display: flex; flex-direction: column; gap: 6px; align-items: center">
+      <div class="eyebrow" style="color: var(--ink-muted)">YOU MAY ALSO LIKE</div>
+      <h2 class="display-italic" style="margin: 0">Similar Styles</h2>
+    </div>
+    <div class="hs" style="display: flex; gap: 12px; padding: 0 16px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-padding-left: 16px; scrollbar-width: none">
+      <a href="Product.dc.html" style="flex: 0 0 152px; scroll-snap-align: start; display: flex; flex-direction: column; text-decoration: none; color: var(--ink)">
+        <span class="bb-product-card__media" style="position: relative; display: block; width: 152px; height: 203px; aspect-ratio: auto">
+          <img src="/_blob/12491da9f04364f9e1e516353c323fd3" alt="Lavigne Round Bag in black" style="width: 100%; height: 100%; object-fit: cover; display: block">
+        </span>
+        <span class="bb-product-card__name" style="display: block">Lavigne Round Bag in Black</span>
+        <span class="bb-price">KSh 1,950</span>
+      </a>
+      <a href="Product.dc.html" style="flex: 0 0 152px; scroll-snap-align: start; display: flex; flex-direction: column; text-decoration: none; color: var(--ink)">
+        <span class="bb-product-card__media" style="position: relative; display: block; width: 152px; height: 203px; aspect-ratio: auto">
+          <img src="/_blob/a8eb3aa9faa7fcdeb2ea635e51cecf88" alt="Mia Mini Bag in black" style="width: 100%; height: 100%; object-fit: cover; display: block">
+        </span>
+        <span class="bb-product-card__name" style="display: block">Mia Mini Bag</span>
+        <span class="bb-price">KSh 2,750</span>
+      </a>
+      <a href="Product.dc.html" style="flex: 0 0 152px; scroll-snap-align: start; display: flex; flex-direction: column; text-decoration: none; color: var(--ink)">
+        <span class="bb-product-card__media" style="position: relative; display: block; width: 152px; height: 203px; aspect-ratio: auto">
+          <img src="/_blob/0dd292cc9704854b363bc9be496bfd80" alt="The Origami Clutch in green" style="width: 100%; height: 100%; object-fit: cover; display: block">
+        </span>
+        <span class="bb-product-card__name" style="display: block">The Origami Clutch</span>
+        <span class="bb-price">KSh 3,250</span>
+      </a>
+      <a href="Product.dc.html" style="flex: 0 0 152px; scroll-snap-align: start; display: flex; flex-direction: column; text-decoration: none; color: var(--ink)">
+        <span class="bb-product-card__media" style="position: relative; display: block; width: 152px; height: 203px; aspect-ratio: auto">
+          <img src="/_blob/231d69dd791b54b26774be557df2896d" alt="Scarf and Metal Bag in pink" style="width: 100%; height: 100%; object-fit: cover; display: block">
+        </span>
+        <span class="bb-product-card__name" style="display: block">Scarf &amp; Metal Bag</span>
+        <span class="bb-price">KSh 2,050</span>
+      </a>
+    </div>
+  </div>
+
+  <!-- Footer (design system: bb-footer, mobile) -->
+  <footer class="bb-footer" style="flex-grow: 1">
+    <div class="bb-footer__brand">BEYOND BEAUTY</div>
+    <div class="bb-footer__place">FOR EVERYDAY RITUALS</div>
+    <div class="bb-footer__cols">
+      <div>
+        <div class="bb-footer__heading">SHOP</div>
+        <ul class="bb-footer__links">
+          <li><a href="Shop.dc.html">New In</a></li>
+          <li><a href="Shop.dc.html">Fashion</a></li>
+          <li><a href="Shop.dc.html">Beauty</a></li>
+          <li><a href="Shop.dc.html">Accessories</a></li>
+          <li><a href="Shop.dc.html">Home</a></li>
+        </ul>
+      </div>
+      <div>
+        <div class="bb-footer__heading">HELP</div>
+        <ul class="bb-footer__links">
+          <li><a href="Policy.dc.html">Delivery &amp; Refunds</a></li>
+          <li><a href="Policy.dc.html">Privacy Policy</a></li>
+          <li><a href="Policy.dc.html">Terms of Service</a></li>
+          <li><a href="https://www.instagram.com/beyondbeautyke/">Instagram</a></li>
+        </ul>
+      </div>
+    </div>
+    <a class="bb-button bb-button--outline bb-button--block" href="https://wa.me/254114481515" style="margin-top: 32px; gap: 8px; border-color: var(--white); color: var(--white); background: transparent"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"></path></svg> WHATSAPP +254 114 481515</a>
+    <div class="bb-footer__bottom">
+      <span>© 2026 Beyond Beauty KE · Nairobi, Kenya</span>
+    </div>
+  </footer>
+
+  <!-- Sticky buy bar -->
+  <div class="bb-buybar" style="flex-shrink: 0">
+    <img class="bb-buybar__thumb" src="/_blob/43ea0355f19f49387d3ac07049637ace" alt="">
+    <div class="bb-buybar__info">
+      <span style="font-size: 16px; line-height: 22px; font-weight: 500">KSh 3,999</span>
+      <a href="Look-Sheet.dc.html" style="font-size: 12px; line-height: 16px; color: var(--ink-muted); text-underline-offset: 3px">Buy the look · 4 items</a>
+    </div>
+    <a class="bb-buybar__wa" href="https://wa.me/254114481515" aria-label="Order on WhatsApp">
+      <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"></path></svg>
+    </a>
+    <button class="bb-button bb-button--primary" style="width: 160px; height: 48px; flex-shrink: 0; padding: 0">ADD TO BAG</button>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":2328}}'>
+class Component extends DCLogic {
+  renderVals() {
+    var self = this;
+    var st = this.state || {};
+    var open = st.lookShut === false;
+    var pd = !!st.pdOpen;
+    return {
+      lookOpen: open,
+      lookClosed: !open,
+      lookExpanded: open ? 'true' : 'false',
+      lookRule: open ? '#d9d4cd' : '#e8e4df',
+      toggleLook: function () { self.setState({ lookShut: open }); },
+      openLook: function () { self.setState({ lookShut: false }); },
+      pdOpen: pd,
+      pdClosed: !pd,
+      pdExpanded: pd ? 'true' : 'false',
+      pdRule: pd ? '#ffffff' : '#e8e4df',
+      togglePd: function () { self.setState({ pdOpen: !pd }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

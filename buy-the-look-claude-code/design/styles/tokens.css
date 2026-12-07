@@ -1,0 +1,105 @@
+/* Beyond Beauty — generated from tokens.json */
+:root, [data-theme="light"] {
+  --surface: #ffffff;
+  --surface-stone: #e8e4df;
+  --surface-soft: #f5f3f0;
+  --ink: #0e0e0e;
+  --ink-muted: #6b6560;
+  --ink-on-stone: #5c5651;
+  --hairline: #e8e4df;
+  --rule-on-stone: #d9d4cd;
+  --gold: #b5853a;
+  --gold-print: #916a2e;
+  --black: #000000;
+  --white: #ffffff;
+  --on-black-muted: #cccbc7;
+  --surface-inverse: #0e0e0e;
+  --announcement-bg: var(--surface-inverse);
+  --scrim: rgba(14, 14, 14, 0.55);
+  --badge-sale: #0e0e0e;
+  --badge-low-stock: #2563eb;
+  --badge-sold-out: #1a1a1a;
+  --badge-new: #a07548;
+  --badge-selling-fast: #3b8a26;
+  --badge-coming-soon: #e8eaf0;
+  --badge-out-of-stock: #3f4147;
+  --on-badge: #ffffff;
+  --danger: #c62828;
+  --focus-ring: #0e0e0e;
+}
+[data-theme="dark"] {
+  --surface: #000000;
+  --surface-stone: #0e0e0e;
+  --surface-soft: #1a1a1a;
+  --ink: #ffffff;
+  --ink-muted: #cccbc7;
+  --ink-on-stone: #cccbc7;
+  --hairline: #6b6560;
+  --rule-on-stone: #6b6560;
+  --gold: #b5853a;
+  --gold-print: #916a2e;
+  --black: #000000;
+  --white: #ffffff;
+  --on-black-muted: #cccbc7;
+  --surface-inverse: #0e0e0e;
+  --announcement-bg: var(--surface-inverse);
+  --scrim: rgba(14, 14, 14, 0.55);
+  --badge-sale: #0e0e0e;
+  --badge-low-stock: #2563eb;
+  --badge-sold-out: #1a1a1a;
+  --badge-new: #a07548;
+  --badge-selling-fast: #3b8a26;
+  --badge-coming-soon: #e8eaf0;
+  --badge-out-of-stock: #3f4147;
+  --on-badge: #ffffff;
+  --danger: #ff8a80;
+  --focus-ring: #ffffff;
+}
+:root {
+  --space-4: 4px;
+  --space-8: 8px;
+  --space-12: 12px;
+  --space-16: 16px;
+  --space-20: 20px;
+  --space-24: 24px;
+  --space-32: 32px;
+  --space-36: 36px;
+  --space-48: 48px;
+  --radius-0: 0px;
+  --radius-round: 50%;
+  --tap-min: 44px;
+  --announcement-height: 32px;
+  --header-height-mobile: 56px;
+  --category-row-height: 48px;
+  --header-height: 72px;
+  --nav-height: 50px;
+  --logo-height: 36px;
+  --button-height-primary: 52px;
+  --button-height: 48px;
+  --accordion-row-height: 56px;
+  --collection-band-height-mobile: 56px;
+  --collection-band-height: 108px;
+  --bp-mobile: 360px;
+  --bp-tablet: 768px;
+  --bp-web: 1024px;
+  --font-serif: "Cormorant Garamond", "EB Garamond", Garamond, Georgia, serif;
+  --font-sans: Jost, Futura, "Century Gothic", "Avenir Next", sans-serif;
+}
+.display-italic { font-family: var(--font-serif); font-size: 32px; line-height: 36px; font-weight: 400; font-style: italic; }
+.wordmark-caps { font-family: var(--font-serif); font-size: 20px; line-height: 24px; font-weight: 500; letter-spacing: 0.3em; }
+.serif-body { font-family: var(--font-serif); font-size: 18px; line-height: 28px; font-weight: 400; }
+.body { font-family: var(--font-sans); font-size: 16px; line-height: 24px; font-weight: 400; }
+.field { font-family: var(--font-sans); font-size: 16px; line-height: 24px; font-weight: 400; }
+.product-name { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 400; }
+.price { font-family: var(--font-sans); font-size: 14px; line-height: 20px; font-weight: 400; }
+.price-large { font-family: var(--font-sans); font-size: 18px; line-height: 24px; font-weight: 400; }
+.meta { font-family: var(--font-sans); font-size: 13px; line-height: 18px; font-weight: 400; }
+.nav { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 500; letter-spacing: 0.15em; }
+.eyebrow { font-family: var(--font-sans); font-size: 12px; line-height: 16px; font-weight: 400; letter-spacing: 0.12em; }
+.badge-label { font-family: var(--font-sans); font-size: 10px; line-height: 12px; font-weight: 600; letter-spacing: 0.12em; }
+.label-caps { font-family: var(--font-sans); font-size: 12px; line-height: 18px; font-weight: 500; letter-spacing: 0.2em; }
+.product-title-mobile { font-family: var(--font-sans); font-size: 22px; line-height: 28px; font-weight: 400; }
+.collection-title-mobile { font-family: var(--font-sans); font-size: 20px; line-height: 28px; font-weight: 500; letter-spacing: 0.05em; }
+.hero-headline { font-family: var(--font-sans); font-size: 20px; line-height: 26px; font-weight: 600; letter-spacing: 0.04em; }
+.product-title-web { font-family: var(--font-sans); font-size: 28px; line-height: 36px; font-weight: 400; }
+.collection-title { font-family: var(--font-sans); font-size: 36px; line-height: 44px; font-weight: 500; letter-spacing: 0.05em; }

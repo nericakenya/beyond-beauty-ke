@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mobile Buy the Look bottom sheet</title>
+<script src="./support.js"></script>
+<link rel="stylesheet" href="ds/beyond-beauty/tokens.css">
+<link rel="stylesheet" href="ds/beyond-beauty/components/bundle.css">
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400&family=Jost:wght@400;500;600&display=swap">
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+button,select,input{font-family:inherit}
+button{cursor:pointer}
+a{color:#0e0e0e}a:hover{color:#6b6560}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid #0e0e0e;outline-offset:2px}
+</style>
+</helmet>
+<div class="bb" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: var(--surface); color: var(--ink); font-family: var(--font-sans); font-size: 14px; line-height: 20px">
+
+  <!-- Product page behind the sheet -->
+  <div style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; display: flex; flex-direction: column">
+    <div style="height: 32px; background: var(--ink)"></div>
+    <div style="height: 56px; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid var(--hairline)"><img class="bb-header__logo" src="/_blob/4ab8ed08b5411f936480e7708c4015b4" alt="Beyond Beauty"></div>
+    <img src="/_blob/43ea0355f19f49387d3ac07049637ace" alt="" style="width: 390px; height: 520px; object-fit: cover; display: block">
+  </div>
+  <!-- Backdrop -->
+  <div class="bb-scrim"></div>
+
+  <!-- Sheet -->
+  <!-- Bottom sheet (design system: bb-sheet) -->
+  <div class="bb-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title" style="height: 764px">
+
+    <!-- Handle + header -->
+    <div class="bb-sheet__handle" aria-hidden="true"></div>
+    <div class="bb-sheet__head">
+      <div style="display: flex; align-items: baseline; gap: 12px">
+        <h2 class="bb-sheet__title bb-sheet__title--serif" id="sheet-title">Buy the Look</h2>
+        <span class="meta" style="color: var(--ink-muted)">4 items</span>
+      </div>
+      <a class="bb-icon-btn" href="Look-Product-Closed.dc.html" aria-label="Close">
+        <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25"><line x1="5" y1="5" x2="19" y2="19"></line><line x1="19" y1="5" x2="5" y2="19"></line></svg>
+      </a>
+    </div>
+
+    <!-- Scrolling body -->
+    <div class="bb-sheet__body" style="padding: 0; gap: 0">
+
+      <!-- Look photo, cropped wide -->
+      <img src="/_blob/43ea0355f19f49387d3ac07049637ace" alt="The styled look" style="margin: 12px 16px 4px 16px; width: 358px; height: 88px; flex-shrink: 0; object-fit: cover; object-position: 50% 35%; display: block; background: var(--surface-stone)">
+
+      <div style="display: flex; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--hairline); align-items: center">
+        <input class="bb-look__check" type="checkbox" checked id="s-i1" aria-label="Include Amber Slouch Bag">
+        <img src="/_blob/43ea0355f19f49387d3ac07049637ace" alt="" style="width: 51px; height: 68px; flex-shrink: 0; object-fit: cover; display: block; background: var(--surface-stone)">
+        <label for="s-i1" style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+          <span class="bb-look__tag">THIS ITEM</span>
+          <span class="product-name">Amber Slouch Bag</span>
+          <span class="price" style="color: var(--ink-muted)">KSh 3,999</span>
+        </label>
+        <span style="height: 44px; min-width: 64px; display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 12px; font-weight: 500; letter-spacing: 0.12em; color: var(--ink-muted)">
+          <svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="4 12 10 18 20 6"></polyline></svg>
+          IN BAG
+        </span>
+      </div>
+
+      <div style="display: flex; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--hairline); align-items: center">
+        <input class="bb-look__check" type="checkbox" checked id="s-i2" aria-label="Include Faux Pearl Hoop Earrings">
+        <img src="/_blob/2bf68c8635134c96fc9c57269e0d23f3" alt="" style="width: 51px; height: 68px; flex-shrink: 0; object-fit: cover; display: block; background: var(--surface-stone)">
+        <label for="s-i2" style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+          <span class="product-name">Faux Pearl Hoop Earrings</span>
+          <span class="price" style="color: var(--ink-muted)">KSh 1,200</span>
+        </label>
+        <button class="bb-button bb-button--outline bb-button--sm">ADD</button>
+      </div>
+
+      <div style="display: flex; gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--hairline); align-items: center">
+        <input class="bb-look__check" type="checkbox" checked id="s-i3" aria-label="Include Diamante Ringlet Pendant Necklace">
+        <img src="/_blob/873a4e422c50916b6c7df8be0e74781e" alt="" style="width: 51px; height: 68px; flex-shrink: 0; object-fit: cover; display: block; background: var(--surface-stone)">
+        <label for="s-i3" style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+          <span class="product-name">Diamante Ringlet Pendant Necklace</span>
+          <span class="price" style="color: var(--ink-muted)">KSh 1,350</span>
+        </label>
+        <button class="bb-button bb-button--outline bb-button--sm">ADD</button>
+      </div>
+
+      <!-- Size still needed: highlighted after Add all is tapped -->
+      <div style="display: flex; gap: 12px; padding: 10px 16px; align-items: center; background: var(--surface-soft)">
+        <input class="bb-look__check" type="checkbox" checked id="s-i4" aria-label="Include Mosaic Multi-Gem Ring">
+        <img src="/_blob/97abcaa08e77948ef89ea1473b2b19b3" alt="" style="width: 51px; height: 68px; flex-shrink: 0; object-fit: cover; display: block; background: var(--surface-stone)">
+        <div style="flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 1px">
+          <label class="product-name" for="s-i4">Mosaic Multi-Gem Ring</label>
+          <span class="price" style="color: var(--ink-muted)">KSh 1,350</span>
+          <span class="meta" style="font-weight: 500; color: var(--ink)">Choose a size to add this item</span>
+        </div>
+        <select class="bb-select" aria-label="Ring size" style="height: 44px; width: 96px; flex-shrink: 0; border: 2px solid var(--ink)">
+          <option>Size</option>
+          <option>6</option>
+          <option>7</option>
+          <option>8</option>
+        </select>
+      </div>
+    </div>
+
+    <!-- Fixed footer -->
+    <div class="bb-sheet__foot">
+      <div style="display: flex; flex-direction: column; gap: 8px">
+        <div class="bb-delivery__text">
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.25"><rect x="1" y="6" width="14" height="11"></rect><path d="M15 10h4l3 3v4h-7z"></path><circle cx="6" cy="18.5" r="1.8"></circle><circle cx="18" cy="18.5" r="1.8"></circle></svg>
+          Spend KSh 1,601 more for free delivery
+        </div>
+        <div class="bb-delivery__track" aria-hidden="true"><span class="bb-delivery__fill" style="width: 83%"></span></div>
+      </div>
+      <div style="display: flex; align-items: baseline; justify-content: space-between">
+        <div class="meta" style="color: var(--ink-muted)">3 more items selected</div>
+        <div class="price-large" style="font-weight: 500">KSh 3,900</div>
+      </div>
+      <a class="bb-button bb-button--primary bb-button--block" href="Look-Bag.dc.html">ADD 3 TO BAG · KSH 3,900</a>
+      <a class="bb-button bb-button--text bb-button--block" href="https://wa.me/254114481515">ORDER THIS LOOK ON WHATSAPP</a>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

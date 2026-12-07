@@ -52,7 +52,7 @@ app.get('/product', async (req, res) => {
       ['og:image', `${origin}/og/product/${p.id}.jpg`], ['og:image:width', '512'],
     ].map(([k, v]) => `<meta property="${k}" content="${escAttr(v)}">`).join('\n')
       + `\n<meta name="twitter:card" content="summary_large_image">`;
-    let html = await fs.promises.readFile(file, 'utf8');
+    let html = includes.expand(await fs.promises.readFile(file, 'utf8'));
     html = html.replace('<title>Beyond Beauty KE</title>', `<title>${escAttr(title)}</title>\n${tags}`);
     res.type('html').send(html);
   } catch (e) {

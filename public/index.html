@@ -721,6 +721,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   .pb-chip__x:hover { opacity: 1; }
 </style>
 <link rel="stylesheet" href="/css/badges.css?v=1">
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/components.css">
+<link rel="stylesheet" href="/css/shell.css">
 <script src="/js/badges.js?v=1"></script>
 <script src="/js/delivery.js?v=1"></script>
 </head>
@@ -730,118 +733,13 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- End Google Tag Manager (noscript) -->
 
-<div class="announce-bar">
-  <span class="ann-line">Free Nairobi delivery over KSh 7,500</span><span class="ann-line">WhatsApp: <a id="waAnnounce" href="#" target="_blank">+254 114 481515</a></span>
+<!--include:announcement-->
+
+<div class="sticky-shell" id="stickyShell">
+  <!--include:header-->
 </div>
 
-<header class="site-header">
-  <div class="header-top">
-    <div class="header-left">
-      <button class="menu-toggle" id="menuToggle" onclick="openDrawer()" aria-label="Open navigation menu" aria-expanded="false" aria-controls="drawer">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-      </button>
-    </div>
-    <a class="site-logo" href="/">
-      <img class="site-logo-img" src="/images/logo.png" alt="Beyond Beauty">
-    </a>
-    <div class="header-right">
-      <button class="header-btn bag-btn" id="bagBtn" onclick="openCartPanel()" aria-label="Shopping bag, empty">
-        <div class="bag-icon-wrap">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
-          <span class="cart-count" id="cartCount" aria-hidden="true" style="display:none">0</span>
-        </div>
-        <span class="btn-label">Bag</span>
-      </button>
-    </div>
-  </div>
-
-  <nav class="mega-nav" id="megaNav" aria-label="Shop by category">
-    <button class="mega-search-toggle" id="megaSearchToggle" aria-label="Search" aria-expanded="false" onclick="toggleSearch()">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="17" y1="17" x2="22" y2="22"/></svg>
-    </button>
-    <ul class="mega-nav__list" id="megaNavList"></ul>
-    <form class="mega-search-field" id="megaSearchField" onsubmit="event.preventDefault(); runSearch(document.getElementById('megaSearchInput').value);">
-      <input type="text" class="mega-search-input" id="megaSearchInput" placeholder="Search moisturiser" autocomplete="off" enterkeyhint="search" oninput="if (this.value) stopSearchSuggestionCycle();">
-      <button type="button" class="mega-search-clear" id="megaSearchClear" aria-label="Close search" onclick="closeSearchUI()">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
-    </form>
-  </nav>
-  <div class="mega-panel" id="megaPanel" hidden role="region" aria-label="Category submenu">
-    <div class="mega-panel__inner">
-      <div class="mega-panel__img-col">
-        <img id="megaPanelImg" src="" alt="" loading="lazy">
-      </div>
-      <div class="mega-panel__content">
-        <div class="mega-panel__grid" id="megaPanelGrid"></div>
-      </div>
-    </div>
-  </div>
-</header>
-
-<!-- Mobile drawer overlay -->
-<div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
-
-<!-- Mobile drawer -->
-<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Navigation menu">
-  <div class="drawer-screens" id="drawerScreens">
-
-    <!-- Level 0: root categories -->
-    <div class="drawer-screen">
-      <div class="drawer-hd">
-        <span></span>
-        <span class="drawer-title">Menu</span>
-        <button class="drawer-x" onclick="closeDrawer()" aria-label="Close menu">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-      <div class="drawer-body"><ul class="drawer-list" id="drawerL0List"></ul></div>
-      <div class="drawer-utility">
-        <button class="drawer-row" onclick="closeDrawer();toggleSearch();">
-          <span class="drawer-row-icon">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="17" y1="17" x2="22" y2="22"/></svg>
-            Search
-          </span>
-        </button>
-        <a id="waHeaderBtn" href="#" target="_blank" rel="noopener noreferrer" class="drawer-row wa-row" aria-label="Contact us on WhatsApp" onclick="closeDrawer()">
-          <span class="drawer-row-icon">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-            WhatsApp Us
-          </span>
-        </a>
-      </div>
-    </div>
-
-    <!-- Level 1: sub-categories -->
-    <div class="drawer-screen">
-      <div class="drawer-hd">
-        <button class="drawer-back" onclick="setDrawerLevel(0)" aria-label="Back to main menu">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 18l-6-6 6-6"/></svg>
-        </button>
-        <span class="drawer-title" id="drawerL1Title"></span>
-        <button class="drawer-x" onclick="closeDrawer()" aria-label="Close menu">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-      <div class="drawer-body"><ul class="drawer-list" id="drawerL1List"></ul></div>
-    </div>
-
-    <!-- Level 2: secondary sub-categories -->
-    <div class="drawer-screen">
-      <div class="drawer-hd">
-        <button class="drawer-back" onclick="setDrawerLevel(1)" aria-label="Back">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 18l-6-6 6-6"/></svg>
-        </button>
-        <span class="drawer-title" id="drawerL2Title"></span>
-        <button class="drawer-x" onclick="closeDrawer()" aria-label="Close menu">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-      <div class="drawer-body"><ul class="drawer-list" id="drawerL2List"></ul></div>
-    </div>
-
-  </div>
-</aside>
+<!--include:drawer-->
 
 <div class="hero-slider" id="heroSlider">
   <div class="hero-slider__track" id="heroSliderTrack"></div>
@@ -849,18 +747,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </div>
 
 <div class="pill-bar" id="pillBar" aria-label="Browse categories">
-  <div class="pill-bar__cats-wrap" id="pbCatsWrap">
-    <button class="pb-search-toggle" id="pbSearchToggle" aria-label="Search" aria-expanded="false" onclick="toggleSearch()">
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="17" y1="17" x2="22" y2="22"/></svg>
-    </button>
-    <div class="pill-bar__row pill-bar__row--cats" id="pbRow1" role="list" aria-label="Top-level categories"></div>
-    <form class="pb-search-field" id="pbSearchField" onsubmit="event.preventDefault(); runSearch(document.getElementById('pbSearchInput').value);">
-      <input type="text" class="pb-search-input" id="pbSearchInput" placeholder="Search moisturiser" autocomplete="off" enterkeyhint="search" oninput="if (this.value) stopSearchSuggestionCycle();">
-      <button type="button" class="pb-search-clear" id="pbSearchClear" aria-label="Close search" onclick="closeSearchUI()">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-      </button>
-    </form>
-  </div>
   <div class="pill-bar__row pill-bar__row--refine" id="pbRow2" role="list" aria-label="Refine by sub-category"></div>
 </div>
 
@@ -968,53 +854,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   </div>
 </main>
 
-<footer class="site-footer">
-  <div class="footer-grid">
-    <div>
-      <div class="footer-brand-name">Beyond Beauty</div>
-      <p class="footer-desc">Curated fashion, beauty &amp; accessories for the modern Kenyan woman. Shop online and pay via M-Pesa — we deliver nationwide.</p>
-    </div>
-    <div>
-      <p class="footer-heading">Shop</p>
-      <ul class="footer-links">
-        <li><a href="/">All Products</a></li>
-        <li><a href="/bags">Bags</a></li>
-        <li><a href="/accessories">Accessories</a></li>
-        <li><a href="/hair">Hair</a></li>
-        <li><a href="/skincare">Skincare</a></li>
-        <li><a href="/beauty">Beauty</a></li>
-        <li><a href="/home">Home</a></li>
-        <li><a href="/sale">Sale</a></li>
-      </ul>
-    </div>
-    <div>
-      <p class="footer-heading">Help</p>
-      <ul class="footer-links">
-        <li><a href="#">How to Order</a></li>
-        <li><a href="/policies/delivery-refund">Delivery &amp; Refund Policy</a></li>
-        <li><a href="/policies/privacy-policy">Privacy Policy</a></li>
-        <li><a href="/policies/terms-of-service">Terms of Service</a></li>
-        <li><a href="#">Size Guide</a></li>
-        <li><a href="#" id="waContact">Contact Us</a></li>
-      </ul>
-    </div>
-    <div>
-      <p class="footer-heading">Connect</p>
-      <ul class="footer-links">
-        <li><a href="https://www.instagram.com/beyondbeautyke/" target="_blank">Instagram</a></li>
-        <li><a id="waFooter" href="#" target="_blank">WhatsApp</a></li>
-        <li><a href="#">TikTok</a></li>
-      </ul>
-    </div>
-  </div>
-  <div class="footer-bottom">
-    <span>© 2025 Beyond Beauty KE · Nairobi, Kenya</span>
-    <div class="footer-social">
-      <a href="https://www.instagram.com/beyondbeautyke/" target="_blank">Instagram</a>
-      <a id="waFooter2" href="#" target="_blank">WhatsApp</a>
-    </div>
-  </div>
-</footer>
+<!--include:footer-->
 
 <!-- WhatsApp FAB -->
 <div class="wa-fab">
@@ -1095,7 +935,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       document.getElementById('waFooter'),
       document.getElementById('waFooter2'),
     ].forEach(el => el && (el.href = `${base}?text=${msg}`));
-    document.getElementById('waContact').href = `${base}?text=${encodeURIComponent('Hi! I have a question about an order.')}`;
+    const waContact = document.getElementById('waContact');
+    if (waContact) waContact.href = `${base}?text=${encodeURIComponent('Hi! I have a question about an order.')}`;
     document.getElementById('waFab').onclick = () => window.open(`${base}?text=${msg}`, '_blank');
   }
   setWaLinks(WA_NUMBER);
@@ -1512,176 +1353,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
   }
 
-  let _searchOpen = false;
-
-  // ── SEARCH PLACEHOLDER SUGGESTIONS ──
-  // "Search" stays fixed; only the trailing term rotates — plain placeholder text swaps
-  // don't move/animate "Search" itself, since it's the same leading characters every time.
-  const SEARCH_SUGGESTIONS = ['moisturiser', 'bag', 'retinol', 'earrings', 'cosrx'];
-  let _searchSuggestionTimer = null;
-  let _searchSuggestionIndex = 0;
-
-  function setSearchPlaceholder(term) {
-    const text = `Search ${term}`;
-    const pbInput = document.getElementById('pbSearchInput');
-    const megaInput = document.getElementById('megaSearchInput');
-    if (pbInput) pbInput.placeholder = text;
-    if (megaInput) megaInput.placeholder = text;
-  }
-
-  function startSearchSuggestionCycle() {
-    stopSearchSuggestionCycle();
-    _searchSuggestionIndex = 0;
-    setSearchPlaceholder(SEARCH_SUGGESTIONS[_searchSuggestionIndex]);
-    _searchSuggestionTimer = setInterval(() => {
-      _searchSuggestionIndex = (_searchSuggestionIndex + 1) % SEARCH_SUGGESTIONS.length;
-      setSearchPlaceholder(SEARCH_SUGGESTIONS[_searchSuggestionIndex]);
-    }, 2500);
-  }
-
-  function stopSearchSuggestionCycle() {
-    if (_searchSuggestionTimer) {
-      clearInterval(_searchSuggestionTimer);
-      _searchSuggestionTimer = null;
-    }
-  }
-
-  function toggleSearch() {
-    if (_searchOpen) closeSearchUI(); else openSearchUI();
-  }
-
-  // ── VISUAL VIEWPORT KEYBOARD-PAN COMPENSATION ──
-  // position:sticky clamps an element relative to the layout viewport, but the on-screen
-  // keyboard (on some mobile browsers) pans the visual viewport — what's actually on
-  // screen — down *within* that layout viewport instead of just shrinking it from the
-  // bottom. .site-header (stuck at top:0) reliably needs a manual correction for this.
-  // Whether .pill-bar (stuck at top:57px, i.e. directly under the header, and home to the
-  // search field opened alongside this sync) *also* needs one is inconsistent across iOS
-  // Safari versions/devices — on some it already tracks the panned viewport correctly on
-  // its own, and forcing the header's offset onto it too double-shifts it further down;
-  // on others it doesn't track at all, and skipping the correction leaves it stuck at its
-  // un-panned position, hidden underneath the now-lower, higher-z-index header. Rather
-  // than hardcode either assumption, measure the actual on-screen gap between the header's
-  // bottom edge and the pill-bar's top edge after correcting the header, and close only
-  // that residual — self-calibrates on both kinds of device instead of guessing.
-  let _vvSyncActive = false;
-  function _syncStickyToVisualViewport() {
-    const vv = window.visualViewport;
-    const offset = vv ? Math.max(0, vv.offsetTop) : 0;
-    const header = document.querySelector('.site-header');
-    if (header) header.style.transform = offset ? `translateY(${offset}px)` : '';
-
-    const pillBar = document.getElementById('pillBar');
-    if (header && pillBar && pillBar.offsetParent !== null) {
-      pillBar.style.transform = '';
-      const gap = header.getBoundingClientRect().bottom - pillBar.getBoundingClientRect().top;
-      pillBar.style.transform = Math.abs(gap) > 0.5 ? `translateY(${gap}px)` : '';
-    }
-  }
-  function _startVisualViewportSync() {
-    if (!window.visualViewport || _vvSyncActive) return;
-    _vvSyncActive = true;
-    window.visualViewport.addEventListener('resize', _syncStickyToVisualViewport);
-    window.visualViewport.addEventListener('scroll', _syncStickyToVisualViewport);
-    _syncStickyToVisualViewport();
-  }
-  function _stopVisualViewportSync() {
-    if (window.visualViewport && _vvSyncActive) {
-      window.visualViewport.removeEventListener('resize', _syncStickyToVisualViewport);
-      window.visualViewport.removeEventListener('scroll', _syncStickyToVisualViewport);
-    }
-    _vvSyncActive = false;
-    const header = document.querySelector('.site-header');
-    if (header) header.style.transform = '';
-    const pillBar = document.getElementById('pillBar');
-    if (pillBar) pillBar.style.transform = '';
-  }
-
-  function openSearchUI() {
-    _searchOpen = true;
-    _startVisualViewportSync();
-    startSearchSuggestionCycle();
-    document.getElementById('pbSearchToggle')?.setAttribute('aria-expanded', 'true');
-    document.getElementById('megaSearchToggle')?.setAttribute('aria-expanded', 'true');
-    const pbRow1 = document.getElementById('pbRow1');
-    const pbRow2 = document.getElementById('pbRow2');
-    const megaList = document.getElementById('megaNavList');
-    if (pbRow1) pbRow1.style.display = 'none';
-    if (pbRow2) pbRow2.style.display = 'none';
-    if (megaList) megaList.style.display = 'none';
-    document.getElementById('pbSearchField')?.classList.add('open');
-    document.getElementById('megaSearchField')?.classList.add('open');
-    const isDesktop = window.matchMedia('(min-width: 1024px)').matches;
-    const pillBar = document.getElementById('pillBar');
-    const input = document.getElementById(isDesktop ? 'megaSearchInput' : 'pbSearchInput');
-
-    // The pill-bar only becomes sticky-stuck once scrolled past the hero — don't rely on the
-    // keyboard's own scroll-into-view (inconsistent on iOS), force it under the header ourselves.
-    // scrollIntoView() is the wrong tool here: it aligns the element's un-stuck (static) top to
-    // the viewport top, ignoring that position:sticky will clamp it well before that — it
-    // overshoots by exactly the header's height, dragging everything after the pill-bar (e.g.
-    // the next section's eyebrow heading) up past the header along with it. Compute the actual
-    // minimum scroll needed instead: offsetTop reports the pill-bar's natural (unstuck) position.
-    // Force instant (bypass CSS scroll-behavior:smooth) — keeps this deterministic alongside
-    // the visualViewport-driven re-stick below, without an animation to race against it.
-    //
-    // Only do this when the pill-bar isn't already fully on-screen at its natural (unstuck)
-    // position. On the homepage, a near-full-height hero sits above it, pushing it well below
-    // the fold — the scroll is genuinely needed there. On shop/category pages (no hero), it
-    // already rests just under the announce-bar + header, comfortably in view — forcibly
-    // scrolling there only hides the announce-bar for no visibility benefit.
-    const stickUnderHeader = () => {
-      if (!pillBar) return;
-      const rect = pillBar.getBoundingClientRect();
-      if (rect.top >= 0 && rect.bottom <= window.innerHeight) return;
-      const prevBehavior = document.documentElement.style.scrollBehavior;
-      document.documentElement.style.scrollBehavior = 'auto';
-      const headerH = document.querySelector('.site-header')?.offsetHeight || 0;
-      const target = Math.max(0, pillBar.offsetTop - headerH);
-      window.scrollTo(0, target);
-      document.documentElement.style.scrollBehavior = prevBehavior;
-    };
-    if (!isDesktop) stickUnderHeader();
-
-    // focus() must run synchronously inside this click handler — deferring it (even via a
-    // 0ms/50ms setTimeout) drops out of the user-gesture context, and iOS Safari silently
-    // refuses to raise the keyboard/cursor for a focus() call made outside of one. preventScroll
-    // stops iOS's own focus-triggered auto-scroll from fighting the scroll above.
-    input?.focus({ preventScroll: true });
-
-    if (!isDesktop) {
-      // On some iOS configurations, opening the keyboard shrinks the layout viewport itself
-      // (hero-slider's height is `100svh`-based), shifting everything below it — including the
-      // pill-bar — after our initial scroll already ran. Re-run the same calculation once the
-      // keyboard has settled so it's stuck at the correct (possibly now-different) position.
-      if (window.visualViewport) {
-        window.visualViewport.addEventListener('resize', stickUnderHeader, { once: true });
-      } else {
-        setTimeout(stickUnderHeader, 350);
-      }
-    }
-  }
-
-  function closeSearchUI() {
-    _searchOpen = false;
-    _stopVisualViewportSync();
-    stopSearchSuggestionCycle();
-    document.getElementById('pbSearchToggle')?.setAttribute('aria-expanded', 'false');
-    document.getElementById('megaSearchToggle')?.setAttribute('aria-expanded', 'false');
-    document.getElementById('pbSearchField')?.classList.remove('open');
-    document.getElementById('megaSearchField')?.classList.remove('open');
-    const pbRow1 = document.getElementById('pbRow1');
-    const pbRow2 = document.getElementById('pbRow2');
-    const megaList = document.getElementById('megaNavList');
-    if (pbRow1) pbRow1.style.display = '';
-    if (pbRow2) pbRow2.style.display = '';
-    if (megaList) megaList.style.display = '';
-    const pbInput = document.getElementById('pbSearchInput');
-    const megaInput = document.getElementById('megaSearchInput');
-    if (pbInput) pbInput.value = '';
-    if (megaInput) megaInput.value = '';
-  }
-
   async function runSearch(rawQuery) {
     const q = (rawQuery || '').trim();
     if (!q) return;
@@ -1703,7 +1374,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     if (hsDivider3) hsDivider3.style.display = 'none';
     const newsletterSection = document.getElementById('newsletterSection');
     if (newsletterSection) newsletterSection.style.display = 'none';
-    document.querySelectorAll('.mega-nav__label[data-cat]').forEach(n => n.classList.remove('active'));
+    BBShell.setActive(null);
 
     document.querySelector('.filter-bar').style.display = '';
     document.querySelector('.shop-main').style.display = '';
@@ -1785,150 +1456,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     return match ? match.name : sub.name;
   }
 
-  // ── MEGA NAV ──
-  let megaOpenCat = null;
-  let megaCloseTimer = null;
-  let megaNavBuilt = false;
-
-  function buildMegaNav() {
-    if (megaNavBuilt) {
-      document.getElementById('megaNavList').innerHTML = '';
-    }
-    megaNavBuilt = true;
-    const list = document.getElementById('megaNavList');
-    const panel = document.getElementById('megaPanel');
-
-    const shopAllLi = document.createElement('li');
-    const shopAllA = document.createElement('a');
-    shopAllA.className = 'mega-nav__label';
-    shopAllA.href = '/shop';
-    shopAllA.dataset.cat = 'shop-all';
-    shopAllA.textContent = 'Shop All';
-    shopAllA.addEventListener('click', e => { e.preventDefault(); navigateShopAll(); });
-    shopAllLi.appendChild(shopAllA);
-    list.appendChild(shopAllLi);
-
-    CATEGORY_TREE.forEach(cat => {
-      const li = document.createElement('li');
-      if (!cat.subs.length) {
-        const a = document.createElement('a');
-        a.className = 'mega-nav__label' + (cat.slug === 'sale' ? ' mega-nav__label--sale' : '');
-        a.href = '/shop/' + cat.slug;
-        a.dataset.cat = cat.slug;
-        if (cat.slug === 'sale') {
-          a.innerHTML = `${cat.name} <span class="sale-icon" aria-hidden="true">✦</span>`;
-        } else {
-          a.textContent = cat.name;
-        }
-        a.addEventListener('click', e => { e.preventDefault(); navigateShop(cat.slug); });
-        li.appendChild(a);
-      } else {
-        const btn = document.createElement('button');
-        btn.className = 'mega-nav__label';
-        btn.setAttribute('aria-expanded', 'false');
-        btn.setAttribute('aria-controls', 'megaPanel');
-        btn.dataset.cat = cat.slug;
-        btn.textContent = cat.name;
-
-        let hoverInTimer;
-        btn.addEventListener('mouseenter', () => {
-          clearTimeout(megaCloseTimer);
-          hoverInTimer = setTimeout(() => openMegaPanel(cat.slug, btn), 150);
-        });
-        btn.addEventListener('mouseleave', () => {
-          clearTimeout(hoverInTimer);
-          scheduleMegaClose();
-        });
-        btn.addEventListener('click', () => navigateShop(cat.slug));
-        btn.addEventListener('keydown', e => {
-          if (e.key === 'ArrowDown' && btn.getAttribute('aria-expanded') === 'true') {
-            e.preventDefault();
-            panel.querySelector('a')?.focus();
-          }
-          if (e.key === 'Escape') { closeMegaPanel(); btn.focus(); }
-        });
-        li.appendChild(btn);
-      }
-      list.appendChild(li);
-    });
-
-    if (!megaNavBuilt || !panel._listenersAttached) {
-      panel.addEventListener('mouseenter', () => clearTimeout(megaCloseTimer));
-      panel.addEventListener('mouseleave', scheduleMegaClose);
-      panel.addEventListener('keydown', e => {
-        if (e.key === 'Escape') {
-          const trigger = document.querySelector(`.mega-nav__label[data-cat="${megaOpenCat}"]`);
-          closeMegaPanel();
-          trigger?.focus();
-        }
-      });
-      document.addEventListener('click', e => {
-        if (!document.getElementById('megaNav').contains(e.target) &&
-            !panel.contains(e.target)) closeMegaPanel();
-      });
-      window.addEventListener('scroll', closeMegaPanel, { passive: true });
-      panel._listenersAttached = true;
-    }
-  }
-
-  function scheduleMegaClose() {
-    megaCloseTimer = setTimeout(closeMegaPanel, 250);
-  }
-
-  function openMegaPanel(catSlug, triggerBtn) {
-    megaOpenCat = catSlug;
-    document.querySelectorAll('.mega-nav__label[aria-expanded]').forEach(b => {
-      b.setAttribute('aria-expanded', b === triggerBtn ? 'true' : 'false');
-    });
-    const cat = CATEGORY_TREE.find(c => c.slug === catSlug);
-    if (!cat) return;
-
-    const imgEl = document.getElementById('megaPanelImg');
-    if (imgEl) { imgEl.src = cat.image || ''; imgEl.alt = cat.name; }
-
-    let html = '';
-    cat.subs.forEach(sub => {
-      const isSoonSub = sub.status === 'Coming Soon';
-      const headerClass = 'mega-panel__col-header' + (isSoonSub ? ' mega-panel__col-header--soon' : '');
-      const headerTag = isSoonSub
-        ? `<span class="${headerClass}">${sub.name} <span class="coming-soon-badge">Coming Soon</span></span>`
-        : `<a class="${headerClass}" href="/shop/${cat.slug}/${sub.slug}">${sub.name}</a>`;
-      html += `<div class="mega-panel__col">${headerTag}`;
-      const secItems = sub.sec.map(normalizeSec);
-      if (secItems.length) {
-        html += '<ul class="mega-panel__col-links">';
-        secItems.forEach(s => {
-          if (s.status === 'Coming Soon') {
-            html += `<li><span class="mega-coming-soon">${s.name} <span class="coming-soon-badge">Coming Soon</span></span></li>`;
-          } else {
-            html += `<li><a href="/shop/${cat.slug}/${sub.slug}/${s.slug}">${s.name}</a></li>`;
-          }
-        });
-        html += '</ul>';
-      }
-      html += '</div>';
-    });
-
-    document.getElementById('megaPanelGrid').innerHTML = html;
-    document.querySelectorAll('#megaPanelGrid a').forEach(a => {
-      a.addEventListener('click', e => {
-        e.preventDefault();
-        const parts = a.getAttribute('href').split('/').filter(Boolean);
-        navigateShop(parts[1], parts[2], parts[3]);
-      });
-    });
-    document.getElementById('megaPanel').removeAttribute('hidden');
-  }
-
-  function closeMegaPanel() {
-    megaOpenCat = null;
-    document.querySelectorAll('.mega-nav__label[aria-expanded]').forEach(b => b.setAttribute('aria-expanded', 'false'));
-    document.getElementById('megaPanel').setAttribute('hidden', '');
-  }
-
   // ── NAVIGATE SHOP ──
   function navigateShop(catSlug, subSlug, secSlug) {
-    closeMegaPanel();
+    BBShell.closeMega();
     closeDrawer();
     const url = '/shop/' + catSlug + (subSlug ? '/' + subSlug : '') + (secSlug ? '/' + secSlug : '');
     // Only scroll to top when this is genuinely a new page — re-navigating to
@@ -1943,11 +1473,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   // "Shop All" — every product, shown with the same category-page treatment as
   // /shop/:cat (pill-bar + title bar + grid), just with no filter applied.
   function navigateShopAll() {
-    closeMegaPanel();
+    BBShell.closeMega();
     closeDrawer();
     const isNewPage = window.location.pathname !== '/shop';
     history.pushState({}, '', '/shop');
-    document.querySelectorAll('.mega-nav__label[data-cat]').forEach(n => n.classList.toggle('active', n.dataset.cat === 'shop-all'));
+    BBShell.setActive('shop-all');
     filterCat('shop-all', true);
     if (isNewPage) window.scrollTo(0, 0);
   }
@@ -1985,9 +1515,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     if (hsDivider3) hsDivider3.style.display = 'none';
     const newsletterSection = document.getElementById('newsletterSection');
     if (newsletterSection) newsletterSection.style.display = 'none';
-    document.querySelectorAll('.mega-nav__label[data-cat]').forEach(el => {
-      el.classList.toggle('active', el.dataset.cat === catSlug);
-    });
+    BBShell.setActive(catSlug);
 
     const isThrift = catSlug === 'thriftly';
     document.querySelector('.filter-bar').style.display = isThrift ? 'none' : '';
@@ -2014,99 +1542,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     syncPillBar(catSlug, subSlug, secSlug);
   }
 
-  // ── MOBILE DRAWER ──
-  let drawerCatObj = null;
-
-  function buildDrawer() {
-    const list = document.getElementById('drawerL0List');
-    list.innerHTML = '';
-    addDrawerRow(list, 'Shop All', false, () => navigateShopAll(), true);
-    CATEGORY_TREE.forEach(cat => {
-      const li  = document.createElement('li');
-      const btn = document.createElement('button');
-      btn.className = 'drawer-row';
-      if (cat.status === 'Coming Soon') {
-        btn.className += ' drawer-row--soon';
-        btn.innerHTML = `<span>${cat.name} <span class="coming-soon-badge">Coming Soon</span></span>`;
-      } else if (cat.subs.length) {
-        btn.innerHTML = `<span>${cat.name}</span><span class="drawer-chev">&#8250;</span>`;
-        btn.addEventListener('click', () => drawerShowLevel1(cat));
-      } else {
-        btn.innerHTML = `<span>${cat.name}</span>`;
-        btn.addEventListener('click', () => navigateShop(cat.slug));
-      }
-      li.appendChild(btn);
-      list.appendChild(li);
-    });
-  }
-
-  function drawerShowLevel1(cat) {
-    drawerCatObj = cat;
-    document.getElementById('drawerL1Title').textContent = cat.name;
-    const list = document.getElementById('drawerL1List');
-    list.innerHTML = '';
-    addDrawerRow(list, 'Shop all ' + cat.name, false, () => navigateShop(cat.slug), true);
-    cat.subs.forEach(sub => {
-      if (sub.status === 'Coming Soon') {
-        const li = document.createElement('li');
-        li.innerHTML = `<span class="drawer-row drawer-row--soon"><span>${sub.name} <span class="coming-soon-badge">Coming Soon</span></span></span>`;
-        list.appendChild(li);
-      } else if (sub.sec.length === 0) {
-        addDrawerRow(list, sub.name, false, () => navigateShop(cat.slug, sub.slug));
-      } else {
-        addDrawerRow(list, sub.name, true, () => drawerShowLevel2(sub));
-      }
-    });
-    setDrawerLevel(1);
-  }
-
-  function drawerShowLevel2(sub) {
-    document.getElementById('drawerL2Title').textContent = sub.name;
-    const list = document.getElementById('drawerL2List');
-    list.innerHTML = '';
-    addDrawerRow(list, 'Shop all ' + sub.name, false, () => navigateShop(drawerCatObj.slug, sub.slug), true);
-    sub.sec.map(normalizeSec).forEach(s => {
-      if (s.status === 'Coming Soon') {
-        const li = document.createElement('li');
-        li.innerHTML = `<span class="drawer-row drawer-row--soon"><span>${s.name} <span class="coming-soon-badge">Coming Soon</span></span></span>`;
-        list.appendChild(li);
-      } else {
-        addDrawerRow(list, s.name, false, () => navigateShop(drawerCatObj.slug, sub.slug, s.slug));
-      }
-    });
-    setDrawerLevel(2);
-  }
-
-  function addDrawerRow(list, text, hasChev, onClick, isShopAll) {
-    const li = document.createElement('li');
-    const btn = document.createElement('button');
-    btn.className = 'drawer-row' + (isShopAll ? ' drawer-shop-all' : '');
-    btn.innerHTML = `<span>${text}</span>${hasChev ? '<span class="drawer-chev">&#8250;</span>' : ''}`;
-    btn.addEventListener('click', onClick);
-    li.appendChild(btn);
-    list.appendChild(li);
-  }
-
-  function openDrawer() {
-    setDrawerLevel(0);
-    document.getElementById('drawerOverlay').classList.add('open');
-    document.getElementById('drawer').classList.add('open');
-    document.getElementById('menuToggle').setAttribute('aria-expanded', 'true');
-    document.body.style.overflow = 'hidden';
-  }
-
-  function closeDrawer() {
-    document.getElementById('drawerOverlay').classList.remove('open');
-    document.getElementById('drawer').classList.remove('open');
-    document.getElementById('menuToggle').setAttribute('aria-expanded', 'false');
-    document.body.style.overflow = '';
-  }
-
-  function setDrawerLevel(level) {
-    const pct = level === 0 ? '0%' : level === 1 ? '-33.333%' : '-66.667%';
-    document.getElementById('drawerScreens').style.transform = `translateX(${pct})`;
-  }
-
   // ── ROUTING ──
   function catFromPath() {
     const p = window.location.pathname;
@@ -2118,14 +1553,14 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   window.addEventListener('popstate', () => {
     const p = window.location.pathname;
     if (p === '/shop') {
-      document.querySelectorAll('.mega-nav__label[data-cat]').forEach(n => n.classList.toggle('active', n.dataset.cat === 'shop-all'));
+      BBShell.setActive('shop-all');
       filterCat('shop-all', true);
     } else if (p.startsWith('/shop/')) {
       const parts = p.split('/').filter(Boolean);
       applyShopRoute(parts[1], parts[2], parts[3]);
     } else {
       const cat = catFromPath() || 'all';
-      document.querySelectorAll('.mega-nav__label[data-cat]').forEach(n => n.classList.toggle('active', n.dataset.cat === cat));
+      BBShell.setActive(cat);
       filterCat(cat, true);
     }
   });
@@ -2378,9 +1813,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   // ── INIT ──
   updateCartUI();
   updatePbTop();
-  // Build nav from fallback tree immediately so it's never blank
-  buildMegaNav();
-  buildDrawer();
+  // The shared shell (js/shell.js) builds the nav and drawer; this page handles in-page navigation and search.
+  BBShell.onNavigate = (cat, sub, sec) => { if (cat === 'shop-all') navigateShopAll(); else navigateShop(cat, sub, sec); return true; };
+  BBShell.onSearch = (q) => { runSearch(q); return true; };
   buildPillBar();
   // Only load the homepage marketing sections when we're actually on the
   // homepage — checked synchronously, before the async menu fetch below,
@@ -2389,40 +1824,38 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     ensureHomepageSections();
   }
 
-  // Then fetch live menu from Airtable and rebuild if data is different
+  // Once the shell has loaded the live menu from Airtable, rebuild what this page derives from it
   (async function initMenu() {
-    try {
-      const tree = await fetch('/api/menu').then(r => r.ok ? r.json() : null);
-      if (tree && tree.length) {
-        CATEGORY_TREE = tree;
-        buildMegaNav();
-        buildDrawer();
-        buildPillBar();
-      }
-    } catch (_) { /* keep fallback tree */ }
+    const tree = await BBShell.ready;
+    if (tree && tree.length) {
+      CATEGORY_TREE = tree;
+      buildPillBar();
+    }
 
     const p = window.location.pathname;
     if (p === '/shop') {
-      document.querySelectorAll('.mega-nav__label[data-cat]').forEach(n => n.classList.toggle('active', n.dataset.cat === 'shop-all'));
+      BBShell.setActive('shop-all');
       filterCat('shop-all', true);
     } else if (p.startsWith('/shop/')) {
       const parts = p.split('/').filter(Boolean);
       applyShopRoute(parts[1], parts[2], parts[3]);
     } else {
       const cat = catFromPath() || 'all';
-      document.querySelectorAll('.mega-nav__label[data-cat]').forEach(n => n.classList.toggle('active', n.dataset.cat === cat));
+      BBShell.setActive(cat);
       filterCat(cat, true);
+      const q = new URLSearchParams(window.location.search).get('q');
+      if (q && q.trim()) runSearch(q);
     }
   })();
 
   // ── PILL BAR ──────────────────────────────────────────────────────────────
 
   function updatePbTop() {
-    const h = document.querySelector('.site-header')?.offsetHeight || 0;
+    const h = document.getElementById('stickyShell')?.offsetHeight || 0;
     document.documentElement.style.setProperty('--pb-top', h + 'px');
     // Hero-slider sizing needs the announce-bar too (still on-screen pre-scroll), unlike
     // --pb-top, which is only the sticky header's own height (used for the pill-bar's stuck offset).
-    const announceH = document.querySelector('.announce-bar')?.offsetHeight || 0;
+    const announceH = document.getElementById('bbAnnouncement')?.offsetHeight || 0;
     document.documentElement.style.setProperty('--hero-top', (announceH + h) + 'px');
     const pb = document.getElementById('pillBar');
     const pbh = (pb && pb.offsetParent !== null) ? pb.offsetHeight : 0;
@@ -2430,25 +1863,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   }
 
   function buildPillBar() {
-    const row1 = document.getElementById('pbRow1');
-    if (!row1) return;
-    row1.innerHTML = '';
-    CATEGORY_TREE.forEach(cat => {
-      if (cat.status === 'Coming Soon') return;
-      const btn = document.createElement('button');
-      btn.className = 'pb-cat' + (cat.slug === 'sale' ? ' pb-cat--sale' : '');
-      if (cat.slug === 'sale') {
-        btn.innerHTML = cat.name + ' <span class="sale-icon" aria-hidden="true">✦</span>';
-      } else {
-        btn.textContent = cat.name;
-      }
-      btn.dataset.slug = cat.slug;
-      btn.setAttribute('aria-current', 'false');
-      btn.setAttribute('role', 'listitem');
-      btn.addEventListener('click', () => navigateShop(cat.slug));
-      row1.appendChild(btn);
-    });
-    _renderPbRow1();  // restore active state if _pbCat is already set
+    // The top-level categories now live in the shared header; only the refine row remains here.
     _renderPbRow2();
     updatePbTop();
   }

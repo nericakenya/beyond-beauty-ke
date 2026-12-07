@@ -247,6 +247,9 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   @media(max-width:480px){.footer-grid{grid-template-columns:1fr}}
 </style>
 <link rel="stylesheet" href="/css/badges.css?v=1">
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/components.css">
+<link rel="stylesheet" href="/css/shell.css">
 <script src="/js/badges.js?v=1"></script>
 <script src="/js/delivery.js?v=1"></script>
 </head>
@@ -256,115 +259,17 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- End Google Tag Manager (noscript) -->
 
-<div class="announce-bar">
-  <span class="ann-line">Free Nairobi delivery over KSh 7,500</span><span class="ann-line">WhatsApp: <a id="waAnnounce" href="https://wa.me/254114481515" target="_blank">+254 114 481515</a></span>
-</div>
+<!--include:announcement-->
 
 <div class="sticky-shell" id="stickyShell">
-  <header class="site-header">
-    <div class="header-top">
-      <div class="header-left">
-        <button class="menu-toggle" id="menuToggle" onclick="openDrawer()" aria-label="Open navigation menu" aria-expanded="false" aria-controls="drawer">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
-        </button>
-      </div>
-      <a class="site-logo" href="/">
-        <img class="site-logo-img" src="/images/logo.png" alt="Beyond Beauty">
-      </a>
-      <div class="header-right">
-        <button class="header-btn bag-btn" id="bagBtn" onclick="openCartPanel()" aria-label="Shopping bag, empty">
-          <div class="bag-icon-wrap">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg>
-            <span class="cart-count" id="cartCount" aria-hidden="true" style="display:none">0</span>
-          </div>
-          <span class="btn-label">Bag</span>
-        </button>
-      </div>
-    </div>
-
-    <nav class="mega-nav" id="megaNav" aria-label="Shop by category">
-      <ul class="mega-nav__list" id="megaNavList"></ul>
-    </nav>
-    <div class="mega-panel" id="megaPanel" hidden role="region" aria-label="Category submenu">
-      <div class="mega-panel__inner">
-        <div class="mega-panel__img-col">
-          <img id="megaPanelImg" src="" alt="" loading="lazy">
-        </div>
-        <div class="mega-panel__content">
-          <div class="mega-panel__grid" id="megaPanelGrid"></div>
-        </div>
-      </div>
-    </div>
-  </header>
+  <!--include:header-->
 
   <div class="breadcrumb-bar">
     <div class="breadcrumb" id="breadcrumb">&nbsp;</div>
   </div>
 </div>
 
-<!-- Mobile drawer overlay -->
-<div class="drawer-overlay" id="drawerOverlay" onclick="closeDrawer()"></div>
-
-<!-- Mobile drawer -->
-<aside class="drawer" id="drawer" role="dialog" aria-modal="true" aria-label="Navigation menu">
-  <div class="drawer-screens" id="drawerScreens">
-
-    <!-- Level 0: root categories -->
-    <div class="drawer-screen">
-      <div class="drawer-hd">
-        <span></span>
-        <span class="drawer-title">Menu</span>
-        <button class="drawer-x" onclick="closeDrawer()" aria-label="Close menu">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-      <div class="drawer-body"><ul class="drawer-list" id="drawerL0List"></ul></div>
-      <div class="drawer-utility">
-        <button class="drawer-row" onclick="closeDrawer();toggleSearch();">
-          <span class="drawer-row-icon">
-            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><line x1="17" y1="17" x2="22" y2="22"/></svg>
-            Search
-          </span>
-        </button>
-        <a href="https://wa.me/254114481515" target="_blank" rel="noopener noreferrer" class="drawer-row wa-row" aria-label="Contact us on WhatsApp" onclick="closeDrawer()">
-          <span class="drawer-row-icon">
-            <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z"/></svg>
-            WhatsApp Us
-          </span>
-        </a>
-      </div>
-    </div>
-
-    <!-- Level 1: sub-categories -->
-    <div class="drawer-screen">
-      <div class="drawer-hd">
-        <button class="drawer-back" onclick="setDrawerLevel(0)" aria-label="Back to main menu">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 18l-6-6 6-6"/></svg>
-        </button>
-        <span class="drawer-title" id="drawerL1Title"></span>
-        <button class="drawer-x" onclick="closeDrawer()" aria-label="Close menu">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-      <div class="drawer-body"><ul class="drawer-list" id="drawerL1List"></ul></div>
-    </div>
-
-    <!-- Level 2: secondary sub-categories -->
-    <div class="drawer-screen">
-      <div class="drawer-hd">
-        <button class="drawer-back" onclick="setDrawerLevel(1)" aria-label="Back">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M15 18l-6-6 6-6"/></svg>
-        </button>
-        <span class="drawer-title" id="drawerL2Title"></span>
-        <button class="drawer-x" onclick="closeDrawer()" aria-label="Close menu">
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-        </button>
-      </div>
-      <div class="drawer-body"><ul class="drawer-list" id="drawerL2List"></ul></div>
-    </div>
-
-  </div>
-</aside>
+<!--include:drawer-->
 
 <div class="collection-section">
   <div class="gallery-main" id="collectionHeroImg"></div>
@@ -378,50 +283,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <div class="collection-grid" id="collectionGrid"></div>
 </div>
 
-<footer class="site-footer">
-  <div class="footer-grid">
-    <div>
-      <div class="footer-brand-name">Beyond Beauty</div>
-      <p class="footer-desc">Curated fashion, beauty &amp; accessories for the modern Kenyan woman. Shop online and pay via M-Pesa — we deliver nationwide.</p>
-    </div>
-    <div>
-      <p class="footer-heading">Shop</p>
-      <ul class="footer-links">
-        <li><a href="/">All Products</a></li>
-        <li><a href="/bags">Bags</a></li>
-        <li><a href="/accessories">Accessories</a></li>
-        <li><a href="/hair">Hair</a></li>
-        <li><a href="/beauty">Beauty</a></li>
-        <li><a href="/sale">Sale</a></li>
-      </ul>
-    </div>
-    <div>
-      <p class="footer-heading">Help</p>
-      <ul class="footer-links">
-        <li><a href="#">How to Order</a></li>
-        <li><a href="/policies/delivery-refund">Delivery &amp; Refund Policy</a></li>
-        <li><a href="/policies/privacy-policy">Privacy Policy</a></li>
-        <li><a href="/policies/terms-of-service">Terms of Service</a></li>
-        <li><a href="https://wa.me/254114481515" target="_blank">Contact Us</a></li>
-      </ul>
-    </div>
-    <div>
-      <p class="footer-heading">Connect</p>
-      <ul class="footer-links">
-        <li><a href="https://www.instagram.com/beyondbeautyke/" target="_blank">Instagram</a></li>
-        <li><a href="https://wa.me/254114481515" target="_blank">WhatsApp</a></li>
-        <li><a href="#">TikTok</a></li>
-      </ul>
-    </div>
-  </div>
-  <div class="footer-bottom">
-    <span>© 2026 Beyond Beauty KE · Nairobi, Kenya</span>
-    <div class="footer-social">
-      <a href="https://www.instagram.com/beyondbeautyke/" target="_blank">Instagram</a>
-      <a href="https://wa.me/254114481515" target="_blank">WhatsApp</a>
-    </div>
-  </div>
-</footer>
+<!--include:footer-->
 
 <div class="wa-fab">
   <button class="wa-fab-btn" id="waFab">
@@ -437,272 +299,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   let cart = JSON.parse(localStorage.getItem('bb_cart') || '[]');
   let collectionProducts = [];
   let currentCollection = null;
-
-  function toggleSearch() {
-    const term = prompt('Search Beyond Beauty KE:');
-    if (term && term.trim()) window.location.href = `/?q=${encodeURIComponent(term.trim())}`;
-  }
-
-  // ── CATEGORY TREE ──
-  // Populated async from /api/menu; fallback keeps the nav functional if the API is slow
-  let CATEGORY_TREE = [
-    { name: 'Beauty', slug: 'beauty', image: 'https://placehold.co/400x600/f0ede9/6b6560?text=Beauty', subs: [
-      { name: 'Skincare', slug: 'skincare', sec: ['Face Moisturisers','Cleansers & Toners','Serums & Treatments','Eye Care','Body Moisturisers','Sun Care','Multi-packs'] },
-      { name: 'Makeup', slug: 'makeup', sec: ['Foundation & Primer','Blush & Bronzer','Eye Makeup','Lip Colour','Nail Colour','Multi-packs'] },
-      { name: 'Hair Care', slug: 'hair-care', sec: ['Shampoo & Conditioner','Hair Treatments & Masks','Styling Products','Multi-packs'] },
-      { name: 'Hair Extensions', slug: 'hair-extensions', sec: ['Body Wave','Silky Straight','Deep Curly','Kinky Curly','Multi-packs'] },
-      { name: 'Bath & Body', slug: 'bath-body', sec: ['Body Washes & Soaps','Body Moisturisers','Scrubs & Exfoliants','Hand Care','Multi-packs'] },
-      { name: 'Fragrance', slug: 'fragrance', sec: ["Women's Fragrance","Men's Fragrance","Fragrance Mists & Wands","Deodorants & Antiperspirants","Gift Sets","Multi-packs"] },
-      { name: 'Accessories & Tools', slug: 'accessories-tools', sec: ['Makeup Brushes & Sponges','Hair Tools','Skincare Tools','Hair Accessories','Multi-packs'] },
-    ]},
-    { name: 'Accessories', slug: 'accessories', image: 'https://placehold.co/400x600/ddd8d0/6b6560?text=Accessories', subs: [
-      { name: 'Jewellery', slug: 'jewellery', sec: ['Necklaces','Earrings','Bracelets','Rings','Multi-packs'] },
-      { name: 'Bags & Handbags', slug: 'bags-handbags', sec: ['Tote Bags','Shoulder Bags','Crossbody Bags','Clutches','Backpacks'] },
-      { name: 'Belts', slug: 'belts', sec: [] },
-      { name: 'Sunglasses', slug: 'sunglasses', sec: [] },
-      { name: 'Scarves & Hats', slug: 'scarves-hats', sec: [] },
-      { name: 'Watches', slug: 'watches', sec: [] },
-    ]},
-    { name: 'Home', slug: 'home', image: 'https://placehold.co/400x600/e8e4df/6b6560?text=Home', subs: [
-      { name: 'Bedding', slug: 'bedding', sec: ['Duvet Covers & Sets','Pillowcases','Blankets & Throws','Mattress Protectors'] },
-      { name: 'Bath', slug: 'bath', sec: ['Towels','Bath Mats & Accessories','Robes'] },
-      { name: 'Kitchen & Dining', slug: 'kitchen-dining', sec: ['Cookware','Bakeware','Dinnerware','Glassware','Kitchen Accessories'] },
-      { name: 'Décor', slug: 'decor', sec: ['Candles & Diffusers','Vases & Planters','Frames & Art','Cushions & Throws'] },
-      { name: 'Living', slug: 'living', sec: ['Rugs','Lighting','Storage & Organisation','Multi-packs'] },
-    ]},
-    { name: 'Sale', slug: 'sale', subs: [] },
-  ];
-
-  function normalizeSec(s) {
-    return typeof s === 'string' ? { name: s, slug: toSlug(s), status: 'Enabled' } : s;
-  }
-
-  function toSlug(s) {
-    return s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-  }
-
-  // ── MEGA NAV ──
-  let megaOpenCat = null;
-  let megaCloseTimer = null;
-  let megaNavBuilt = false;
-
-  function buildMegaNav() {
-    if (megaNavBuilt) {
-      document.getElementById('megaNavList').innerHTML = '';
-    }
-    megaNavBuilt = true;
-    const list = document.getElementById('megaNavList');
-    const panel = document.getElementById('megaPanel');
-
-    CATEGORY_TREE.forEach(cat => {
-      const li = document.createElement('li');
-      if (!cat.subs.length) {
-        const a = document.createElement('a');
-        a.className = 'mega-nav__label' + (cat.slug === 'sale' ? ' mega-nav__label--sale' : '');
-        a.href = '/shop/' + cat.slug;
-        a.dataset.cat = cat.slug;
-        if (cat.slug === 'sale') {
-          a.innerHTML = `${cat.name} <span class="sale-icon" aria-hidden="true">✦</span>`;
-        } else {
-          a.textContent = cat.name;
-        }
-        li.appendChild(a);
-      } else {
-        const btn = document.createElement('button');
-        btn.className = 'mega-nav__label';
-        btn.setAttribute('aria-expanded', 'false');
-        btn.setAttribute('aria-controls', 'megaPanel');
-        btn.dataset.cat = cat.slug;
-        btn.textContent = cat.name;
-
-        let hoverInTimer;
-        btn.addEventListener('mouseenter', () => {
-          clearTimeout(megaCloseTimer);
-          hoverInTimer = setTimeout(() => openMegaPanel(cat.slug, btn), 150);
-        });
-        btn.addEventListener('mouseleave', () => {
-          clearTimeout(hoverInTimer);
-          scheduleMegaClose();
-        });
-        btn.addEventListener('click', () => navigateShop(cat.slug));
-        btn.addEventListener('keydown', e => {
-          if (e.key === 'ArrowDown' && btn.getAttribute('aria-expanded') === 'true') {
-            e.preventDefault();
-            panel.querySelector('a')?.focus();
-          }
-          if (e.key === 'Escape') { closeMegaPanel(); btn.focus(); }
-        });
-        li.appendChild(btn);
-      }
-      list.appendChild(li);
-    });
-
-    if (!megaNavBuilt || !panel._listenersAttached) {
-      panel.addEventListener('mouseenter', () => clearTimeout(megaCloseTimer));
-      panel.addEventListener('mouseleave', scheduleMegaClose);
-      panel.addEventListener('keydown', e => {
-        if (e.key === 'Escape') {
-          const trigger = document.querySelector(`.mega-nav__label[data-cat="${megaOpenCat}"]`);
-          closeMegaPanel();
-          trigger?.focus();
-        }
-      });
-      document.addEventListener('click', e => {
-        if (!document.getElementById('megaNav').contains(e.target) &&
-            !panel.contains(e.target)) closeMegaPanel();
-      });
-      window.addEventListener('scroll', closeMegaPanel, { passive: true });
-      panel._listenersAttached = true;
-    }
-  }
-
-  function scheduleMegaClose() {
-    megaCloseTimer = setTimeout(closeMegaPanel, 250);
-  }
-
-  function openMegaPanel(catSlug, triggerBtn) {
-    megaOpenCat = catSlug;
-    document.querySelectorAll('.mega-nav__label[aria-expanded]').forEach(b => {
-      b.setAttribute('aria-expanded', b === triggerBtn ? 'true' : 'false');
-    });
-    const cat = CATEGORY_TREE.find(c => c.slug === catSlug);
-    if (!cat) return;
-
-    const imgEl = document.getElementById('megaPanelImg');
-    if (imgEl) { imgEl.src = cat.image || ''; imgEl.alt = cat.name; }
-
-    let html = '';
-    cat.subs.forEach(sub => {
-      const isSoonSub = sub.status === 'Coming Soon';
-      const headerClass = 'mega-panel__col-header' + (isSoonSub ? ' mega-panel__col-header--soon' : '');
-      const headerTag = isSoonSub
-        ? `<span class="${headerClass}">${sub.name} <span class="coming-soon-badge">Coming Soon</span></span>`
-        : `<a class="${headerClass}" href="/shop/${cat.slug}/${sub.slug}">${sub.name}</a>`;
-      html += `<div class="mega-panel__col">${headerTag}`;
-      const secItems = sub.sec.map(normalizeSec);
-      if (secItems.length) {
-        html += '<ul class="mega-panel__col-links">';
-        secItems.forEach(s => {
-          if (s.status === 'Coming Soon') {
-            html += `<li><span class="mega-coming-soon">${s.name} <span class="coming-soon-badge">Coming Soon</span></span></li>`;
-          } else {
-            html += `<li><a href="/shop/${cat.slug}/${sub.slug}/${s.slug}">${s.name}</a></li>`;
-          }
-        });
-        html += '</ul>';
-      }
-      html += '</div>';
-    });
-
-    document.getElementById('megaPanelGrid').innerHTML = html;
-    document.getElementById('megaPanel').removeAttribute('hidden');
-  }
-
-  function closeMegaPanel() {
-    megaOpenCat = null;
-    document.querySelectorAll('.mega-nav__label[aria-expanded]').forEach(b => b.setAttribute('aria-expanded', 'false'));
-    document.getElementById('megaPanel').setAttribute('hidden', '');
-  }
-
-  // Every nav entry point (mega-nav, mega-panel links, drawer rows) leads here.
-  // This page has no in-page shop routing, so navigating a category means a full
-  // page load over to the homepage's /shop/* route.
-  function navigateShop(catSlug, subSlug, secSlug) {
-    const url = '/shop/' + catSlug + (subSlug ? '/' + subSlug : '') + (secSlug ? '/' + secSlug : '');
-    window.location.href = url;
-  }
-
-  // ── MOBILE DRAWER ──
-  let drawerCatObj = null;
-
-  function buildDrawer() {
-    const list = document.getElementById('drawerL0List');
-    list.innerHTML = '';
-    CATEGORY_TREE.forEach(cat => {
-      const li  = document.createElement('li');
-      const btn = document.createElement('button');
-      btn.className = 'drawer-row';
-      if (cat.status === 'Coming Soon') {
-        btn.className += ' drawer-row--soon';
-        btn.innerHTML = `<span>${cat.name} <span class="coming-soon-badge">Coming Soon</span></span>`;
-      } else if (cat.subs.length) {
-        btn.innerHTML = `<span>${cat.name}</span><span class="drawer-chev">&#8250;</span>`;
-        btn.addEventListener('click', () => drawerShowLevel1(cat));
-      } else {
-        btn.innerHTML = `<span>${cat.name}</span>`;
-        btn.addEventListener('click', () => navigateShop(cat.slug));
-      }
-      li.appendChild(btn);
-      list.appendChild(li);
-    });
-  }
-
-  function drawerShowLevel1(cat) {
-    drawerCatObj = cat;
-    document.getElementById('drawerL1Title').textContent = cat.name;
-    const list = document.getElementById('drawerL1List');
-    list.innerHTML = '';
-    addDrawerRow(list, 'Shop all ' + cat.name, false, () => navigateShop(cat.slug), true);
-    cat.subs.forEach(sub => {
-      if (sub.status === 'Coming Soon') {
-        const li = document.createElement('li');
-        li.innerHTML = `<span class="drawer-row drawer-row--soon"><span>${sub.name} <span class="coming-soon-badge">Coming Soon</span></span></span>`;
-        list.appendChild(li);
-      } else if (sub.sec.length === 0) {
-        addDrawerRow(list, sub.name, false, () => navigateShop(cat.slug, sub.slug));
-      } else {
-        addDrawerRow(list, sub.name, true, () => drawerShowLevel2(sub));
-      }
-    });
-    setDrawerLevel(1);
-  }
-
-  function drawerShowLevel2(sub) {
-    document.getElementById('drawerL2Title').textContent = sub.name;
-    const list = document.getElementById('drawerL2List');
-    list.innerHTML = '';
-    addDrawerRow(list, 'Shop all ' + sub.name, false, () => navigateShop(drawerCatObj.slug, sub.slug), true);
-    sub.sec.map(normalizeSec).forEach(s => {
-      if (s.status === 'Coming Soon') {
-        const li = document.createElement('li');
-        li.innerHTML = `<span class="drawer-row drawer-row--soon"><span>${s.name} <span class="coming-soon-badge">Coming Soon</span></span></span>`;
-        list.appendChild(li);
-      } else {
-        addDrawerRow(list, s.name, false, () => navigateShop(drawerCatObj.slug, sub.slug, s.slug));
-      }
-    });
-    setDrawerLevel(2);
-  }
-
-  function addDrawerRow(list, text, hasChev, onClick, isShopAll) {
-    const li = document.createElement('li');
-    const btn = document.createElement('button');
-    btn.className = 'drawer-row' + (isShopAll ? ' drawer-shop-all' : '');
-    btn.innerHTML = `<span>${text}</span>${hasChev ? '<span class="drawer-chev">&#8250;</span>' : ''}`;
-    btn.addEventListener('click', onClick);
-    li.appendChild(btn);
-    list.appendChild(li);
-  }
-
-  function openDrawer() {
-    setDrawerLevel(0);
-    document.getElementById('drawerOverlay').classList.add('open');
-    document.getElementById('drawer').classList.add('open');
-    document.getElementById('menuToggle').setAttribute('aria-expanded', 'true');
-    document.body.style.overflow = 'hidden';
-  }
-
-  function closeDrawer() {
-    document.getElementById('drawerOverlay').classList.remove('open');
-    document.getElementById('drawer').classList.remove('open');
-    document.getElementById('menuToggle').setAttribute('aria-expanded', 'false');
-    document.body.style.overflow = '';
-  }
-
-  function setDrawerLevel(level) {
-    const pct = level === 0 ? '0%' : level === 1 ? '-33.333%' : '-66.667%';
-    document.getElementById('drawerScreens').style.transform = `translateX(${pct})`;
-  }
 
   function fmt(p) { return 'KSh ' + p.toLocaleString('en-KE'); }
   function saveCart() { localStorage.setItem('bb_cart', JSON.stringify(cart)); updateCartCount(); }
@@ -922,21 +518,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
   document.getElementById('waFab').onclick = openCollectionWhatsApp;
   updateCartCount();
-  buildMegaNav();
-  buildDrawer();
   load();
 
-  // Refresh the fallback category tree with the live one from Airtable
-  (async function initMenu() {
-    try {
-      const tree = await fetch('/api/menu').then(r => r.ok ? r.json() : null);
-      if (tree && tree.length) {
-        CATEGORY_TREE = tree;
-        buildMegaNav();
-        buildDrawer();
-      }
-    } catch (_) { /* keep fallback tree */ }
-  })();
 </script>
 
 <!-- Cart Panel -->

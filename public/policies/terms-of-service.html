@@ -101,22 +101,21 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     body { font-size: 14px; }
   }
 </style>
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/components.css">
+<link rel="stylesheet" href="/css/shell.css">
+<script src="/js/delivery.js?v=1"></script>
 </head>
 <body>
 <!-- Google Tag Manager (noscript) -->
 <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NJDHG99R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <!-- End Google Tag Manager (noscript) -->
 
-<header class="site-header">
-  <div class="header-inner">
-    <a href="/" class="back-link">← Shop</a>
-    <a href="/" class="site-logo">
-      <span class="site-logo-main">Beyond Beauty</span>
-      <span class="site-logo-sub">Nairobi, Kenya</span>
-    </a>
-    <span style="width:60px"></span>
-  </div>
-</header>
+<!--include:announcement-->
+<div class="sticky-shell" id="stickyShell">
+  <!--include:header-->
+</div>
+<!--include:drawer-->
 
 <div class="policy-hero">
   <h1>Terms of Service</h1>
@@ -327,51 +326,18 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 
 </div>
 
-<footer class="site-footer">
-  <div class="footer-grid">
-    <div>
-      <div class="footer-brand-name">Beyond Beauty</div>
-      <p class="footer-desc">Curated fashion, beauty &amp; accessories for the modern Kenyan woman. Shop online and pay via M-Pesa — we deliver nationwide.</p>
-    </div>
-    <div>
-      <p class="footer-heading">Shop</p>
-      <ul class="footer-links">
-        <li><a href="/">All Products</a></li>
-        <li><a href="/?cat=bags">Bags</a></li>
-        <li><a href="/?cat=accessories">Accessories</a></li>
-        <li><a href="/?cat=hair">Hair</a></li>
-        <li><a href="/?cat=beauty">Beauty</a></li>
-        <li><a href="/?cat=sale">Sale</a></li>
-      </ul>
-    </div>
-    <div>
-      <p class="footer-heading">Help</p>
-      <ul class="footer-links">
-        <li><a href="#">How to Order</a></li>
-        <li><a href="/policies/delivery-refund">Delivery &amp; Refund Policy</a></li>
-        <li><a href="/policies/privacy-policy">Privacy Policy</a></li>
-        <li><a href="/policies/terms-of-service">Terms of Service</a></li>
-        <li><a href="#">Size Guide</a></li>
-        <li><a href="https://wa.me/254114481515" target="_blank">Contact Us</a></li>
-      </ul>
-    </div>
-    <div>
-      <p class="footer-heading">Connect</p>
-      <ul class="footer-links">
-        <li><a href="https://www.instagram.com/beyondbeautyke/" target="_blank">Instagram</a></li>
-        <li><a href="https://wa.me/254114481515" target="_blank">WhatsApp</a></li>
-        <li><a href="#">TikTok</a></li>
-      </ul>
-    </div>
-  </div>
-  <div class="footer-bottom">
-    <span>© 2026 Beyond Beauty · Nairobi, Kenya</span>
-    <div class="footer-social">
-      <a href="https://www.instagram.com/beyondbeautyke/" target="_blank">Instagram</a>
-      <a href="https://wa.me/254114481515" target="_blank">WhatsApp</a>
-    </div>
-  </div>
-</footer>
+<!--include:footer-->
 
+<script>
+  // These pages have no bag panel: the bag button goes to the shop, and the count shows what is in the bag.
+  function openCartPanel() { window.location.href = '/'; }
+  (function () {
+    try {
+      const n = JSON.parse(localStorage.getItem('bb_cart') || '[]').reduce((s, i) => s + (i.qty || 0), 0);
+      const el = document.getElementById('cartCount');
+      if (el && n > 0) { el.textContent = n > 99 ? '99+' : n; el.style.display = 'inline-flex'; }
+    } catch (e) { /* ignore */ }
+  })();
+</script>
 </body>
 </html>

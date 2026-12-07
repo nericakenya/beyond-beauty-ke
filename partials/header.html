@@ -1,0 +1,62 @@
+<div class="bb bb-shell" id="bbShell">
+  <header class="bb-header">
+    <div class="bb-header__side">
+      <button class="bb-icon-btn bb-header__menu" id="menuToggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="bbDrawer">
+        <svg class="bb-icon" aria-hidden="true" viewBox="0 0 24 24"><line x1="3" y1="7" x2="21" y2="7"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="17" x2="21" y2="17"/></svg>
+      </button>
+      <button class="bb-header__link bb-header__search" id="headerSearchBtn" type="button" aria-label="Search" aria-expanded="false" aria-controls="bbSearchBar">
+        <svg class="bb-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+        Search
+      </button>
+    </div>
+    <a class="bb-header__home" href="/" aria-label="Beyond Beauty home"><img class="bb-header__logo" src="/images/logo.png" alt="Beyond Beauty" width="140" height="36"></a>
+    <div class="bb-header__side bb-header__side--end">
+      <button class="bb-header__link bb-header__bag" id="bagBtn" type="button" onclick="openCartPanel()" aria-label="Shopping bag, empty">
+        <span class="bb-header__label">Bag <span id="bbBagText"></span></span>
+        <svg class="bb-icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        <span class="bb-header__count" id="cartCount" aria-hidden="true" style="display:none">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Phone and tablet: search icon + category row (the same four links as the web nav) -->
+  <nav class="bb-catrow" id="bbCatRow" aria-label="Categories">
+    <button class="bb-icon-btn" type="button" data-bb-search-open aria-label="Search" aria-controls="bbSearchBar">
+      <svg class="bb-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+    </button>
+    <span id="bbCatLinks" class="bb-shell__links">
+      <a class="bb-catrow__link" href="/shop/beauty" data-cat="beauty">Beauty</a>
+      <a class="bb-catrow__link" href="/shop/accessories" data-cat="accessories">Accessories</a>
+      <a class="bb-catrow__link" href="/shop/home" data-cat="home">Home</a>
+      <a class="bb-catrow__link bb-catrow__link--sale" href="/shop/sale" data-cat="sale">Sale ✦</a>
+    </span>
+  </nav>
+
+  <!-- Web: nav row -->
+  <nav class="bb-nav" id="bbNav" aria-label="Shop by category">
+    <a class="bb-nav__link" href="/shop" data-cat="shop-all">Shop all</a>
+    <a class="bb-nav__link" href="/shop/beauty" data-cat="beauty">Beauty</a>
+    <a class="bb-nav__link" href="/shop/accessories" data-cat="accessories">Accessories</a>
+    <a class="bb-nav__link" href="/shop/home" data-cat="home">Home</a>
+    <a class="bb-nav__link bb-nav__link--sale" href="/shop/sale" data-cat="sale">Sale ✦</a>
+  </nav>
+
+  <!-- Search field: replaces the category row / nav row while open -->
+  <form class="bb-searchbar" id="bbSearchBar" role="search" hidden>
+    <svg class="bb-icon" aria-hidden="true" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><line x1="21" y1="21" x2="16.5" y2="16.5"/></svg>
+    <input class="bb-searchbar__input" id="bbSearchInput" type="search" name="q" placeholder="Search moisturiser" autocomplete="off" enterkeyhint="search" aria-label="Search Beyond Beauty">
+    <button class="bb-icon-btn" type="button" data-bb-search-close aria-label="Close search">
+      <svg class="bb-icon" aria-hidden="true" viewBox="0 0 24 24"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg>
+    </button>
+  </form>
+
+  <!-- Web: mega menu, filled by shell.js -->
+  <div class="bb-mega" id="bbMega" hidden>
+    <div class="bb-mega__inner">
+      <img class="bb-mega__img" id="bbMegaImg" src="" alt="" width="240" height="360">
+      <div class="bb-mega__cols" id="bbMegaCols"></div>
+    </div>
+  </div>
+</div>
+<script src="/js/dialog.js"></script>
+<script src="/js/shell.js"></script>

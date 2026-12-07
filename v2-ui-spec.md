@@ -157,7 +157,7 @@ Product and collection pages are the landing pages for social ads, so they come 
 | Phase | What | Depends on | Visible change |
 |---|---|---|---|
 | **0 · Foundations** (built, uncommitted) | Generated `tokens.css` + `components.css`, self-hosted fonts, server-side include mechanism, 16px checkout fields. Header/drawer/footer extraction moved to Phase 1 (they are restyled at the same time). Type floor and WhatsApp icon style move to each page's conversion. | none | Almost none (checkout fields 13px → 16px) |
-| **1 · Shell** | Restyled announcement bar, header, category row, drawer, mega menu, footer on all pages | 0 | Yes, site-wide |
+| **1 · Shell** (built, committed) | Restyled announcement bar, header, category row, nav row + mega menu, drawer, search, footer on home, shop, collection, product, checkout and the three policy pages | 0 | Yes, site-wide |
 | **2 · Browse** | One card, shop + category pages, gold sub-bar, style chips, toolbar, load-more, filter & sort sheet, quick add, added-to-bag | 1 | Yes |
 | **3 · Product** | Product V1 on top of the merged Buy the Look branch | **BTL merged**, 1 | Yes |
 | **4 · Bag & checkout** | V2 bag everywhere, checkout restyle, order-sent screen | 3 | Yes |
@@ -201,3 +201,21 @@ Product and collection pages are the landing pages for social ads, so they come 
 | Checkout fields | `public/checkout.html` | `.form-input` and `.form-select` 13px to 16px (stops the iPhone zoom on tap). The only live change. |
 
 Left for later phases on purpose: `look.css` still overrides the overlay rules for the live fixed layer, so it is not yet merged into `components.css` (done in Phase 2 when the sheets are converted; until then do not load both on one page); the type floor (12px) and WhatsApp outline style land with each page's conversion.
+
+---
+
+## 10. Phase 1 status (7 Dec, branch `feature/v2-foundations`)
+
+**Built:** `partials/{announcement,header,drawer,footer}.html`, `public/js/shell.js`, `public/css/shell.css`. The four copies of the menu code (about 270 lines each) are gone from index, collection, product and checkout; one `BBShell` handles the category row, nav row, mega menu, three-level drawer, search and the bag count. Home keeps in-page navigation through two hooks (`BBShell.onNavigate`, `BBShell.onSearch`). `scripts/test-shell.js` runs 21 behaviour checks (all pass) and the Buy the Look checks (`scripts/test-looks.js`) still pass; the bag panel opens normally with `components.css` and `look.css` on one page.
+
+**Fixed on the way:** `/?q=term` did nothing on the home page (the collection page's search sent people there); it now runs the search. Search on collection and product pages no longer uses the browser `prompt()` box. The footer's dead links (How to Order, Size Guide, TikTok, `#`) are gone.
+
+**Decisions I made that you may want to change:**
+- **Saved** (header, drawer) is left out until Phase 5; there is no Saved page to link to.
+- **New In** and **Fashion** are not in the menu or footer: neither exists as a category in the Airtable menu table. Add them there and they appear.
+- The announcement bar and footer show "Free Nairobi delivery over KSh 7,500", read from `delivery.js`.
+- On Home the category row now sits under the header on every screen (as on every other page), instead of at the bottom of the first screen as drawn. Phase 6 can move it.
+- The WhatsApp floating button is untouched (still green; styled with the pages it sits on).
+- Thriftly pages and the Thriftly section on Home are untouched.
+
+**Left for cleanup (Phase 7):** each page still carries its old header, drawer and footer CSS, now unused; `fonts.css` is not linked yet because the pages' own content still uses the Google-hosted Jost weights (300, 700) that the self-hosted files don't have.

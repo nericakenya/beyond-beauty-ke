@@ -328,8 +328,11 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/components.css">
 <link rel="stylesheet" href="/css/shell.css">
+<link rel="stylesheet" href="/css/browse.css">
 <link rel="stylesheet" href="/css/look.css?v=1">
 <script src="/js/badges.js?v=1"></script>
+<script src="/js/card.js"></script>
+<script src="/js/sheets.js"></script>
 <script src="/js/delivery.js?v=1"></script>
 <script src="/js/look.js?v=1"></script>
 </head>
@@ -360,7 +363,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <section class="also-like" id="alsoLike" style="display:none">
   <div class="also-like-inner">
     <h2 class="also-like-title">You Might Also Like</h2>
-    <div class="also-like-grid" id="alsoLikeGrid"></div>
+    <div class="bb"><div class="bb-product-grid" id="alsoLikeGrid"></div></div>
   </div>
 </section>
 
@@ -1204,20 +1207,21 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       if (!similar.length) return;
 
       const grid = document.getElementById('alsoLikeGrid');
-      grid.innerHTML = similar.map(p => {
-        const priceStr = p.price ? BBBadges.bagPriceHtml(p, fmt) : 'Enquire';
-        const { soldOut } = BBBadges.productState(p);
-        return `
-          <a class="also-card${soldOut ? ' bb-card--out' : ''}" href="${p.url}">
-            <div class="also-card-img">
-              <img src="${p.image_url}" alt="${p.name}" loading="lazy"
-                onerror="this.src='https://placehold.co/400x533/FAFBFB/6b6560?text=Photo+Coming'">
-              ${BBBadges.availabilityHtml(p, 'card')}${BBBadges.photoBadgeHtml(p, 'card')}
-            </div>
-            <div class="also-card-name">${p.name}</div>
-            <div class="also-card-price">${priceStr}</div>
-          </a>`;
-      }).join('');
+      grid.innerHTML = similar.map(p => BBCard.html(p)).join('');
+      if (!grid._bound) {
+        grid._bound = true;
+        BBCard.bind(grid, {
+          getList: () => similar,
+          onAdd: (card, opener) => BBSheets.openQuickAdd({
+            product: card, list: similar, opener,
+            add: (p) => { BBCard.addToBag(cart, p); saveCart(); },
+            subtotal: () => cart.reduce((n, i) => n + (Number(i.price) || 0) * i.qty, 0),
+            count: () => cart.reduce((n, i) => n + i.qty, 0),
+            viewBag: () => openCartPanel(),
+            addons: () => [],
+          }),
+        });
+      }
 
       document.getElementById('alsoLike').style.display = 'block';
       document.getElementById('sectionDivider').style.display = 'block';

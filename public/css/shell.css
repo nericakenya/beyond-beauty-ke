@@ -75,3 +75,13 @@
 .bb-searchbar:focus-within { box-shadow: inset 0 -2px 0 var(--ink); }
 .bb-searchbar__input:focus-visible { outline: none; }
 .sticky-shell { position: sticky; top: 0; z-index: 200; background: #fff; }
+
+/* Sheets (filter, quick add) open in a fixed layer: rise on phones, fade on tablet and web */
+.bb-layer .bb-sheet { animation: bb-rise 200ms ease-out; }
+.bb-layer .bb-sheet__body { overscroll-behavior: contain; }
+@keyframes bb-rise { from { transform: translateY(100%); } }
+@media (min-width: 768px) { .bb-layer .bb-sheet { animation-name: bb-fade; } }
+@media (prefers-reduced-motion: reduce) { .bb-layer .bb-sheet { animation: none; } }
+/* Sticky block under the header (and the category row on phones): gold sub-bar + toolbar */
+.bb-browsebar { position: sticky; top: calc(var(--pb-top, 0px) + var(--pillbar-h, 0px)); z-index: 40; }
+.bb-browsebar .bb-toolbar { position: static; }

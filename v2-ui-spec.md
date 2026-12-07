@@ -158,7 +158,7 @@ Product and collection pages are the landing pages for social ads, so they come 
 |---|---|---|---|
 | **0 · Foundations** (built, uncommitted) | Generated `tokens.css` + `components.css`, self-hosted fonts, server-side include mechanism, 16px checkout fields. Header/drawer/footer extraction moved to Phase 1 (they are restyled at the same time). Type floor and WhatsApp icon style move to each page's conversion. | none | Almost none (checkout fields 13px → 16px) |
 | **1 · Shell** (built, committed) | Restyled announcement bar, header, category row, nav row + mega menu, drawer, search, footer on home, shop, collection, product, checkout and the three policy pages | 0 | Yes, site-wide |
-| **2 · Browse** | One card, shop + category pages, gold sub-bar, style chips, toolbar, load-more, filter & sort sheet, quick add, added-to-bag | 1 | Yes |
+| **2 · Browse** (built, committed) | One card, shop + category pages, gold sub-bar, style chips, toolbar, load-more, filter & sort sheet, quick add, added-to-bag | 1 | Yes |
 | **3 · Product** | Product V1 on top of the merged Buy the Look branch | **BTL merged**, 1 | Yes |
 | **4 · Bag & checkout** | V2 bag everywhere, checkout restyle, order-sent screen | 3 | Yes |
 | **5 · Save** | 5.3a now; 5.3b once you confirm email and price-drop alerts | 2 | Yes |
@@ -219,3 +219,26 @@ Left for later phases on purpose: `look.css` still overrides the overlay rules f
 - Thriftly pages and the Thriftly section on Home are untouched.
 
 **Left for cleanup (Phase 7):** each page still carries its old header, drawer and footer CSS, now unused; `fonts.css` is not linked yet because the pages' own content still uses the Google-hosted Jost weights (300, 700) that the self-hosted files don't have.
+
+---
+
+## 11. Phase 2 status (7 Dec, branch `feature/v2-foundations`)
+
+**Built:** `public/js/card.js` (the one card), `public/js/sheets.js` (filter & sort, quick add, added-to-bag), `public/css/browse.css`. The card is used by the shop and category grid, the two home rails, collection pages and Similar styles on the product page. `scripts/test-browse.js` runs 33 checks (all pass); the shell checks and the Buy the Look checks still pass.
+
+**What changed for shoppers**
+- **Card:** up to three photos you swipe (dots underneath), V1 badges, heart, a "+" quick add, name over two lines, gold sale price with the old price struck. The hover-only "Order via WhatsApp" panel is gone from cards (the product page keeps it).
+- **Category pages:** title band, then the gold sub-bar (All + the sub-categories, current one black), then FILTER (n) · N products · SORT, then style chips (only types that have products, counts follow the other filters, several can be chosen), then the grid, then "Showing X of N" with a progress line and LOAD MORE. A selected chip puts the type in the URL (`/shop/accessories/bags-wallets/clutches`); two or more go back to the sub-category URL. Direct links to a type still work. The old category banner photo is gone (the design has the title only).
+- **Filter & sort sheet:** sort (Featured, Newest, Price low/high), category (only on pages with several), style, price bands, in stock only, on sale. The button shows the live count ("Show 18 results"); CLEAR ALL is disabled until something is chosen. Phone and tablet: sheet; web: centred pop-up. SORT opens the same sheet at the sort options. Everything runs in the browser over the products already loaded.
+- **Quick add:** colour pills (the style's other colours), size or length pills when the colour has them (loaded when the sheet opens), ADD TO BAG, then the sheet turns into "Added to Your Bag": item, free-delivery progress, up to two small add-ons ("Goes well with": same category, KSh 1,800 or less, in stock), CHECKOUT, VIEW BAG, CONTINUE SHOPPING.
+- **Page sizes:** shop and category pages show 16 then 16 more (was 48); home keeps 8 then 12.
+- **Grid:** 2 across on phones, 3 on tablets, 4 on web.
+
+**Decisions I made that you may want to change**
+- **Add-ons rule** ("Goes well with") is my own: cheap items from the same category. Say if you want hand-picked pairs from Airtable instead.
+- **Hearts** still last for the visit only (Phase 5).
+- **Price sort** keeps the existing rule that moves colours of the same style apart, so cheap items with many colours interleave rather than sort strictly.
+- **Collection and product pages** get the quick add sheet but not the add-ons (no product list there).
+- The shop pages' bag is still the old side panel until Phase 4; "View bag" opens it.
+
+**Left for later:** the old `.product-card`, `.filter-bar` and pill-bar CSS in `index.html`/`collection.html` is unused and still there (Phase 7 cleanup). `look.css` was not needed on the browse pages: the overlay and sheet rules are in `shell.css` and `components.css`.

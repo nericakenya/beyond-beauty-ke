@@ -132,18 +132,30 @@ async function sendText(to, text, { preview = true, from = null } = {}) {
   return ids; // Meta's message IDs — a later "failed" status webhook refers to these
 }
 
+// A photo by URL (JPEG/PNG up to 5 MB). Returns Meta's message IDs like sendText.
+async function sendImage(to, link, { caption = null, from = null } = {}) {
+  if (captured(to, `[photo] ${caption ? `${caption} ` : ''}${link}`)) return [];
+  if (config.dryRun) { console.log(`[DRY RUN photo → ${to}] ${link}`); return []; }
+  const res = await post(`${from || config.meta.phoneNumberId}/messages`, {
+    messaging_product: 'whatsapp', recipient_type: 'individual', ...recipientFields(to), type: 'image',
+    image: { link, ...(caption ? { caption } : {}) },
+  });
+  return res?.messages?.[0]?.id ? [res.messages[0].id] : [];
+}
+
 // An approved message template (needed to message someone who hasn't chatted in 24 hours).
 // bodyParams fill {{1}}, {{2}}, … in the template body.
 async function sendTemplate(to, name, language, bodyParams = []) {
-  if (captured(to, `[template ${name}] ${bodyParams.join(' | ')}`)) return;
-  if (config.dryRun) { console.log(`[DRY RUN template ${name} → ${to}] ${bodyParams.join(' | ')}`); return; }
-  await post(`${config.meta.phoneNumberId}/messages`, {
+  if (captured(to, `[template ${name}] ${bodyParams.join(' | ')}`)) return [];
+  if (config.dryRun) { console.log(`[DRY RUN template ${name} → ${to}] ${bodyParams.join(' | ')}`); return []; }
+  const res = await post(`${config.meta.phoneNumberId}/messages`, {
     messaging_product: 'whatsapp', ...recipientFields(to), type: 'template',
     template: {
       name, language: { code: language },
       components: bodyParams.length ? [{ type: 'body', parameters: bodyParams.map(text => ({ type: 'text', text: String(text) })) }] : [],
     },
   });
+  return res?.messages?.[0]?.id ? [res.messages[0].id] : []; // for the later delivery report
 }
 
 // Blue ticks + "typing…" while Joy works on the reply
@@ -170,4 +182,4 @@ async function downloadMedia(mediaId) {
   return { base64: buf.toString('base64'), mimeType: meta.mime_type || 'image/jpeg' };
 }
 
-module.exports = { validSignature, parseWebhook, sendText, sendTemplate, markReadAndTyping, downloadMedia, splitMessage, testCapture, isTestNumber, isUserId, isPhone, recipientFields, chatLabel };
+module.exports = { validSignature, parseWebhook, sendText, sendImage, sendTemplate, markReadAndTyping, downloadMedia, splitMessage, testCapture, isTestNumber, isUserId, isPhone, recipientFields, chatLabel };

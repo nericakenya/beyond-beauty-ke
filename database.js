@@ -98,6 +98,39 @@ async function initDb() {
     )
   `);
 
+  // Saved-item alerts (routes/alerts.js): who wants to hear about what
+  await pool.execute(`
+    CREATE TABLE IF NOT EXISTS alert_subscribers (
+      id          INT AUTO_INCREMENT PRIMARY KEY,
+      token       VARCHAR(64)   NOT NULL UNIQUE,
+      name        VARCHAR(120)  DEFAULT '',
+      email       VARCHAR(255)  DEFAULT NULL,
+      phone       VARCHAR(20)   DEFAULT NULL,
+      status      VARCHAR(10)   NOT NULL DEFAULT 'on',
+      created_at  DATETIME      DEFAULT CURRENT_TIMESTAMP,
+      updated_at  DATETIME      DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+      INDEX idx_status (status)
+    )
+  `);
+
+  await pool.execute(`
+    CREATE TABLE IF NOT EXISTS alert_items (
+      id                  INT AUTO_INCREMENT PRIMARY KEY,
+      subscriber_id       INT           NOT NULL,
+      item_key            VARCHAR(255)  NOT NULL,
+      product_id          VARCHAR(64),
+      sku                 VARCHAR(64),
+      name                VARCHAR(255),
+      saved_price         DECIMAL(10,2) DEFAULT NULL,
+      last_price_notified DECIMAL(10,2) DEFAULT NULL,
+      low_notified        TINYINT(1)    NOT NULL DEFAULT 0,
+      last_state          VARCHAR(12)   DEFAULT NULL,
+      created_at          DATETIME      DEFAULT CURRENT_TIMESTAMP,
+      UNIQUE KEY uq_sub_item (subscriber_id, item_key),
+      INDEX idx_sub (subscriber_id)
+    )
+  `);
+
   console.log('✓ Database tables ready');
 }
 

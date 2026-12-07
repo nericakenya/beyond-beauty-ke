@@ -331,6 +331,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <link rel="stylesheet" href="/css/browse.css">
 <link rel="stylesheet" href="/css/look.css?v=1">
 <link rel="stylesheet" href="/css/bag.css">
+<link rel="stylesheet" href="/css/saved.css">
 <link rel="stylesheet" href="/css/product.css">
 <script src="/js/badges.js?v=1"></script>
 <script src="/js/card.js"></script>
@@ -554,12 +555,28 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     if (navigator.share) { navigator.share(data).catch(() => {}); return; }
     (navigator.clipboard ? navigator.clipboard.writeText(location.href) : Promise.reject()).then(() => showToast('Link copied')).catch(() => showToast('Copy the link from the address bar'));
   }
+  // The key a shop card uses: the product, plus its colour when each colour is its own card
+  function productSaveKey() {
+    const colour = selectedValues.colour || null;
+    return product.split_colours && colour ? `${product.id}:${colour}` : String(product.id);
+  }
+  function syncProductHeart() {
+    const b = document.querySelector('.bb-gallery__actions .bb-icon-btn');
+    if (b && product) b.setAttribute('aria-pressed', String(BBSaved.has(productSaveKey())));
+  }
+  document.addEventListener('bbsaved:change', syncProductHeart);
+
+  // Heart: saves this colour of the product (js/saved.js); the first save opens the alerts sheet
   function toggleSaveProduct(btn) {
-    const key = String(product.id);
-    const on = !BBCard.saved.has(key);
-    if (on) BBCard.saved.add(key); else BBCard.saved.delete(key);
-    btn.setAttribute('aria-pressed', String(on));
-    if (window.bbTrack) bbTrack(on ? 'add_to_wishlist' : 'remove_from_wishlist', { card: key });
+    if (!product) return;
+    const colour = selectedValues.colour || null;
+    const key = productSaveKey();
+    const img = currentImages[activeImageIdx] || currentImages[0];
+    const price = resolvedVariant ? (resolvedVariant.price_override ?? product.price) : product.price;
+    const card = { card_key: key, id: product.id, name: displayName(), colour, price, original_price: resolvedVariant ? resolvedVariant.original_price : product.original_price,
+      image_url: img ? (img.thumb || img.full) : product.image_url, url: `/product?id=${product.id}${colour && product.split_colours ? '&colour=' + encodeURIComponent(colour) : ''}`, sku: resolvedVariant ? resolvedVariant.sku : null };
+    BBSaved.toggle(card, btn);
+    btn.setAttribute('aria-pressed', String(BBSaved.has(key)));
   }
 
   // ── ACCORDION REGISTRY ──
@@ -817,6 +834,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
     renderBagStrip();
     renderDeliveryStrip();
+    syncProductHeart();
 
     // Jump the photos to the selected colour. Only colours (and options with their own photo) move the
     // gallery; a size never does.
@@ -1013,7 +1031,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 : `<div class="bb-pdp__nophoto">No photo yet</div>`}</div>
               <div class="bb-gallery__badges" id="galleryBadges">${galleryBadgesHtml(p)}</div>
               <div class="bb-gallery__actions">
-                <button class="bb-icon-btn" type="button" aria-pressed="${BBCard.saved.has(String(p.id))}" aria-label="Save ${esc(p.name)}" onclick="toggleSaveProduct(this)">${SAVE_ICON}</button>
+                <button class="bb-icon-btn" type="button" aria-pressed="${BBSaved.has(String(p.id))}" aria-label="Save ${esc(p.name)}" onclick="toggleSaveProduct(this)">${SAVE_ICON}</button>
                 <button class="bb-icon-btn" type="button" aria-label="Share" onclick="shareProduct()">${SHARE_ICON}</button>
               </div>
               <button class="bb-square-btn bb-gallery__arrow bb-gallery__arrow--prev" type="button" aria-label="Previous photo" onclick="prevImage()"${(p.images || []).length < 2 ? ' hidden' : ''}>${ARROW_L}</button>
@@ -1057,6 +1075,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     if (track) track.addEventListener('scroll', onGalleryScroll, { passive: true });
     updateStickyOffset();
     renderDeliveryStrip();
+    syncProductHeart();
 
     const hash = window.location.hash.slice(1);
     if (hash) {

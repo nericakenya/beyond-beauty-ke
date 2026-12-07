@@ -87,3 +87,8 @@
 .bb-browsebar .bb-toolbar { position: static; }
 /* Pages that do not show the category row under the header (product page): <body data-shell="no-catrow"> */
 body[data-shell~="no-catrow"] .bb-catrow { display: none !important; }
+
+/* Saved items link: text link beside BAG on web, in the drawer on phones */
+.bb-header__saved { display: none; }
+@media (min-width: 1024px) { .bb .bb-header__saved { display: flex; } }
+.bb-drawer__utility a { text-decoration: none; color: var(--ink); }

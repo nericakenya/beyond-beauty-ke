@@ -161,7 +161,7 @@ Product and collection pages are the landing pages for social ads, so they come 
 | **2 · Browse** (built, committed) | One card, shop + category pages, gold sub-bar, style chips, toolbar, load-more, filter & sort sheet, quick add, added-to-bag | 1 | Yes |
 | **3 · Product** (built, committed) | Product V1 on top of the merged Buy the Look | **BTL merged**, 1 | Yes |
 | **4 · Bag & checkout** (built, committed) | Shared bag panel on every page, checkout restyle, order-sent screen | 3 | Yes |
-| **5 · Save** | 5.3a now; 5.3b once you confirm email and price-drop alerts | 2 | Yes |
+| **5 · Save** (built, committed; sending not switched on) | Hearts, Saved sheet and toast, Saved items page, alerts opt-in and the alert pipeline | 2 | Yes |
 | **6 · Home V1** | Re-skin onto shared card and sections; trust strip | 1–2 | Yes |
 | **7 · Polish** | Remove old `:root` variable blocks, run the design-audit script, retire `look.css` duplicates | all | None |
 
@@ -290,3 +290,26 @@ Left for later phases on purpose: `look.css` still overrides the overlay rules f
 - Your 9,500 free-delivery figure appears nowhere; all amounts come from `delivery.js` (Nairobi 7,500, Greater Nairobi 10,500).
 
 **Left for Phase 7:** each page's old, unused cart-panel and checkout CSS; the Thriftly pages still use their own header and checkout.
+
+---
+
+## 14. Phase 5 status (7 Dec, branch `feature/v2-foundations`)
+
+**Built and tested here:**
+- **Hearts:** saved on the device (`public/js/saved.js`), on the shop, category, home, collection and Similar styles cards and on the product page (colour-aware). The first ever heart tap saves and opens the **Saved** sheet (optional alerts; name, email, WhatsApp number; "Turn on alerts" or "Not now, just save it"); later taps save instantly with a toast ("Saved · alerts on", Undo, View). Tapping a saved heart removes it.
+- **Saved items page** (`/saved`): alerts banner (off: invites you to turn them on; on: "We're watching these for you", sent by email and/or WhatsApp, Edit), each item with live price and stock (price dropped · X% off, only X left, in stock, out of stock with Notify me), ADD TO BAG (opens Quick add for sizes/colours), Remove, ADD ALL TO BAG · KSh (items that need a size or colour are left for you to choose), Continue shopping. SAVED (n) in the web header and in the drawer.
+- **Alert details:** Edit changes the email or number, or turns alerts off. Everything saved while alerts are on is kept in step with the server.
+- **Server (`routes/alerts.js`, `lib/alerts.js`, two new MySQL tables `alert_subscribers` and `alert_items` created on start):** subscribe, sync, unsubscribe (also the link at the bottom of every email), and an admin-key endpoint that works out what is due. Rules: **price drop** (below the price when saved, and below any price already announced), **low stock** (the same "Only X left" rule as the badge, told once, resets when stock recovers), **back in stock** (sold out at the last look, available now). `scripts/test-alerts.js` (22 checks) and `scripts/test-saved.js` (27 checks) pass, as do the shell, browse, product, checkout and Buy the Look checks.
+- **Joy (`whatsapp-agent/src/saved-alerts.js`, `email.js`, `config.js`):** asks the shop what is due, sends one email per person (Resend) and a WhatsApp message (free text inside the 24-hour window, the approved template outside it), then tells the shop what was sent. It is **off** until `SAVED_ALERTS_CHECK_MINUTES` is set.
+
+**Not tested, and what it needs before alerts can reach anyone**
+1. **Real sending** was not exercised (no Resend key, no approved template here). The pieces are written to the same pattern as the existing back-in-stock alerts.
+2. **Joy's settings (Railway):** `SHOP_ADMIN_KEY` (the shop's `ADMIN_KEY`), `SAVED_ALERTS_CHECK_MINUTES` (for example 720), `RESEND_API_KEY` and `EMAIL_FROM` (the same ones back-in-stock email already needs, domain verified in Resend).
+3. **Meta template** for people outside the 24-hour window: name it in `SAVED_ALERT_TEMPLATE_NAME`. Suggested utility template: "Hi {{1}}, an update on something you saved at Beyond Beauty: {{2}}. See it here: {{3}}". Until it is approved, WhatsApp alerts reach only people who messaged in the last 24 hours; email works without it.
+4. **Opting out on WhatsApp:** the message says "tell me here" but Joy does not yet turn alerts off from a chat message; today that is a manual step (the shop has the endpoint). Email has the one-tap unsubscribe link.
+5. **Deploying the shop creates the two tables** in the production MySQL database (same way the orders tables were created).
+
+**Decisions I made that you may want to change**
+- Saved items and alert details stay on the device and on this server; there is no account. Someone who clears their browser loses the list (alerts keep working from the server's copy until they unsubscribe).
+- Alerts watch the colour/product that was saved, using the shop's own price and stock; sale prices count as price drops only against the price at the moment of saving.
+- The phone number is checked for a Kenyan format (07… / 01… / 254…); the email only for shape.

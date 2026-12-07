@@ -27,6 +27,9 @@ app.use('/api/payments',      require('./routes/payments'));
 app.use('/api/thriftly',      require('./routes/thriftly'));
 app.use('/api/mpesa',         require('./routes/mpesa-thriftly'));
 app.use('/api/notifications', require('./routes/notifications'));
+const alertsRoutes = require('./routes/alerts');
+app.use('/api/alerts', alertsRoutes);
+app.get('/alerts/unsubscribe', alertsRoutes.unsubscribePage);
 
 app.get('/checkout', (req, res) => res.sendFile(path.join(__dirname, 'public/checkout.html')));
 app.get('/api/config/public', (req, res) => res.json({ mpesa_shortcode: process.env.MPESA_SHORTCODE || '174379' }));
@@ -86,6 +89,7 @@ app.get('/map', (req, res) => {
   res.redirect(302, `https://www.google.com/maps?q=${ll}`);
 });
 
+app.get('/saved', (req, res) => res.sendFile(path.join(__dirname, 'public/saved.html')));
 app.get('/collections/:slug', (req, res) => res.sendFile(path.join(__dirname, 'public/collection.html')));
 app.get('/thriftly/item',     (req, res) => res.sendFile(path.join(__dirname, 'public/thriftly/item.html')));
 app.get('/thriftly/dispatch', (req, res) => res.sendFile(path.join(__dirname, 'public/thriftly/dispatch.html')));

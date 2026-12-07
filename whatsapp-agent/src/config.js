@@ -23,6 +23,8 @@ const config = {
     restockTemplateLang: env('RESTOCK_TEMPLATE_LANG', 'en_US'),
     alertTemplate: env('ALERT_TEMPLATE_NAME'),      // approved utility template for team alerts when the 24-hour window is closed
     alertTemplateLang: env('ALERT_TEMPLATE_LANG', 'en_US'),
+    savedAlertTemplate: env('SAVED_ALERT_TEMPLATE_NAME'), // approved template for saved-item alerts: {{1}} first name, {{2}} what changed, {{3}} link (blank until approved)
+    savedAlertTemplateLang: env('SAVED_ALERT_TEMPLATE_LANG', 'en_US'),
   },
 
   // Claude
@@ -71,6 +73,10 @@ const config = {
   paymentCheckMinutes: Number(env('PAYMENT_CHECK_MINUTES', 3)), // thank-you after an order is set to Paid; 0 = off
 
   restockCheckMinutes: Number(env('RESTOCK_CHECK_MINUTES', 720)), // every 12 hours; 0 = off
+  // Saved-item alerts (price drops, low stock, back in stock) for shoppers who turned them on at the shop.
+  // Joy asks the shop what is due (GET /api/alerts/due) and tells it what was sent. Off (0) until set.
+  savedAlertsCheckMinutes: Number(env('SAVED_ALERTS_CHECK_MINUTES', 0)),
+  shopAdminKey: env('SHOP_ADMIN_KEY'), // the shop's ADMIN_KEY
 
   testChatKey: env('TEST_CHAT_KEY'), // password for the /test chat page; page is off when blank
 

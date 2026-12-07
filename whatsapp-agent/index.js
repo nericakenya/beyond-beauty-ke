@@ -9,6 +9,7 @@ const notify = require('./src/notify');
 const { notifyAdmins } = notify;
 const { phoneDigits } = require('./src/orders');
 const restock = require('./src/restock');
+const savedAlerts = require('./src/saved-alerts');
 const payments = require('./src/payments');
 
 const app = express();
@@ -237,6 +238,7 @@ if (require.main === module) {
   if (!process.env.ANTHROPIC_API_KEY) console.warn('⚠️  ANTHROPIC_API_KEY is not set');
   app.listen(config.port, () => console.log(`Joy is listening on port ${config.port} (model ${config.claude.model}${config.dryRun ? ', DRY RUN' : ''})`));
   if (config.airtable.token && config.airtable.baseId) { restock.start(); payments.start(); }
+  savedAlerts.start();
 }
 
 module.exports = { app, handle };

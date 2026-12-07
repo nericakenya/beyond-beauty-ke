@@ -1,0 +1,67 @@
+/* Saved items: the toast, the "Saved" / alerts sheet and the Saved items page. Needs tokens.css + components.css + shell.css. */
+
+/* Toast */
+.bb-savetoast { position: fixed; left: var(--space-12); right: var(--space-12); bottom: var(--space-24); z-index: 600; background: var(--ink); color: var(--white); padding: 6px 4px 6px 14px; display: flex; align-items: center; gap: 10px; transform: translateY(160%); opacity: 0; transition: transform 200ms ease-out, opacity 200ms; pointer-events: none; }
+.bb-savetoast.is-open { transform: none; opacity: 1; pointer-events: auto; }
+.bb-savetoast img { width: 30px; height: 40px; flex: none; object-fit: cover; }
+.bb-savetoast__text { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; font-size: 14px; line-height: 20px; }
+.bb-savetoast__sub { font-size: 12px; line-height: 16px; color: var(--on-black-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.bb-savetoast .bb-button--text { color: var(--white); padding: 0 8px; }
+.bb-savetoast .bb-button--text:hover { background: transparent; color: var(--on-black-muted); }
+@media (min-width: 768px) { .bb-savetoast { left: var(--space-24); right: auto; width: 420px; } }
+@media (prefers-reduced-motion: reduce) { .bb-savetoast { transition: none; } }
+
+/* Sheet */
+.bb-savesheet__heart { display: flex; color: var(--ink); }
+.bb-savesheet__heart .bb-icon { width: 22px; height: 22px; }
+.bb-sheet__title--serif { display: flex; align-items: center; gap: 10px; }
+.bb-savesheet__item { display: flex; gap: var(--space-12); align-items: center; }
+.bb-savesheet__item img { width: 48px; height: 64px; flex: none; object-fit: cover; background: var(--surface-stone); }
+.bb-savesheet__item > div { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; }
+.bb-savesheet__item .meta { color: var(--ink-muted); }
+.bb-savesheet__item .bb-button--text { padding: 0; }
+.bb-savesheet__pitch { background: var(--surface-soft); padding: var(--space-16); display: flex; flex-direction: column; gap: 14px; }
+.bb-savesheet__pitch > div:first-child { display: flex; flex-direction: column; gap: var(--space-4); }
+.bb-savesheet__headline { font: italic 400 26px/30px var(--font-serif); }
+.bb-savesheet__perk { display: flex; gap: var(--space-12); align-items: flex-start; }
+.bb-savesheet__perk > span { width: 40px; height: 40px; flex: none; border-radius: 50%; background: var(--surface-stone); display: flex; align-items: center; justify-content: center; }
+.bb-savesheet__perk > div { display: flex; flex-direction: column; gap: 2px; padding-top: 2px; }
+.bb-savesheet__perk strong { font-weight: 500; }
+.bb-savesheet__perk .meta { color: var(--ink-muted); }
+.bb-savesheet__form { display: flex; flex-direction: column; gap: 14px; }
+.bb-savesheet__fine { display: flex; gap: var(--space-8); color: var(--ink-muted); }
+.bb-savesheet__fine .bb-icon { width: 16px; height: 16px; flex: none; margin-top: 1px; }
+.bb-savesheet__done { align-items: center; text-align: center; gap: var(--space-12); padding-top: 28px; }
+.bb-savesheet__done p { margin: 0; color: var(--ink-muted); font-size: 16px; line-height: 24px; }
+.bb-savesheet__badge { width: 56px; height: 56px; border-radius: 50%; background: var(--surface-stone); display: flex; align-items: center; justify-content: center; }
+.bb-pdp__err { margin: 0; color: var(--danger); font-size: 13px; line-height: 18px; }
+.bb-pdp__err:empty { display: none; }
+.bb-co__opt { font-weight: 400; letter-spacing: 0.05em; text-transform: none; color: var(--ink-muted); }
+
+/* Saved items page */
+.bb-saved { background: var(--surface); }
+.bb-saved__wrap { max-width: 920px; margin: 0 auto; padding: 0 var(--space-16) var(--space-48); }
+.bb-saved__head { padding: var(--space-24) 0 var(--space-12); display: flex; align-items: baseline; justify-content: space-between; gap: var(--space-12); }
+.bb-saved__head h1 { margin: 0; font: italic 400 32px/36px var(--font-serif); }
+.bb-saved__count { color: var(--ink-muted); }
+.bb-savedbanner { background: var(--surface-soft); padding: var(--space-16); display: flex; flex-direction: column; gap: 14px; margin-bottom: var(--space-8); }
+.bb-savedbanner__top { display: flex; align-items: center; justify-content: space-between; gap: var(--space-8); }
+.bb-savedbanner h2 { margin: 0; font: italic 400 26px/30px var(--font-serif); }
+.bb-savedbanner__perks { display: grid; gap: var(--space-12); }
+.bb-savedbanner .meta { color: var(--ink-muted); }
+.bb-savedbanner .bb-button--text { padding: 0 var(--space-4); }
+.bb-saveditem { display: flex; gap: var(--space-12); padding: var(--space-16) 0; border-bottom: 1px solid var(--hairline); }
+.bb-saveditem img { width: 72px; height: 96px; flex: none; object-fit: cover; background: var(--surface-stone); display: block; }
+.bb-saveditem__info { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: var(--space-4); }
+.bb-saveditem__name { font-size: 14px; line-height: 20px; color: var(--ink); text-decoration: none; }
+.bb-saveditem__price { display: flex; gap: var(--space-8); align-items: baseline; }
+.bb-saveditem__status { display: flex; flex-wrap: wrap; gap: var(--space-8); align-items: center; font-size: 13px; color: var(--ink-muted); }
+.bb-saveditem__actions { margin-top: var(--space-8); display: flex; align-items: center; gap: var(--space-12); }
+.bb-saveditem__actions .bb-button { height: var(--tap-min); padding: 0 var(--space-16); }
+.bb-saveditem__remove { background: none; border: 0; color: var(--ink-muted); text-decoration: underline; text-underline-offset: 3px; height: var(--tap-min); padding: 0; font-size: 13px; }
+.bb-saveditem--out img { opacity: .5; }
+.bb-saved__foot { padding-top: var(--space-24); display: flex; flex-direction: column; gap: var(--space-8); }
+.bb-saved__empty { text-align: center; padding: 64px 0; color: var(--ink-muted); display: flex; flex-direction: column; align-items: center; gap: var(--space-16); }
+.bb-saved__empty p { margin: 0; font: italic 400 32px/36px var(--font-serif); color: var(--ink); }
+@media (min-width: 768px) { .bb .bb-saved__wrap { padding-inline: var(--space-24); } .bb .bb-saveditem img { width: 96px; height: 128px; } .bb .bb-saved__foot { flex-direction: row; } .bb .bb-saved__foot .bb-button { flex: 1 1 0; } }
+#bbSaveBody { display: contents; }

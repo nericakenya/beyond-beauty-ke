@@ -7,7 +7,7 @@
  *
  * The card shows up to three photos you swipe sideways (dots underneath), the V1 badges, a heart,
  * and a "+" quick add that hands the product to onAdd (the page opens the Quick add sheet).
- * Hearts are kept for this visit only until Saved items ships (Phase 5).
+ * Hearts are saved on this device by js/saved.js (BBSaved).
  */
 (function (root) {
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -51,7 +51,7 @@
   <div class="bb-product-card__frame">
     <a class="bb-product-card__media bb-product-card__media--swipe" href="${esc(url(p)).replace(/'/g, '%27')}" aria-label="${label}">${imgs.map(img).join('')}</a>
     ${BBBadges.availabilityHtml(p, 'card')}${BBBadges.photoBadgeHtml(p, 'card')}
-    <button class="bb-product-card__wish" type="button" data-bb-wish aria-pressed="${saved.has(decodeURIComponent(key))}" aria-label="Save ${name}">${heart}</button>
+    <button class="bb-product-card__wish" type="button" data-bb-wish aria-pressed="${root.BBSaved ? BBSaved.has(decodeURIComponent(key)) : false}" aria-label="Save ${name}">${heart}</button>
     ${canAdd ? `<button class="bb-product-card__add" type="button" data-bb-add aria-label="Quick add ${name}"><span>${plus}</span></button>` : ''}
   </div>
   ${imgs.length > 1 ? `<div class="bb-progress" aria-hidden="true">${imgs.map((_, i) => `<span${i === 0 ? ' class="is-active"' : ''}></span>`).join('')}</div>` : '<div class="bb-progress bb-progress--none" aria-hidden="true"></div>'}
@@ -67,10 +67,9 @@
       if (wish) {
         const card = wish.closest('[data-card-key]');
         const key = decodeURIComponent(card.dataset.cardKey);
-        const on = !saved.has(key);
-        if (on) saved.add(key); else saved.delete(key);
-        wish.setAttribute('aria-pressed', String(on));
-        if (root.bbTrack) root.bbTrack(on ? 'add_to_wishlist' : 'remove_from_wishlist', { card: key });
+        const list = typeof opts.getList === 'function' ? opts.getList() : [];
+        const p = list.find((x) => (x.card_key || x.id) === key);
+        if (p && root.BBSaved) BBSaved.toggle(p, wish);
         return;
       }
       const add = e.target.closest('[data-bb-add]');

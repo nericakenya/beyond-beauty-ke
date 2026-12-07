@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-NJDHG99R');</script>
+<!-- End Google Tag Manager -->
+<script src="/js/tracking.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex">
+<title>Saved items · Beyond Beauty KE</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0}.sticky-shell{position:sticky;top:0;z-index:200;background:#fff}.toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,24px);background:#0e0e0e;color:#fff;padding:12px 20px;font:400 14px Jost,sans-serif;opacity:0;pointer-events:none;transition:.25s;z-index:700}.toast.show{opacity:1;transform:translate(-50%,0)}</style>
+<link rel="stylesheet" href="/css/badges.css?v=1">
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/components.css">
+<link rel="stylesheet" href="/css/shell.css">
+<link rel="stylesheet" href="/css/browse.css">
+<link rel="stylesheet" href="/css/bag.css">
+<link rel="stylesheet" href="/css/saved.css">
+<script src="/js/badges.js?v=1"></script>
+<script src="/js/card.js"></script>
+<script src="/js/sheets.js"></script>
+<script src="/js/delivery.js?v=1"></script>
+</head>
+<body data-shell="no-catrow">
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NJDHG99R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+<!--include:announcement-->
+<div class="sticky-shell" id="stickyShell">
+  <!--include:header-->
+</div>
+<!--include:drawer-->
+
+<main class="bb bb-saved" id="savedMain">
+  <div class="bb-saved__wrap">
+    <div class="bb-saved__head"><h1>Saved items</h1><span class="bb-saved__count" id="savedCount"></span></div>
+    <div id="savedBanner"></div>
+    <div id="savedList"></div>
+    <div class="bb-saved__foot" id="savedFoot" hidden></div>
+  </div>
+</main>
+
+<!--include:footer-->
+<!--include:bag-->
+<div class="toast" id="toast"></div>
+
+<script>
+  let cart = JSON.parse(localStorage.getItem('bb_cart') || '[]');
+  let feed = null;                 // the live product cards, for current price and stock
+  const fmt = (p) => 'KSh ' + Number(p).toLocaleString('en-KE');
+  const esc = BBCard.esc;
+
+  function saveCart() { localStorage.setItem('bb_cart', JSON.stringify(cart)); updateCartCount(); }
+  function updateCartCount() {
+    const total = cart.reduce((s, i) => s + i.qty, 0);
+    const el = document.getElementById('cartCount');
+    el.textContent = total > 99 ? '99+' : total; el.style.display = total > 0 ? 'inline-flex' : 'none';
+    document.getElementById('bagBtn').setAttribute('aria-label', total === 0 ? 'Shopping bag, empty' : `Shopping bag, ${total} item${total === 1 ? '' : 's'}`);
+    if (window.BBBag) BBBag.render();
+  }
+  function openCartPanel(note) { BBBag.open(note); }
+  function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2600); }
+  document.addEventListener('DOMContentLoaded', () => { BBBag.init({ get: () => cart, set: c => { cart = c; }, save: saveCart }); updateCartCount(); });
+
+  // What a saved item looks like today: the live card when we have it, else what was saved
+  function liveOf(item) { return feed ? feed.find(c => (c.card_key || c.id) === item.key) || null : undefined; }
+  const needsChoice = (c) => !!(c && (c.has_variants || (c.colour && c.card_key !== c.id && !c.sku)));
+
+  function status(item, live) {
+    if (live === null) return { cls: 'out', html: '<span>No longer available</span>', buy: false };
+    const c = live || item;
+    const st = live ? BBBadges.productState(live) : { unavailable: false, soldOut: false };
+    const price = c.price, saved = item.price;
+    const bits = [];
+    if (st.unavailable) return { cls: 'out', html: '<span class="bb-badge bb-badge--out-of-stock">Out of stock</span>', buy: false };
+    if (price && saved && price < saved) bits.push(`<span class="bb-badge bb-badge--sale">Price dropped · ${Math.round((1 - price / saved) * 100)}% off</span>`);
+    else if (live && live.original_price && live.original_price > live.price) bits.push(`<span class="bb-badge bb-badge--sale">${Math.round((1 - live.price / live.original_price) * 100)}% off</span>`);
+    const low = live && BBBadges.availability(live).some(b => b.type === 'low-stock');
+    if (low) bits.push(`<span class="bb-badge bb-badge--low-stock">Only ${live.total_stock_quantity} left</span>`);
+    if (!bits.length) bits.push('<span>In stock</span>');
+    return { cls: '', html: bits.join(''), buy: !!price };
+  }
+
+  function renderBanner() {
+    const a = BBSaved.alerts(), n = BBSaved.count();
+    const via = [a && a.email ? 'email' : '', a && a.phone ? 'WhatsApp' : ''].filter(Boolean).join(' and ');
+    const perks = `<div class="bb-savedbanner__perks">
+        <div class="bb-savesheet__perk"><span>${BBSaved.ICON.low}</span><div><strong>Before they sell out</strong><span class="meta">We tell you when only a few are left.</span></div></div>
+        <div class="bb-savesheet__perk"><span>${BBSaved.ICON.tag}</span><div><strong>When the price drops</strong><span class="meta">Be first to know when they go on sale.</span></div></div></div>`;
+    document.getElementById('savedBanner').innerHTML = !n ? '' : a
+      ? `<div class="bb-savedbanner"><div class="bb-savedbanner__top"><span class="bb-eyebrow">Alerts on · ${n} item${n === 1 ? '' : 's'}</span><button class="bb-button bb-button--text" type="button" id="alertsEdit">Edit</button></div><h2>We’re watching these for you</h2>${perks}<span class="meta">Alerts are sent by ${esc(via)}</span></div>`
+      : `<div class="bb-savedbanner"><span class="bb-eyebrow">Don’t miss out</span><h2>Get a heads-up on what you save</h2>${perks}<button class="bb-button bb-button--primary" type="button" id="alertsOn">Turn on alerts</button><span class="meta">Saved items stay on this phone or computer. Turn on alerts to hear about them anywhere.</span></div>`;
+  }
+
+  function render() {
+    const items = BBSaved.all();
+    document.getElementById('savedCount').textContent = items.length ? `${items.length} item${items.length === 1 ? '' : 's'}` : '';
+    renderBanner();
+    const list = document.getElementById('savedList'), foot = document.getElementById('savedFoot');
+    if (!items.length) {
+      list.innerHTML = `<div class="bb-saved__empty"><p>Nothing saved yet</p><span>Tap the heart on anything you like and it will wait for you here.</span><a class="bb-button bb-button--primary" href="/shop">Shop all</a></div>`;
+      foot.hidden = true; return;
+    }
+    let addable = [];
+    list.innerHTML = items.map(item => {
+      const live = liveOf(item), c = live || item, st = status(item, live);
+      if (st.buy && live) addable.push(live);
+      const sale = c.original_price && c.original_price > c.price;
+      const was = item.price && c.price && c.price < item.price ? item.price : (sale ? c.original_price : null);
+      const price = c.price ? `<span class="bb-price${was ? ' bb-price--sale' : ''}">${fmt(c.price)}</span>${was ? `<span class="bb-price__was">${fmt(was)}</span>` : ''}` : '<span class="bb-price">Enquire for price</span>';
+      return `<div class="bb-saveditem${st.cls ? ' bb-saveditem--' + st.cls : ''}" data-key="${esc(encodeURIComponent(item.key))}">
+        <a href="${esc(item.url)}"><img src="${esc(item.image)}" alt="" width="72" height="96" loading="lazy" onerror="this.style.visibility='hidden'"></a>
+        <div class="bb-saveditem__info">
+          <a class="bb-saveditem__name" href="${esc(item.url)}">${esc(item.name)}</a>
+          <div class="bb-saveditem__price">${price}</div>
+          <div class="bb-saveditem__status">${st.html}</div>
+          <div class="bb-saveditem__actions">
+            ${st.buy ? `<button class="bb-button bb-button--outline" type="button" data-add>Add to bag</button>` : (live === null ? '' : `<a class="bb-button bb-button--outline" href="${esc(item.url)}">Notify me</a>`)}
+            <button class="bb-saveditem__remove" type="button" data-remove aria-label="Remove ${esc(item.name)} from saved items">Remove</button>
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+    const total = addable.reduce((n, c) => n + c.price, 0);
+    foot.hidden = false;
+    foot.innerHTML = (addable.length > 1 ? `<button class="bb-button bb-button--primary" type="button" id="addAll">Add all to bag · ${fmt(total)}</button>` : '') + `<a class="bb-button bb-button--outline" href="/shop">Continue shopping</a>`;
+    window.__addable = addable;
+  }
+
+  document.addEventListener('click', (e) => {
+    const row = e.target.closest('.bb-saveditem');
+    if (e.target.closest('#alertsOn')) BBSaved.openAlerts(e.target);
+    if (e.target.closest('#alertsEdit')) BBSaved.openEdit(e.target);
+    if (!row) { if (e.target.closest('#addAll')) addAll(); return; }
+    const key = decodeURIComponent(row.dataset.key);
+    if (e.target.closest('[data-remove]')) { BBSaved.remove(key); return; }
+    if (e.target.closest('[data-add]')) {
+      const live = liveOf(BBSaved.all().find(i => i.key === key));
+      if (!live) return;
+      BBSheets.openQuickAdd({
+        product: live, list: feed || [], opener: e.target,
+        add: (p) => { BBCard.addToBag(cart, p); saveCart(); },
+        subtotal: () => cart.reduce((n, i) => n + (Number(i.price) || 0) * i.qty, 0),
+        count: () => cart.reduce((n, i) => n + i.qty, 0),
+        viewBag: openCartPanel, addons: () => [],
+      });
+    }
+  });
+
+  // Everything that can go straight in; anything that needs a size or colour is left for you to choose
+  function addAll() {
+    const ready = (window.__addable || []).filter(c => !needsChoice(c));
+    const left = (window.__addable || []).length - ready.length;
+    ready.forEach(c => BBCard.addToBag(cart, c));
+    saveCart();
+    if (window.bbTrack) bbTrack('add_all_to_cart', { count: ready.length, source: 'saved' });
+    showToast(ready.length ? `Added ${ready.length} item${ready.length === 1 ? '' : 's'} to your bag${left ? ` · ${left} need a size or colour` : ''}` : 'Those need a size or colour: use Add to bag on each');
+    if (ready.length) openCartPanel();
+  }
+
+  document.addEventListener('bbsaved:change', render);
+  render();
+  fetch('/api/products?cards=1').then(r => r.json()).then(list => { feed = Array.isArray(list) ? list : []; render(); }).catch(() => {});
+</script>
+</body>
+</html>

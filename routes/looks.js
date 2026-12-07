@@ -70,6 +70,12 @@ function resolveItem(variantRecord, ctx) {
   const own = sameColour.find(v => v.id === pinned.id) || sameColour[0];
   if (!own) return null;
 
+  // The product page adds a line WITHOUT a SKU when the product has nothing to choose
+  // (no size, one length, one colour, one texture). The look must add and match the same way,
+  // or the same product would end up as two bag lines.
+  const distinct = k => new Set(all.map(v => v[k]).filter(x => x != null)).size;
+  const skuless = !(distinct('size') >= 1 || distinct('length') >= 2 || distinct('colour') >= 2 || distinct('texture') >= 2);
+
   const unitPrice = v => v.price_override ?? p.price;
   const stockOf = v => Math.max(v.stock_quantity || 0, 0);
 
@@ -101,8 +107,10 @@ function resolveItem(variantRecord, ctx) {
     productId: p.id,
     variantId: own.id,
     sku: needsSize ? null : own.sku,
+    skuless,
     name: p.name,
     colour: own.colour || null,
+    multiColour: new Set(all.map(v => v.colour).filter(Boolean)).size > 1, // the bag line names the colour only then
     price,
     salePrice: original != null ? price : null,   // price already is the sale price
     originalPrice: original,

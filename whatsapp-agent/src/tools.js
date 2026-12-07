@@ -29,7 +29,7 @@ const itemsSchema = {
 const TOOLS = [
   {
     name: 'search_products',
-    description: 'Search the shop catalogue by words in the product name or category (e.g. "black shoulder bag", "snail mucin", "body wave 22"). Returns matching products with starting price, sale price, whether any option is in stock, and browse_link (the category page, e.g. all rings). Products marked already_in_customers_order are in their current order — never offer those as alternatives. Use get_product for exact options, stock and details.',
+    description: 'Search the shop catalogue by words in the product name or category (e.g. "black shoulder bag", "snail mucin", "body wave 22"). Returns matching products with starting price, sale price, whether any option is in stock, units_sold (all-time), slow_moving (in-stock units flagged to clear), and browse_link (the category page, e.g. all rings). Products marked already_in_customers_order are in their current order — never offer those as alternatives. Use get_product for exact options, stock and details.',
     input_schema: {
       type: 'object',
       properties: {
@@ -140,6 +140,19 @@ const TOOLS = [
         product_id: { type: 'string', description: 'Product ID starting with "rec"' },
         code: { type: 'string', description: 'Option code (SKU) of the sold-out option, if there is one' },
         email: { type: 'string', description: 'Customer email for an email alert too, only if they gave one' },
+      },
+      required: ['product_id'],
+      additionalProperties: false,
+    },
+  },
+  {
+    name: 'send_product_photos',
+    description: 'Sends 1–3 shop photos of one product to the customer on WhatsApp, straight away (before your text reply): one per colour when it comes in several colours, otherwise up to 3 shots. Use when the customer asks for pictures/photos of a product, or to see it on, or in another colour. Pass option to send up to 3 photos of just that colour. Your text reply then goes after the photos — keep it short and do not add the product link.',
+    input_schema: {
+      type: 'object',
+      properties: {
+        product_id: { type: 'string', description: 'Product ID starting with "rec" (from search_products or get_product)' },
+        option: { type: 'string', description: 'Colour they asked about, if any, e.g. "Black"' },
       },
       required: ['product_id'],
       additionalProperties: false,
@@ -257,6 +270,18 @@ async function runTool(name, input, ctx) {
       if (mail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)) return { error: 'That does not look like an email address — ask the customer to check it.' };
       const r = await restock.add({ phone: ctx.chatId, name: ctx.conv.fields.Name || ctx.profileName, productId: p.product_id, variantId: hit?.variant?.id || null, option, email: mail, source: 'WhatsApp' });
       return { ok: true, note: r.already_waiting ? 'They were already on the list.' : 'Saved. Stock is checked twice a day; Joy messages them on WhatsApp once it is back.' };
+    }
+    case 'send_product_photos': {
+      const r = await shop.photos(input.product_id, input.option);
+      if (!r) return { error: 'No product with that ID.' };
+      if (!r.photos.length) return { sent: 0, note: 'This product has no photos in the shop. Say you will get photos and hand over (handoff_to_human, reason other).' };
+      let sent = 0;
+      for (const ph of r.photos) {
+        try { await wa.sendImage(ctx.chatId, ph.url); sent++; } catch (e) { console.warn(`[photos] ${r.product.name}: ${e.message}`); }
+      }
+      if (!sent) return { sent: 0, error: 'The photos could not be sent. Say you will get photos and hand over (handoff_to_human, reason other).' };
+      const shown = [...new Set(r.photos.slice(0, sent).map(ph => ph.colour).filter(Boolean))];
+      return { sent, product: r.product.name, colours_shown: shown, more_colours: r.more_colours, note: `${sent} photo${sent === 1 ? '' : 's'} sent to the customer${shown.length > 1 ? ` (one per colour: ${shown.join(', ')})` : ''}. Reply with one short line after the photos (no link)${r.more_colours.length ? `; mention it also comes in ${r.more_colours.join(', ')} and offer photos of those` : ''}, e.g. ask which colour they like or whether to order.` };
     }
     case 'handoff_to_human': {
       await conversations.pause(ctx.conv, `${input.reason}: ${input.summary}`);

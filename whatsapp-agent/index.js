@@ -136,8 +136,8 @@ async function handleAdmin(ev) {
     case '#status': {
       const airtable = require('./src/airtable');
       const recs = await airtable.list(config.airtable.tables.conversations, { formula: 'OR({Bot paused}, {Needs attention})', fields: ['Phone', 'Name', 'WhatsApp username', 'Paused reason', 'Paused until', 'Needs attention'], maxRecords: 20 });
-      if (!recs.length) return say('All chats are with Joy. Nothing needs you right now ✓');
-      return say(recs.map(r => `• ${label(r)}${wa.isUserId(r.fields.Phone) ? ` — ${r.fields.Phone}` : ''}${r.fields.Name ? ` (${r.fields.Name})` : ''}${r.fields['Needs attention'] ? ' ⚠️' : ''}\n  ${r.fields['Paused reason'] || ''}${r.fields['Paused until'] ? ` — until ${r.fields['Paused until'].slice(0, 16).replace('T', ' ')} UTC` : ''}`).join('\n'));
+      if (!recs.length) return say(`All chats are with Joy. Nothing needs you right now ✓${notify.alertHealth()}`);
+      return say(recs.map(r => `• ${label(r)}${wa.isUserId(r.fields.Phone) ? ` — ${r.fields.Phone}` : ''}${r.fields.Name ? ` (${r.fields.Name})` : ''}${r.fields['Needs attention'] ? ' ⚠️' : ''}\n  ${r.fields['Paused reason'] || ''}${r.fields['Paused until'] ? ` — until ${r.fields['Paused until'].slice(0, 16).replace('T', ' ')} UTC` : ''}`).join('\n') + notify.alertHealth());
     }
     case '#testalert': {
       if (!config.meta.alertTemplate) return say('ALERT_TEMPLATE_NAME is not set on Railway yet.');

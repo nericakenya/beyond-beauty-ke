@@ -129,36 +129,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
     .drawer-overlay,.drawer{display:none!important}
   }
 
-  /* ── CART PANEL ── */
-  .cart-overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.4);z-index:300}
-  .cart-overlay.open{display:block}
-  .cart-panel{position:fixed;top:0;right:-420px;width:420px;max-width:100vw;height:100%;background:var(--white);z-index:301;display:flex;flex-direction:column;transition:right .32s cubic-bezier(.25,.46,.45,.94);box-shadow:-4px 0 32px rgba(0,0,0,.1)}
-  .cart-panel.open{right:0}
-  .cart-header{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;border-bottom:1px solid var(--border);min-height:56px}
-  .cart-header-title{font-family:var(--font-sans);font-size:11px;letter-spacing:.14em;text-transform:uppercase;font-weight:500;color:var(--black);text-align:center}
-  .cart-close{background:none;border:none;cursor:pointer;color:var(--mid);min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center;transition:color .2s}
-  .cart-close:hover{color:var(--black)}
-  .cart-items{flex:1;overflow-y:auto;padding:20px 24px}
-  .cart-empty{text-align:center;color:var(--mid);font-size:13px;padding:48px 0}
-  .cart-empty svg{margin-bottom:12px;opacity:.4}
-  .cart-item{display:flex;gap:14px;padding:14px 0;border-bottom:1px solid var(--border)}
-  .cart-item-img{width:72px;height:96px;object-fit:cover;flex-shrink:0;background:var(--product-img-bg)}
-  .cart-item-info{flex:1}
-  .cart-item-name{font-size:13px;font-weight:400;margin-bottom:4px}
-  .cart-item-price{font-size:12px;color:var(--mid)}
-  .cart-item-controls{display:flex;align-items:center;gap:10px;margin-top:10px}
-  .qty-btn{width:26px;height:26px;border:1px solid var(--border);background:none;cursor:pointer;font-size:14px;display:flex;align-items:center;justify-content:center;transition:border-color .2s}
-  .qty-btn:hover{border-color:var(--black)}
-  .qty-num{font-size:13px;min-width:20px;text-align:center}
-  .cart-item-remove{background:none;border:none;cursor:pointer;color:var(--light);font-size:11px;letter-spacing:.06em;text-transform:uppercase;transition:color .2s;margin-left:auto;align-self:flex-start;padding:0}
-  .cart-item-remove:hover{color:var(--mid)}
-  .cart-footer{padding:20px 24px;border-top:1px solid var(--border)}
-  .cart-totals{margin-bottom:10px}
-  .cart-total-row{display:flex;justify-content:space-between;font-size:12px;color:var(--mid);margin-bottom:6px}
-  .cart-total-row.grand{font-size:14px;color:var(--black);font-weight:500;margin-top:10px;padding-top:10px;border-top:1px solid var(--border)}
-  .cart-delivery-msg{font-size:11px;color:var(--accent);letter-spacing:.04em;margin-bottom:14px}
-  .cart-checkout-btn{display:block;width:100%;background:var(--black);color:var(--white);border:none;padding:14px;font-family:var(--font-sans);font-size:11px;letter-spacing:.18em;text-transform:uppercase;cursor:pointer;text-align:center;text-decoration:none;transition:background .2s}
-  .cart-checkout-btn:hover{background:#333}
+  /* ── CART PANEL: the bag is now the design-system panel (css/look.css) ── */
 
   /* ── BREADCRUMB ── */
   .breadcrumb-bar{background:var(--white);border-bottom:1px solid var(--border);padding:11px 40px}
@@ -288,7 +259,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   }
   @media(max-width:768px){
     .header-btn{min-height:44px;min-width:44px;justify-content:center}
-    .cart-panel{width:100vw;right:-100vw}
     .header-right{gap:12px}
     .announce-bar{font-size:10px;padding:8px 16px;letter-spacing:.08em}
     .breadcrumb-bar{padding:10px 16px}
@@ -355,7 +325,11 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   }
 </style>
 <link rel="stylesheet" href="/css/badges.css?v=1">
+<link rel="stylesheet" href="/css/look.css?v=1">
 <script src="/js/badges.js?v=1"></script>
+<script src="/js/delivery.js?v=1"></script>
+<script src="/js/dialog.js?v=1"></script>
+<script src="/js/look.js?v=1"></script>
 </head>
 <body>
 <!-- Google Tag Manager (noscript) -->
@@ -828,6 +802,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   }
 
   function fmt(p) { return 'KSh ' + p.toLocaleString('en-KE'); }
+  function esc(s) { return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
 
   function saveCart() { localStorage.setItem('bb_cart', JSON.stringify(cart)); updateCartCount(); }
 
@@ -860,19 +835,22 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     if (await BBBadges.refreshBag(cart)) { localStorage.setItem('bb_cart', JSON.stringify(cart)); renderCartItems(); }
   }
 
-  function openCartPanel() {
+  // ── BAG (design-system panel: full screen on phones, side panel from 768px) ──
+  // note = { lookAdded, failed } when opened straight after Buy the Look adds items
+  let bagDialog = null, bagNote = null;
+  function openCartPanel(note) {
+    bagNote = (note && typeof note.lookAdded === 'number') ? note : null;
     renderCartItems();
-    document.getElementById('cartPanel').classList.add('open');
-    document.getElementById('cartOverlay').classList.add('open');
-    document.body.style.overflow = 'hidden';
+    const layer = document.getElementById('bagLayer');
+    bagDialog = BBDialog.open(layer, {
+      dialog: document.getElementById('bagPanel'),
+      opener: bagNote ? (document.getElementById('buy-the-look') || document.getElementById('bagBtn')) : null,
+      onClose: () => { bagDialog = null; bagNote = null; },
+    });
     refreshCartImages();
   }
 
-  function closeCartPanel() {
-    document.getElementById('cartPanel').classList.remove('open');
-    document.getElementById('cartOverlay').classList.remove('open');
-    document.body.style.overflow = '';
-  }
+  function closeCartPanel() { if (bagDialog) bagDialog.close(); }
 
   function itemKey(i) { return i.sku || String(i.id); }
 
@@ -884,50 +862,69 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   function changeQty(key, delta) {
     const item = cart.find(i => itemKey(i) === key);
     if (!item) return;
+    const stock = item.live ? item.live.total_stock_quantity : null;
+    if (delta > 0 && stock != null && item.qty >= stock) return; // never above what is in stock
     item.qty = Math.max(1, item.qty + delta);
     saveCart();
   }
 
+  function bagLineHtml(i) {
+    const key = itemKey(i);
+    const stock = i.live ? i.live.total_stock_quantity : null;
+    const out = BBBadges.lineSoldOut(i);
+    return `<div class="bb-bagline${out ? ' bb-bagline--out' : ''}">
+      <img class="bb-bagline__img" src="${esc(i.image_url || '')}" alt="" onerror="this.style.visibility='hidden'">
+      <div class="bb-bagline__info">
+        <div class="bb-bagline__top"><span>${esc(i.name)}</span><span>${BBBadges.bagPriceHtml(i, fmt)}</span></div>
+        ${BBBadges.bagLineHtml(i)}
+        <div class="bb-bagline__controls">
+          <div class="bb-stepper">
+            <button type="button" aria-label="Decrease quantity" data-key="${esc(key)}" data-act="dec"${i.qty <= 1 ? ' disabled' : ''}>\u2212</button>
+            <span>${i.qty}</span>
+            <button type="button" aria-label="Increase quantity" data-key="${esc(key)}" data-act="inc"${stock != null && i.qty >= stock ? ' disabled' : ''}>+</button>
+          </div>
+          <button type="button" class="bb-bagline__remove" data-key="${esc(key)}" data-act="rm">Remove</button>
+        </div>
+      </div>
+    </div>`;
+  }
+
   function renderCartItems() {
-    const el = document.getElementById('cartItemsEl');
-    const footer = document.getElementById('cartFooter');
-    if (!el) return;
+    const linesEl = document.getElementById('bagLines');
+    if (!linesEl) return;
+    const stripEl = document.getElementById('bagStrip');
+    const footEl = document.getElementById('bagFoot');
+    const count = cart.reduce((n, i) => n + i.qty, 0);
+    document.getElementById('bagTitle').textContent = `Your bag (${count})`;
     if (!cart.length) {
-      el.innerHTML = `<div class="cart-empty"><svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1"><path d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4z"/><line x1="3" y1="6" x2="21" y2="6"/><path d="M16 10a4 4 0 01-8 0"/></svg><p>Your bag is empty</p></div>`;
-      footer && (footer.style.display = 'none');
+      stripEl.innerHTML = '';
+      footEl.hidden = true;
+      linesEl.innerHTML = '<div class="bb-bag__empty"><p>Your bag is empty</p><a class="bb-button bb-button--outline" href="/shop">Shop all</a></div>';
       return;
     }
-    footer && (footer.style.display = 'block');
+    footEl.hidden = false;
     // Sold-out lines are left out of the totals and block checkout until removed
     const subtotal = BBBadges.payableLines(cart).reduce((s, i) => s + i.price * i.qty, 0);
-    const delivery = subtotal >= 7500 || !subtotal ? 0 : 350;
-    BBBadges.setCheckoutBlocked(document.querySelector('.cart-checkout-btn'), BBBadges.bagBlocked(cart));
-    const grand = subtotal + delivery;
-    el.innerHTML = cart.map(i => {
-      const key = itemKey(i);
-      return `<div class="cart-item${BBBadges.lineSoldOut(i) ? ' cart-item--out' : ''}">
-        <img class="cart-item-img" src="${i.image_url || ''}" alt="${i.name}" onerror="this.style.display='none'">
-        <div class="cart-item-info">
-          <div class="cart-item-name">${i.name}</div>
-          <div class="cart-item-price">${BBBadges.bagPriceHtml(i, fmt)}</div>
-          ${BBBadges.bagLineHtml(i)}
-          <div class="cart-item-controls">
-            <button class="qty-btn" onclick="changeQty('${key}',-1)">−</button>
-            <span class="qty-num">${i.qty}</span>
-            <button class="qty-btn" onclick="changeQty('${key}',1)">+</button>
-            <button class="cart-item-remove" onclick="removeFromCart('${key}')">Remove</button>
-          </div>
-        </div>
-      </div>`;
-    }).join('');
-    const subtotalEl = document.getElementById('cartSubtotal');
-    const deliveryEl = document.getElementById('cartDelivery');
-    const grandEl    = document.getElementById('cartGrand');
-    const msgEl      = document.getElementById('cartDeliveryMsg');
-    if (subtotalEl) subtotalEl.textContent = fmt(subtotal);
-    if (deliveryEl) deliveryEl.textContent = delivery === 0 ? 'Free' : fmt(delivery);
-    if (grandEl)    grandEl.textContent    = fmt(grand);
-    if (msgEl)      msgEl.textContent      = delivery === 0 ? 'You qualify for free Nairobi delivery!' : `Add ${fmt(7500 - subtotal)} more for free Nairobi delivery`;
+    const prog = BBDelivery.progress(subtotal);
+
+    let strip = '';
+    if (bagNote && bagNote.lookAdded > 0) {
+      const n = bagNote.lookAdded;
+      strip += `<div class="bb-bag-strip__done"><svg class="bb-icon" width="16" height="16" aria-hidden="true" viewBox="0 0 24 24" style="stroke-width:1.5"><polyline points="4 12 10 18 20 6"/></svg><span>${n} item${n === 1 ? '' : 's'} from the look added to your bag</span></div>`;
+    }
+    (bagNote && bagNote.failed || []).forEach(t => { strip += `<div class="bb-bag-strip__note" role="alert">Couldn\u2019t add ${esc(t)}.</div>`; });
+    if (prog.threshold != null) {
+      strip += `<div class="bb-delivery"><div class="bb-delivery__text">${prog.qualifies ? 'You have free Nairobi delivery' : `Spend ${fmt(prog.remaining)} more for free Nairobi delivery`}</div>
+        <div class="bb-delivery__track" aria-hidden="true"><span class="bb-delivery__fill" style="width:${prog.percent}%"></span></div></div>`;
+    }
+    stripEl.innerHTML = strip ? `<div class="bb-bag-strip">${strip}</div>` : '';
+    linesEl.innerHTML = cart.map(bagLineHtml).join('');
+    footEl.innerHTML = `<div class="bb-totals">
+        <div class="bb-totals__row"><span>Subtotal</span><span>${fmt(subtotal)}</span></div>
+        <div class="bb-totals__row"><span>Delivery</span><span>Worked out at checkout</span></div></div>
+      <a class="bb-button bb-button--primary bb-button--block" id="bagCheckout" href="/checkout">Checkout \u00b7 ${fmt(subtotal)}</a>
+      <button type="button" class="bb-button bb-button--text bb-button--block" data-dialog-close>Continue shopping</button>`;
+    BBBadges.setCheckoutBlocked(document.getElementById('bagCheckout'), BBBadges.bagBlocked(cart));
   }
 
   function addToCart() {
@@ -956,6 +953,17 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     saveCart();
     showToast('Added to bag');
   }
+
+  document.addEventListener('click', e => {
+    const b = e.target.closest('#bagLines [data-act]');
+    if (!b) return;
+    const key = b.dataset.key, act = b.dataset.act;
+    if (act === 'rm') removeFromCart(key);
+    else changeQty(key, act === 'inc' ? 1 : -1);
+    const again = Array.from(document.querySelectorAll('#bagLines [data-act]')).find(x => x.dataset.key === key && x.dataset.act === act && !x.disabled);
+    const next = again || document.querySelector('#bagLines [data-act]') || document.querySelector('#bagPanel [data-dialog-close]');
+    if (next) next.focus();
+  });
 
   function showToast(msg) {
     const t = document.getElementById('toast');
@@ -1277,6 +1285,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   }
 
   function updateVariantUI() {
+    updateVariantUICore();
+    if (window.BBLook) BBLook.syncBar();
+  }
+
+  function updateVariantUICore() {
     if (!resolvedVariant) return;
     const effectivePrice = resolvedVariant.price_override ?? product.price;
     const stock          = resolvedVariant.stock_quantity ?? 0;
@@ -1522,6 +1535,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
             ${p.price ? 'Order via WhatsApp' : 'Enquire via WhatsApp'}
           </button>`}
         </div>
+        <div id="look-entry"></div>
 
         ${renderAccordion(p)}
       </div>
@@ -1542,12 +1556,26 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
   }
 
+  // The WhatsApp message, shared by the single-product button and Buy the Look.
+  // lines = [{ name, suffix, price }]; opts.lookName makes it a look order with a total.
+  function waMessage(lines, opts) {
+    const item = l => `*${l.name}${l.suffix ? ` (${l.suffix})` : ''}* \u2013 ${l.price ? fmt(l.price) : 'price on enquiry'}`;
+    if (opts && opts.lookName) {
+      const total = lines.reduce((n, l) => n + (l.price || 0), 0);
+      return `Hi Beyond Beauty KE! \uD83D\uDC4B\n\nI'd like to order this look (${opts.lookName}):\n${lines.map(l => '\u2022 ' + item(l)).join('\n')}\n\nTotal: ${fmt(total)}\n\nAre these available?`;
+    }
+    return `Hi Beyond Beauty KE! \uD83D\uDC4B\n\nI'm interested in:\n${lines.map(item).join('\n')}\n\nIs it available?`;
+  }
+
+  function openWhatsAppMessage(msg) {
+    window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank');
+  }
+
   function openWhatsApp() {
     if (!product) return;
     const price = resolvedVariant ? (resolvedVariant.price_override ?? product.price) : product.price;
-    const variantSuffix = resolvedVariant?.length ? ` (${resolvedVariant.length}")` : resolvedVariant?.colour ? ` (${resolvedVariant.colour})` : '';
-    const priceStr = price ? fmt(price) : 'price on enquiry';
-    const msg = encodeURIComponent(`Hi Beyond Beauty KE! \uD83D\uDC4B\n\nI'm interested in:\n*${product.name}${variantSuffix}* \u2013 ${priceStr}\n\nIs it available?`);
+    const suffix = resolvedVariant?.length ? `${resolvedVariant.length}"` : (resolvedVariant?.colour || '');
+    const msg = waMessage([{ name: product.name, suffix, price }]);
     if (window.bbTrack) {
       bbTrack('whatsapp_lead', {
         source: 'product_page',
@@ -1555,10 +1583,23 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         value: (typeof product !== 'undefined') ? (Number(product.price) || 0) : 0
       });
     }
-    window.open(`https://wa.me/${WA_NUMBER}?text=${msg}`, '_blank');
+    openWhatsAppMessage(msg);
   }
 
-  // ── YOU MIGHT ALSO LIKE ──
+  // What Buy the Look (js/look.js) needs from this page
+  window.BBPage = {
+    get product() { return product; },
+    get variant() { return resolvedVariant; },
+    get cart() { return cart; },
+    addLine(line) {
+      const existing = line.sku ? cart.find(i => i.sku === line.sku) : cart.find(i => !i.sku && i.id === line.id);
+      if (existing) existing.qty += line.qty || 1; else cart.push(line);
+    },
+    saveCart,
+    openBag: openCartPanel,
+    addToCart, openWhatsApp, waMessage, openWhatsAppMessage,
+  };
+
   async function loadSimilar(currentProduct) {
     try {
       const res = await fetch(`/api/products?cards=1&category=${currentProduct.category}`);
@@ -1607,6 +1648,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       }
       initVariants(id);
       loadSimilar(p);
+      if (window.BBLook) BBLook.init(p.id); // after first render, so the look never delays the page
     } catch {
       document.getElementById('productWrap').innerHTML =
         '<p style="padding:60px 0;text-align:center;color:var(--mid)">Product not found. <a href="/" style="color:var(--black)">\u2190 Back to shop</a></p>';
@@ -1663,24 +1705,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 </script>
 
 <!-- Cart Panel -->
-<div class="cart-overlay" id="cartOverlay" onclick="closeCartPanel()"></div>
-<div class="cart-panel" id="cartPanel">
-  <div class="cart-header">
-    <span></span>
-    <span class="cart-header-title">Cart</span>
-    <button class="cart-close" onclick="closeCartPanel()">
-      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
-    </button>
-  </div>
-  <div class="cart-items" id="cartItemsEl"></div>
-  <div class="cart-footer" id="cartFooter" style="display:none">
-    <div class="cart-totals">
-      <div class="cart-total-row"><span>Subtotal</span><span id="cartSubtotal">KSh 0</span></div>
-      <div class="cart-total-row"><span>Delivery</span><span id="cartDelivery">KSh 350</span></div>
-      <div class="cart-total-row grand"><span>Total</span><span id="cartGrand">KSh 0</span></div>
+<div class="bb bb-layer" id="bagLayer" hidden>
+  <div class="bb-scrim" data-dialog-close></div>
+  <div class="bb-panel" id="bagPanel" role="dialog" aria-modal="true" aria-labelledby="bagTitle">
+    <div class="bb-panel-head">
+      <h2 id="bagTitle">Your bag (0)</h2>
+      <button type="button" class="bb-icon-btn" data-dialog-close aria-label="Close bag"><svg class="bb-icon" aria-hidden="true" viewBox="0 0 24 24"><line x1="5" y1="5" x2="19" y2="19"/><line x1="19" y1="5" x2="5" y2="19"/></svg></button>
     </div>
-    <p class="cart-delivery-msg" id="cartDeliveryMsg"></p>
-    <a href="/checkout" class="cart-checkout-btn">Proceed to Checkout</a>
+    <div id="bagStrip"></div>
+    <div class="bb-bag__lines" id="bagLines"></div>
+    <div class="bb-bag__foot" id="bagFoot" hidden></div>
   </div>
 </div>
 </body>

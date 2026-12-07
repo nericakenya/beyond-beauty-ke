@@ -1,5 +1,7 @@
 # Buy the Look — Implementation Plan (product page, V1)
 
+**Status (7 Dec 2026):** Phase 0 done. Phases 1 (delivery setting only), 2, 3 and 4 are built and tested against fixture data on branch `feature/buy-the-look`; checkout look tracking from Phase 5 is in. Waiting on Janet: the Looks table in Airtable, the test looks, and the free-delivery decision (spec section 4). Order Items → Look is dropped from V1 (spec section 5).
+
 Work in this order. Stop at each **checkpoint** and show Janet the result before moving on. Keep every change behind Preview status until Janet says go live.
 
 ## Phase 0 — Explore and confirm (no code changes)

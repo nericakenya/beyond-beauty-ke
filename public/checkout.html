@@ -1144,7 +1144,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       bbTrack('purchase', {
         transaction_id: 'BB-' + Date.now(),
         value: total,
-        num_items: cart.length
+        num_items: cart.length,
+        // Buy the Look: which look(s) any line came from (set when a line is added from the look sheet)
+        look_ids: cart.map(function (i) { return i.look_id; }).filter(function (id, n, all) { return id && all.indexOf(id) === n; })
       });
     }
     window.open('https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(buildMessage()), '_blank');

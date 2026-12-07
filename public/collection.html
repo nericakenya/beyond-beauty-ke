@@ -248,6 +248,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 </style>
 <link rel="stylesheet" href="/css/badges.css?v=1">
 <script src="/js/badges.js?v=1"></script>
+<script src="/js/delivery.js?v=1"></script>
 </head>
 <body>
 <!-- Google Tag Manager (noscript) -->
@@ -773,7 +774,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     footer && (footer.style.display = 'block');
     // Sold-out lines are left out of the totals and block checkout until removed
     const subtotal = BBBadges.payableLines(cart).reduce((s, i) => s + i.price * i.qty, 0);
-    const delivery = subtotal >= 7500 || !subtotal ? 0 : 350;
+    const delivery = BBDelivery.fee(subtotal);
     BBBadges.setCheckoutBlocked(document.querySelector('.cart-checkout-btn'), BBBadges.bagBlocked(cart));
     const grand = subtotal + delivery;
     el.innerHTML = cart.map(i => {
@@ -796,7 +797,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     document.getElementById('cartSubtotal').textContent = fmt(subtotal);
     document.getElementById('cartDelivery').textContent = delivery === 0 ? 'Free' : fmt(delivery);
     document.getElementById('cartGrand').textContent = fmt(grand);
-    document.getElementById('cartDeliveryMsg').textContent = delivery === 0 ? 'You qualify for free Nairobi delivery!' : `Add ${fmt(7500 - subtotal)} more for free Nairobi delivery`;
+    document.getElementById('cartDeliveryMsg').textContent = delivery === 0 ? 'You qualify for free Nairobi delivery!' : `Add ${fmt(BBDelivery.progress(subtotal).remaining)} more for free Nairobi delivery`;
   }
 
   function showToast(msg) {

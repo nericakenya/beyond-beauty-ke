@@ -218,6 +218,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 </style>
 <link rel="stylesheet" href="/css/badges.css?v=1">
 <script src="/js/badges.js?v=1"></script>
+<script src="/js/delivery.js?v=1"></script>
 </head>
 <body>
 <!-- Google Tag Manager (noscript) -->
@@ -749,9 +750,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
   function fmt(p) { return 'KSh ' + p.toLocaleString('en-KE'); }
 
-  // Delivery pricing — keep in sync with routes/orders.js
-  const DELIVERY_FEES  = { nairobi: 350, metro: 450, outside: 500 };
-  const FREE_DELIVERY_FROM = { nairobi: 7500, metro: 10500, outside: null }; // null = never free
+  // Delivery pricing — one shared setting (public/js/delivery.js), also read by routes/orders.js
+  const DELIVERY_FEES  = BBDelivery.FEES;
+  const FREE_DELIVERY_FROM = BBDelivery.FREE_FROM; // null = never free
   const ZONE_LABELS    = { nairobi: 'Nairobi', metro: 'Greater Nairobi', outside: 'Rest of Kenya' };
   // Zones are straight-line distance from the I&M Bank Tower, Kenyatta Avenue
   const CITY_CENTRE    = { lat: -1.2847, lng: 36.820284 };

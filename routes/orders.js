@@ -3,8 +3,8 @@ const router = express.Router();
 const { pool } = require('../database');
 const adminAuth = require('../middleware/adminAuth');
 
-const DELIVERY_FEES = { nairobi: 350, metro: 450, outside: 500 };
-const FREE_DELIVERY_FROM = { nairobi: 7500, metro: 10500, outside: null }; // null = never free
+// Fees and free-delivery thresholds live in one place, shared with the website
+const { FEES: DELIVERY_FEES, FREE_FROM: FREE_DELIVERY_FROM } = require('../public/js/delivery');
 
 function generateOrderNumber() {
   return 'BB' + Date.now().toString(36).toUpperCase();

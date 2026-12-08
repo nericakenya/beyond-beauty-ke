@@ -365,3 +365,9 @@ Sales per colour come from Airtable **Order Items** (`tblpswAq35mO9IC4L`): Varia
 - Tests: `scripts/test-home-rails.js` (phone, tablet, web).
 
 **Still open:** the real category photos (the model photos are placeholders), hero A/B on desktop (hero unchanged), and a visual check of the tablet and desktop Home on real devices.
+
+## 17. Phase 7 status: cleanup (8 Dec, branch `feature/v2-foundations`)
+
+- **Dead CSS removed from the pages:** 535 rules that no longer match anything (old header, drawer, footer, cart panel, filter bar, page hero, old product card, mega-menu and search styles in `index.html`, `collection.html`, `product.html`): about 52 KB less CSS across the three pages. Done with `scripts/prune-unused-css.py` (dry run by default, `--apply` to rewrite; a rule goes only when every class or id it names appears nowhere in the page, the shared scripts or the partials). Thriftly styles are untouched.
+- **Checked:** full-page screenshots of home, shop, a category page, two product pages, checkout and saved at phone and desktop widths are pixel-identical before and after (the one phone home difference was the hero still loading on a cold start); all test suites pass.
+- **Not done, on purpose:** `fonts.css` is still not linked (the pages use Jost 300 and 700, which the self-hosted files lack); Thriftly's own header and checkout stay as they are; `look.css` still holds the Buy the Look styles it needs.

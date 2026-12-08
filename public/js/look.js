@@ -104,11 +104,25 @@
     document.body.classList.add('has-buybar');
 
     // Show the bar while the main Add to Bag block is off screen
-    const target = document.querySelector('.action-stack');
+    // "Off screen" means not visible to the shopper: scrolled above the sticky header and breadcrumbs
+    // (buttons hidden behind them count as gone), or below the fold. Checked on every scroll, so the
+    // bar is back the moment the buttons leave.
+    const check = () => {
+      const target = document.querySelector('.action-stack');
+      if (!target) return;
+      let top = 0;
+      ['.sticky-shell', '#breadcrumb'].forEach(sel => { const e = document.querySelector(sel); if (e) { const r = e.getBoundingClientRect(); if (r.top <= top + 2 && r.bottom > top) top = r.bottom; } });
+      const r = target.getBoundingClientRect();
+      const off = r.bottom <= top + 4 || r.top >= root.innerHeight;
+      if (off !== barOffscreen) { barOffscreen = off; syncBar(); }
+    };
     barOffscreen = false;
-    if (target && 'IntersectionObserver' in root) {
-      new IntersectionObserver(es => { barOffscreen = !es[es.length - 1].isIntersecting; syncBar(); }).observe(target);
-    }
+    let raf = null;
+    const queue = () => { if (!raf) raf = requestAnimationFrame(() => { raf = null; check(); }); };
+    root.addEventListener('scroll', queue, { passive: true });
+    root.addEventListener('resize', queue);
+    root.addEventListener('orientationchange', queue);
+    check();
     syncBar();
   }
   let barOffscreen = false;

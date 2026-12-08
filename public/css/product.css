@@ -63,9 +63,9 @@
 .bb-rail .bb-section-heading { padding: 0 var(--space-16); }
 .bb-rail .bb-product-card { animation: none; }
 
-/* Colour gallery: one progress segment per colour (width = its photo count), fill = place in that colour */
-.bb .bb-progress--fill span { flex: 1 1 0; background: var(--hairline); }
-.bb .bb-progress--fill span.is-active { background: linear-gradient(to right, var(--ink) var(--fill, 0%), var(--hairline) var(--fill, 0%)); }
+/* Colour gallery: one continuous bar across every photo; the dark part is the photo you are on */
+.bb .bb-progress--run { position: relative; display: block; background: var(--hairline); overflow: hidden; }
+.bb .bb-progress--run span { position: absolute; top: 0; bottom: 0; left: 0; background: var(--ink); transition: left .2s ease, width .2s ease; }
 .bb .bb-gallery__count { letter-spacing: .08em; text-transform: uppercase; }
 .bb .bb-gallery__note { position: absolute; left: var(--space-12); right: var(--space-12); bottom: 48px; margin: 0; padding: var(--space-8) var(--space-12); background: var(--surface-inverse); color: var(--white); font-size: 12px; line-height: 16px; }
 .bb .bb-gallery__thumbs { gap: var(--space-8); padding-right: 0; }

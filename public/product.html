@@ -369,11 +369,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     const n = idx - sg.start + 1;
     const count = document.getElementById('galleryCount');
     if (count) count.textContent = `${(sg.colour || 'All').toUpperCase()} \u00b7 ${n} of ${sg.count}`;
-    document.querySelectorAll('#galleryProgress span').forEach((el, i) => {
-      const on = gallerySegs[i] === sg;
-      el.classList.toggle('is-active', on);
-      el.style.setProperty('--fill', on ? Math.round((n / sg.count) * 100) + '%' : '0%');
-    });
+    // One bar for the whole gallery: the dark part sits at this photo's place among all the photos
+    const bar = document.querySelector('#galleryProgress span');
+    if (bar) { const n = currentImages.length, pv = Math.min(perView(), n); bar.style.left = (idx / n * 100) + '%'; bar.style.width = (pv / n * 100) + '%'; }
   }
   function selectColourFromGallery(item) {
     if (!item || !item.name || selectedValues.colour === item.name) return; // the group photo keeps the last colour
@@ -422,8 +420,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
     const prog = document.getElementById('galleryProgress');
     if (prog) {
-      prog.innerHTML = gallerySegs ? gallerySegs.map(sg => `<span style="flex:${sg.count} 1 0"></span>`).join('') : images.map(() => '<span></span>').join('');
-      prog.classList.toggle('bb-progress--fill', !!gallerySegs);
+      prog.innerHTML = gallerySegs ? '<span></span>' : images.map(() => '<span></span>').join('');
+      prog.classList.toggle('bb-progress--run', !!gallerySegs);
       prog.hidden = images.length < 2;
     }
     if (gallerySegs) { updateGalleryMeta(startIdx); preloadColourHeroes(images); }

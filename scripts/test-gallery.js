@@ -42,8 +42,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failed+
   ok((await selected()) === second, 'arriving with ?colour= selects that colour');
   ok((await counter()) === `${second.toUpperCase()} · 1 of ${gal.colours[1].count}`, 'and opens on its first photo: "' + await counter() + '"');
   ok(await p.evaluate((i) => { const t = document.getElementById('galleryTrack'); return Math.abs(t.scrollLeft - t.children[i].offsetLeft) < 4; }, secondStart), 'hero is that colour’s first photo');
-  const segs = await p.evaluate(() => document.querySelectorAll('#galleryProgress span').length);
-  ok(segs === gal.colours.length + (hasGroup ? 1 : 0), 'progress bar has one segment per colour' + (hasGroup ? ' plus the group photo' : '') + ' (' + segs + ')');
+  ok(await p.evaluate(() => document.querySelectorAll('#galleryProgress span').length === 1), 'one continuous progress bar for the whole gallery');
+  const pos = () => p.evaluate(() => parseFloat(document.querySelector('#galleryProgress span').style.left));
   ok(await p.evaluate(() => document.querySelectorAll('#galleryThumbs .bb-gallery__thumb').length === document.querySelectorAll('#galleryTrack img').length && !document.querySelector('#galleryThumbs').textContent.trim()), 'thumbnails: one per photo, no labels');
   ok(await p.evaluate((n) => document.querySelectorAll('#galleryTrack img').length === n, gal.items.length), 'one strip holds every photo of every colour');
   ok(await p.evaluate(() => /, photo \d+ of \d+$/.test(document.querySelector('#galleryTrack img').alt)), 'photos have text like "Black, photo 2 of 4"');
@@ -53,8 +53,13 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failed+
   await p.click(`#sel-colour .bb-pill[data-value="${first.colour.replace(/"/g, '\\"')}"]`); await p.waitForTimeout(1200);
   ok((await counter()).startsWith(first.colour.toUpperCase() + ' · 1 of'), 'tapping a colour scrolls to its first photo: ' + await counter());
   ok(await p.evaluate((n) => document.querySelectorAll('#galleryTrack img').length === n, gal.items.length), 'other colours’ photos are still in the strip');
-  // swiping into another colour selects it
+  // the bar runs on through every photo and never restarts when the colour changes
+  const total = gal.items.length;
+  const places = [];
+  for (let i = 0; i < total; i += Math.max(1, Math.floor(total / 6))) { await scrollTo(i); places.push(await pos()); }
+  ok(places.every((v, i) => i === 0 || v > places[i - 1]), 'progress bar only moves forward across all colours (' + places.map(v => Math.round(v)).join(' → ') + '%)');
   await scrollTo(secondStart);
+  // swiping into another colour selects it
   ok((await selected()) === second, 'swiping into another colour selects it');
   ok(await p.evaluate((c) => document.querySelector('.bb-summary__title').textContent.length > 0 && /./.test(document.getElementById('price-row').textContent), second), 'title and price follow');
   // arrow keys

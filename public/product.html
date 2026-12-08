@@ -513,9 +513,54 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       .join('');
   }
 
+  // ── ACCORDION CONTENT LAYOUTS ──
+  // One formatter for every information field, so every product type reads the same way:
+  //  - lines starting - • * become bullet lists
+  //  - "Details:" opens a muted label over its list; any other short heading ("Washing", "Drying:") is a small-caps sub-heading
+  //  - a long line ending ":" is an intro sentence, the plain lines after it become the list
+  //  - everything else is a paragraph per line
+  // Material and Dimensions sit under their own muted label (left aligned, no divider).
+  const linkify = s => esc(s).replace(/\[([^\]]+)\]\((https?:\/\/[^)]+)\)/g, '<a href="$2">$1</a>');
+  const isBullet = l => /^[-•*]\s*/.test(l);
+  const unbullet = l => l.replace(/^[-•*]\s*/, '');
+
+  function richHtml(text, opts) {
+    opts = opts || {};
+    if (!text || !String(text).trim()) return '';
+    const itemHtml = t => {
+      const m = opts.pairs && t.match(/^(.+?)\s+[—–]\s+(.+)$/);
+      return m ? `<li><strong>${linkify(m[1])}</strong> ${linkify(m[2])}</li>` : `<li>${linkify(t)}</li>`;
+    };
+    let out = '';
+    String(text).split(/\n\s*\n/).forEach(block => {
+      const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+      if (opts.dropSize && lines.length === 1 && /^size\s*:/i.test(lines[0])) return;
+      let list = [], listOpen = false;
+      const flush = () => { if (list.length) out += `<ul class="bb-pdp__list${opts.pairs ? ' bb-pdp__list--pairs' : ''}">${list.join('')}</ul>`; list = []; };
+      lines.forEach((line, i) => {
+        const next = lines[i + 1];
+        if (isBullet(line)) { list.push(itemHtml(unbullet(line))); return; }
+        const heading = i === 0 && next !== undefined && (line.endsWith(':') || (line.length <= 30 && isBullet(next) && !/[.!?]$/.test(line)));
+        if (heading) {
+          const t = line.replace(/:$/, '');
+          if (line.endsWith(':') && t.length > 30) { out += `<p>${linkify(line)}</p>`; }
+          else out += /^details?$/i.test(t) ? '<div class="bb-pdp__label">Details</div>' : `<div class="bb-pdp__sub">${esc(t)}</div>`;
+          listOpen = line.endsWith(':');
+          return;
+        }
+        if (listOpen) { list.push(itemHtml(line)); return; }
+        flush(); out += `<p>${linkify(line)}</p>`;
+      });
+      flush();
+    });
+    return out;
+  }
+
+  const field = (label, text) => (text && text.trim()) ? `<div class="bb-pdp__field"><span class="bb-pdp__label">${label}</span>${richHtml(text)}</div>` : '';
+
   // Delivery & Returns: the rates come from the one shared setting (js/delivery.js)
   function deliveryReturnsHtml(p) {
-    if (p.returns_override) return fieldHtml(p.returns_override);
+    if (p.returns_override) return richHtml(p.returns_override);
     const F = BBDelivery.FEES, FREE = BBDelivery.FREE_FROM, k = n => 'KSh ' + n.toLocaleString('en-KE');
     const zone = (name, fee, text, note) => `<div class="bb-zone"><div class="bb-zone__row"><span>${name}</span><span>${k(fee)}</span></div><p>${text}</p>${note ? `<p class="bb-zone__note">${note}</p>` : ''}</div>`;
     return `<div class="bb-zones">
@@ -524,27 +569,42 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       ${zone('Rest of Kenya', F.outside, 'Processed within 48 hours on business days.', 'The full order amount must be paid before dispatch.')}
     </div>
     <p class="bb-pdp__muted">Delivery fees are confirmed from the location you enter at checkout. If anything is wrong, contact us within 24 hours of delivery and we will offer an exchange or store credit.</p>
-    <a class="bb-button bb-button--text" href="/policies/delivery-refund" style="align-self:center">Delivery &amp; refund policy</a>`;
+    <a class="bb-button bb-button--text" href="/policies/delivery-refund" style="align-self:flex-start">Delivery &amp; refund policy</a>`;
   }
 
   function accordionItem(key, title, contentHtml) {
     return `<details class="bb-accordion__item" id="${key}"><summary class="bb-accordion__trigger"><span class="bb-accordion__title">${title}</span><span class="bb-accordion__sign" aria-hidden="true"></span></summary><div class="bb-accordion__body">${contentHtml}</div></details>`;
   }
 
-  // Product details: tags, description, then Material and Dimensions as rows
+  // Product details: tags, description (with its Details list), then Material and Dimensions
   function detailsHtml(p) {
-    const row = (label, text) => (text && text.trim()) ? `<div class="bb-pdp__row"><span>${label}</span><span>${fieldHtml(text)}</span></div>` : '';
-    const rows = row('Material', p.materials) + row('Dimensions', p.dimensions);
-    return BBBadges.tagsHtml(p) + descriptionHtml(p.description) + (rows ? `<div class="bb-pdp__rows">${rows}</div>` : '');
+    const hasDims = !!(p.dimensions && p.dimensions.trim());
+    return BBBadges.tagsHtml(p) + (richHtml(p.description, { dropSize: hasDims }) || '<p>No details available.</p>') + field('Material', p.materials) + field('Dimensions', p.dimensions);
   }
 
+  // Care & Maintenance. Hair extensions keep their care routine in the hair concerns field (when it is
+  // not already in the care text), so it shows here rather than under Concerns & Benefits.
+  const norm = t => (t || '').replace(/\s+/g, ' ').trim();
+  function careText(p) {
+    const parts = [p.care_instructions, p.hair_care];
+    const skin = (p.skin_concerns_and_benefits || '').trim();
+    const hair = (p.hair_concerns_and_benefits || '').trim();
+    if (hair && !skin && !norm(parts.filter(Boolean).join(' ')).includes(norm(hair))) parts.push(hair);
+    return parts.filter(Boolean).join('\n\n');
+  }
+  function concernsText(p) {
+    const skin = (p.skin_concerns_and_benefits || '').trim();
+    return skin ? [skin, p.hair_concerns_and_benefits].filter(Boolean).join('\n\n') : '';
+  }
+
+  // Order: Details, Care, How to Use, Ingredients, Concerns & Benefits, Delivery. Empty sections hide.
   function renderAccordion(p) {
     const items = [accordionItem('product_details', 'Product Details', detailsHtml(p))];
-    const care = [p.care_instructions, p.hair_care].filter(Boolean).join('\n\n');
-    if (care.trim()) items.push(accordionItem('care_instructions', 'Care &amp; Maintenance', fieldHtml(care)));
-    [['how_to_use', 'How to Use', p.how_to_use], ['ingredients', 'Ingredients', p.ingredients],
-     ['concerns_and_benefits', 'Concerns &amp; Benefits', [p.skin_concerns_and_benefits, p.hair_concerns_and_benefits].filter(Boolean).join('\n\n')]]
-      .forEach(([key, title, text]) => { if (text && text.trim()) items.push(accordionItem(key, title, fieldHtml(text))); });
+    const care = careText(p);
+    if (care.trim()) items.push(accordionItem('care_instructions', 'Care &amp; Maintenance', richHtml(care)));
+    [['how_to_use', 'How to Use', p.how_to_use, {}], ['ingredients', 'Ingredients', p.ingredients, { pairs: true }],
+     ['concerns_and_benefits', 'Concerns &amp; Benefits', concernsText(p), {}]]
+      .forEach(([key, title, text, o]) => { if (text && text.trim()) items.push(accordionItem(key, title, richHtml(text, o))); });
     items.push(accordionItem('delivery_and_returns', 'Delivery &amp; Returns', deliveryReturnsHtml(p)));
     return `<div class="bb-accordion">${items.join('')}</div>`;
   }

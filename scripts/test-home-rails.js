@@ -53,8 +53,10 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failed+
       ok(seq.every((v, i) => v === i), `${label}: ${track} tapping dots 1…${n} lights each in turn (${seq.join(',')})`);
       // real swipe from the first page
       await p.click(`#${dots} button:nth-child(1)`); await p.waitForTimeout(900);
-      const startX = await p.evaluate((t) => { const r = document.getElementById(t).getBoundingClientRect(); return r.left + r.width * 0.8; }, track);
-      const y = await p.evaluate((t) => { const r = document.getElementById(t).getBoundingClientRect(); return Math.min(Math.max(r.top + 120, 60), innerHeight - 60); }, track);
+      // swipe over the card names (not over a photo, which swipes its own pictures)
+      await p.evaluate((t) => document.querySelector('#' + t + ' .bb-product-card__name').scrollIntoView({ block: 'center' }), track);
+      await p.waitForTimeout(300);
+      const [startX, y] = await p.evaluate((t) => { const names = [...document.querySelectorAll('#' + t + ' .bb-product-card__name')].map(n => n.getBoundingClientRect()).filter(r => r.left > 100 && r.right < innerWidth); const r = names[0] || document.querySelector('#' + t + ' .bb-product-card__name').getBoundingClientRect(); return [r.left + r.width / 2 + 40, r.top + r.height / 2]; }, track);
       if (mobile) {
         const cdp = await c.newCDPSession(p);
         await cdp.send('Input.synthesizeScrollGesture', { x: startX, y, xDistance: -200, speed: 800, gestureSourceType: 'touch' });

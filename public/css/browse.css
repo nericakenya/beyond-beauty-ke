@@ -114,9 +114,6 @@
 /* A 6px dot with a finger-sized tap area */
 .hs-carousel__dot, .hs-collections__dot { position: relative; }
 .hs-carousel__dot::after, .hs-collections__dot::after { content: ""; position: absolute; inset: -12px -5px; }
-/* On a rail a sideways swipe moves the rail, never the card's own photos (those swipe on the shop grid) */
-.hs-carousel__track .bb-product-card__media--swipe { overflow: clip; scroll-snap-type: none; }
-.hs-carousel__track .bb-product-card .bb-progress { visibility: hidden; }
 
 /* Shop by category (Home V1): 2 across on phones, 4 across from tablet up */
 .bb-cats { max-width: 1280px; margin: 0 auto; padding: var(--space-32) var(--space-16) 0; }

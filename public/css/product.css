@@ -59,7 +59,17 @@
 .bb-zone p { margin: 0; color: var(--ink-muted); font-size: 13px; line-height: 19px; }
 .bb-zone .bb-zone__note { color: var(--ink); }
 
-/* Similar styles rail */
+/* Similar styles rail: the same page dots (and web arrows) as the home rails */
+.bb-rail { position: relative; }
+.bb-rail__dots { display: flex; justify-content: center; align-items: center; gap: 6px; margin-top: 18px; padding-bottom: var(--space-8); }
+.bb-rail__dot { position: relative; width: 6px; height: 6px; border-radius: 50%; background: var(--hairline); border: 0; padding: 0; cursor: pointer; }
+.bb-rail__dot.is-active { background: var(--ink); }
+.bb-rail__dot::after { content: ""; position: absolute; inset: -12px -5px; }
+.bb.bb-rail-arrows { background: transparent; position: absolute; inset: 0; pointer-events: none; display: none; }
+.bb .bb-rail-arrow { position: absolute; top: 45%; z-index: 2; pointer-events: auto; background: var(--surface); border: 1px solid var(--hairline); }
+.bb-rail-arrow--prev { left: 20px; } .bb-rail-arrow--next { right: 20px; }
+.bb-rail-arrow:disabled { opacity: 0; pointer-events: none; }
+@media (min-width: 1024px) { .bb.bb-rail-arrows { display: block; } .bb-rail__dots { display: none; } }
 .bb-rail .bb-section-heading { padding: 0 var(--space-16); }
 .bb-rail .bb-product-card { animation: none; }
 

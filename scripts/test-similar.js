@@ -20,6 +20,11 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failed+
   ok(cards.every(c => !c.sold_out), 'in-stock styles come first');
   const prices = cards.map(c => c.price);
   ok(prices.every(v => v >= cur.price / 2 && v <= cur.price * 2), `prices sit within half to double (${cur.price}: ${prices.join(', ')})`);
+  const dots = await p.evaluate(() => [...document.querySelectorAll('#alsoLikeDots button')].map(b => b.classList.contains('is-active')));
+  ok(dots.length >= 2 && dots[0] && dots.filter(Boolean).length === 1, `the rail has page dots, first one lit (${dots.length})`);
+  await p.evaluate(() => document.getElementById('alsoLikeGrid').scrollIntoView({ block: 'center' }));
+  await p.click('#alsoLikeDots button:last-child'); await p.waitForTimeout(1000);
+  ok(await p.evaluate(() => { const d = [...document.querySelectorAll('#alsoLikeDots button')]; return d[d.length - 1].classList.contains('is-active'); }), 'tapping the last dot lights it');
   // discounted products are ranked like any other, by their current price
   const ranked = await p.evaluate(([c, all]) => pickSimilar(c, all).map(x => x.card_key || x.id), [cur, feed]);
   const sale = feed.find(f => f.sub_slug === 'bags-wallets' && f.original_price && f.original_price > f.price && !f.sold_out && (f.style_key || f.id) !== (cur.style_key || cur.id));

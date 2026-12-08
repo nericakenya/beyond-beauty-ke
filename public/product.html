@@ -136,6 +136,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <link rel="stylesheet" href="/css/product.css">
 <script src="/js/badges.js?v=1"></script>
 <script src="/js/card.js"></script>
+<script src="/js/carousel.js?v=1"></script>
 <script src="/js/sheets.js"></script>
 <script src="/js/delivery.js?v=1"></script>
 <script src="/js/look.js?v=1"></script>
@@ -163,6 +164,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 <section class="bb bb-rail" id="alsoLike" hidden>
   <div class="bb-section-heading"><span class="bb-eyebrow">You may also like</span><h2>Similar styles</h2></div>
   <div class="bb-rail__track" id="alsoLikeGrid"></div>
+  <div class="bb-rail__dots" id="alsoLikeDots"></div>
 </section>
 
 <!--include:footer-->
@@ -1086,6 +1088,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       }
 
       document.getElementById('alsoLike').hidden = false;
+      if (!grid._dots) { grid._dots = true; BBCarousel.init(grid, document.getElementById('alsoLikeDots'), { dotClass: 'bb-rail__dot', arrows: true }); }
+      else if (grid._bbCarouselRebuild) grid._bbCarouselRebuild();
     } catch { /* silent fail */ }
   }
 

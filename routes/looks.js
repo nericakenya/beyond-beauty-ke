@@ -143,6 +143,7 @@ function resolveLooks({ lookRecords, productId, preview, today, productsById, va
 
     const viewed = items.find(i => i.productId === productId);
     if (!viewed) continue;                                              // this product is not in the look
+    if (f['Hero Page Only'] && !(f['Hero Product'] || []).includes(productId)) continue; // ticked: only the hero product's page shows it
     // One product listed twice (two colours of it) keeps only the viewed one's row
     const seen = new Set();
     const unique = items.filter(i => {

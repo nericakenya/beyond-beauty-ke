@@ -36,6 +36,11 @@ const onEar = run([l1], 'pEar')[0];
 assert.equal(onEar.items[0].productId, 'pEar'); assert.equal(onEar.items[0].isViewedProduct, true);
 assert.equal(run([l1], 'pSoon').length, 0);
 
+// "Hero Page Only": shown on the hero product's page and nowhere else, even on other items' pages
+const hp = look('hp', 'Live', ['vBag', 'vEar'], { hero: ['pBag'], fields: { 'Hero Page Only': true } });
+assert.equal(run([hp], 'pBag').length, 1);
+assert.equal(run([hp], 'pEar').length, 0);
+
 // Sizes: dropdown, sizes sorted, stock summed, no sku until chosen; sold-out size kept at 0
 const ring = run([l1])[0].items.find(i => i.productId === 'pRing');
 assert.equal(ring.needsSize, true); assert.equal(ring.sku, null);

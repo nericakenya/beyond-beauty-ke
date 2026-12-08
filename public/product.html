@@ -1037,13 +1037,35 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     addToCart, openWhatsApp, waMessage, openWhatsAppMessage,
   };
 
+  // Similar styles: same sub-category first, then the rest of the category. Within each, products in
+  // stock come first, then those within half to double this price, then the closest in price. Sale and
+  // discounted products count like any other (their current price is what is compared). One card per
+  // style, never the style being viewed. Ties keep the shop's own order.
+  function pickSimilar(cur, all) {
+    const price = Number(cur.price) || 0;
+    const seen = new Set([cur.style_key || cur.id]);
+    const pool = [];
+    all.forEach((p, i) => {
+      const key = p.style_key || p.id;
+      if (p.id === cur.id || seen.has(key) || p.is_active === false) return;
+      seen.add(key);
+      const pr = Number(p.price) || 0;
+      const out = p.sold_out || p.in_stock === false ? 1 : 0;
+      const band = price && pr ? (pr >= price / 2 && pr <= price * 2 ? 0 : 1) : 1;
+      const dist = price && pr ? Math.abs(Math.log(pr / price)) : 99;
+      pool.push({ p, i, k: [cur.sub_slug && p.sub_slug === cur.sub_slug ? 0 : 1, out, band, dist] });
+    });
+    pool.sort((a, b) => { for (let n = 0; n < 4; n++) if (a.k[n] !== b.k[n]) return a.k[n] - b.k[n]; return a.i - b.i; });
+    return pool.map(x => x.p);
+  }
+
   async function loadSimilar(currentProduct) {
     try {
       const res = await fetch(`/api/products?cards=1&category=${currentProduct.category}`);
       const all = await res.json();
       // This style's other colours are already in the colour row above — leave them out,
       // and keep colours of any one style apart in the row of four.
-      const similar = spaceOutStyles(all.filter(p => p.id !== currentProduct.id)).slice(0, 4);
+      const similar = pickSimilar(currentProduct, all).slice(0, 6);
       if (!similar.length) return;
 
       const grid = document.getElementById('alsoLikeGrid');

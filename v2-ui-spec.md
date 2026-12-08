@@ -352,3 +352,15 @@ Sales per colour come from Airtable **Order Items** (`tblpswAq35mO9IC4L`): Varia
 - `lib/gallery.js` (ordering, group photo, missing colours; unit-tested), `routes/products.js` (`gallery` in `GET /api/products/:id`, sales lookup), `public/product.html` + `public/css/product.css`, `public/js/look.js` (buy bar photo follows the colour).
 - API: `gallery = { items:[{thumb,full,colour|null,group}], colours:[{colour,count,first}], missing:[…], order:[…] }`. `images` and `colours` stay for older callers.
 - Tests: `scripts/test-gallery.js`.
+
+## 16. Phase 6 status: Home V1 (8 Dec, branch `feature/v2-foundations`, in progress)
+
+**Built so far**
+- **Section order on Home** (Buy the Look left out): hero (unchanged), category row, Bestsellers, Join the List, collections ("Everyone's Talking About"), **order / pay / delivery strip** (Order on WhatsApp · Pay with M-Pesa · Delivery across Kenya, black, three across), then **"Bag these beauties · Before Its Too Late"** (the Low Stock rail, kept as decided on 8 Dec), then the Thriftly banner (untouched) and the shop grid.
+- **Rail dots** (`public/js/carousel.js`, `BBCarousel`): one dot per place the rail can rest (each card's left edge, then the very end); a swipe moves one card and one dot, the last dot lights at the end, tapping a dot goes there (finger-sized tap area), dots rebuild on resize and when a hidden section is shown. Used by Bestsellers, Before Its Too Late and the collections rail. The old dots counted "pages of 3" and did not match what a swipe does.
+- **A swipe on a rail card's photo now moves the rail**, not the card's own photos (those still swipe on the shop grid); the hidden photo dots are not shown on rails.
+- Tests: `scripts/test-home-rails.js`.
+
+**Still open in Phase 6**
+- "Shop by category" tiles (Fashion, Beauty, Accessories, Home) from the canvas have no live data or photos; the existing collections rail holds that slot until you choose four photos.
+- Tablet and desktop Home layouts (hero stays as is).

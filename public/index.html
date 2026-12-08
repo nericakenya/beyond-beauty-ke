@@ -729,6 +729,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <link rel="stylesheet" href="/css/saved.css">
 <script src="/js/badges.js?v=1"></script>
 <script src="/js/card.js"></script>
+<script src="/js/carousel.js?v=1"></script>
 <script src="/js/sheets.js"></script>
 <script src="/js/delivery.js?v=1"></script>
 </head>
@@ -776,17 +777,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   </div>
 </section>
 
-<section class="hs-carousel" id="hsCarousel3" style="display:none">
-  <div class="hs-collections__head">
-    <p class="hs-collections__eyebrow" id="hsEyebrow3"></p>
-    <h2 class="hs-collections__headline" id="hsHeadline3"></h2>
-  </div>
-  <div class="hs-carousel__track bb" id="hsTrack3"></div>
-  <div class="hs-carousel__dots" id="hsDots3"></div>
-</section>
-
-<hr class="hs-divider" id="hsDivider3" style="display:none">
-
 <section class="hs-collections" id="hsCollections2" style="display:none">
   <div class="hs-collections__head">
     <p class="hs-collections__eyebrow" id="hs2Eyebrow"></p>
@@ -794,6 +784,24 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   </div>
   <div class="hs-collections__track" id="hs2Track"></div>
   <div class="hs-collections__dots" id="hs2Dots"></div>
+</section>
+
+<!-- Reassurance strip (V1): shown with the home sections. Its id keeps the old divider's name so the existing show/hide code covers it. -->
+<div class="bb" id="hsDivider3" style="display:none">
+  <ul class="bb-trust" aria-label="How to order">
+    <li><svg class="bb-icon" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><path d="M3 21l1.65-4.9A8.5 8.5 0 1 1 8 19.4L3 21Z"/><path d="M9 8.5c0 3.5 3 6.5 6.5 6.5l1-1.5-2-1-1 .8c-1-.4-2-1.4-2.4-2.4l.8-1-1-2L9 8.5Z"/></svg>Order on WhatsApp</li>
+    <li><svg class="bb-icon" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><rect x="7" y="2" width="10" height="20" rx="1"/><line x1="11" y1="18" x2="13" y2="18"/></svg>Pay with M-Pesa</li>
+    <li><svg class="bb-icon" aria-hidden="true" width="24" height="24" viewBox="0 0 24 24"><rect x="1" y="6" width="14" height="11"/><path d="M15 10h4l3 3v4h-7z"/><circle cx="6" cy="18.5" r="1.8"/><circle cx="18" cy="18.5" r="1.8"/></svg>Delivery across Kenya</li>
+  </ul>
+</div>
+
+<section class="hs-carousel" id="hsCarousel3" style="display:none">
+  <div class="hs-collections__head">
+    <p class="hs-collections__eyebrow" id="hsEyebrow3"></p>
+    <h2 class="hs-collections__headline" id="hsHeadline3"></h2>
+  </div>
+  <div class="hs-carousel__track bb" id="hsTrack3"></div>
+  <div class="hs-carousel__dots" id="hsDots3"></div>
 </section>
 
 <div class="bb" id="pageHeroWrap"><div class="bb-page-header" id="pageHero" style="display:none"><h1 class="bb-page-header__title" id="heroTitle">Shop all</h1></div></div>
@@ -1678,23 +1686,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     const track = document.getElementById('hsTrack1');
     track.innerHTML = section.products.map((p, i) => BBCard.html(p, { eager: i < 2 })).join('');
 
-    const dotsWrap = document.getElementById('hsDots1');
-    const pageCount = Math.ceil(section.products.length / 3);
-    dotsWrap.innerHTML = pageCount > 1
-      ? Array.from({ length: pageCount }, (_, i) => `<button class="hs-carousel__dot${i === 0 ? ' is-active' : ''}" aria-label="Go to page ${i + 1}" onclick="hsScrollToPage1(${i})"></button>`).join('')
-      : '';
-
-    track.onscroll = () => {
-      const page = Math.round(track.scrollLeft / track.clientWidth);
-      dotsWrap.querySelectorAll('.hs-carousel__dot').forEach((el, idx) => el.classList.toggle('is-active', idx === page));
-    };
+    BBCarousel.init(track, document.getElementById('hsDots1'), { dotClass: 'hs-carousel__dot' });
 
     document.getElementById('hsCarousel1').style.display = activeCategory === 'all' ? '' : 'none';
-  }
-
-  function hsScrollToPage1(page) {
-    const track = document.getElementById('hsTrack1');
-    track.scrollTo({ left: page * track.clientWidth, behavior: 'smooth' });
   }
 
   BBCard.bind(document.getElementById('hsTrack3'), cardOpts(() => hsCarousel3Products));
@@ -1707,24 +1701,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     const track = document.getElementById('hsTrack3');
     track.innerHTML = section.products.map((p, i) => BBCard.html(p, { eager: i < 2 })).join('');
 
-    const dotsWrap = document.getElementById('hsDots3');
-    const pageCount = Math.ceil(section.products.length / 3);
-    dotsWrap.innerHTML = pageCount > 1
-      ? Array.from({ length: pageCount }, (_, i) => `<button class="hs-carousel__dot${i === 0 ? ' is-active' : ''}" aria-label="Go to page ${i + 1}" onclick="hsScrollToPage3(${i})"></button>`).join('')
-      : '';
-
-    track.onscroll = () => {
-      const page = Math.round(track.scrollLeft / track.clientWidth);
-      dotsWrap.querySelectorAll('.hs-carousel__dot').forEach((el, idx) => el.classList.toggle('is-active', idx === page));
-    };
+    BBCarousel.init(track, document.getElementById('hsDots3'), { dotClass: 'hs-carousel__dot' });
 
     document.getElementById('hsCarousel3').style.display = activeCategory === 'all' ? '' : 'none';
     document.getElementById('hsDivider3').style.display = activeCategory === 'all' ? '' : 'none';
-  }
-
-  function hsScrollToPage3(page) {
-    const track = document.getElementById('hsTrack3');
-    track.scrollTo({ left: page * track.clientWidth, behavior: 'smooth' });
   }
 
   function renderHsCollections2(section) {
@@ -1746,24 +1726,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       `;
     }).join('');
 
-    const dotsWrap = document.getElementById('hs2Dots');
-    const pageCount = Math.ceil(section.collections.length / 1.5); // 1.5 cards visible per view
-    dotsWrap.innerHTML = pageCount > 1
-      ? Array.from({ length: pageCount }, (_, i) => `<button class="hs-collections__dot${i === 0 ? ' is-active' : ''}" aria-label="Go to page ${i + 1}" onclick="hs2ScrollToPage(${i})"></button>`).join('')
-      : '';
-
-    track.onscroll = () => {
-      const page = Math.round(track.scrollLeft / track.clientWidth);
-      dotsWrap.querySelectorAll('.hs-collections__dot').forEach((el, idx) => el.classList.toggle('is-active', idx === page));
-    };
+    // One dot per card position: a swipe moves one card and one dot
+    BBCarousel.init(track, document.getElementById('hs2Dots'), { dotClass: 'hs-collections__dot' });
 
     hsCollections2Loaded = true;
     document.getElementById('hsCollections2').style.display = activeCategory === 'all' ? '' : 'none';
-  }
-
-  function hs2ScrollToPage(page) {
-    const track = document.getElementById('hs2Track');
-    track.scrollTo({ left: page * track.clientWidth, behavior: 'smooth' });
   }
 
   async function loadHomepageSections() {

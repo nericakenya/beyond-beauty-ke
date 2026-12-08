@@ -40,6 +40,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failed+
 
   await open(`/product?id=${prod.id}&colour=${encodeURIComponent(second)}`);
   ok((await selected()) === second, 'arriving with ?colour= selects that colour');
+  ok(await p.evaluate(() => document.querySelector('#sel-colour .bb-variant__label').textContent.trim().toLowerCase() === 'colour'), 'the Colour label does not repeat the chosen colour');
   ok((await counter()) === `${second.toUpperCase()} · 1 of ${gal.colours[1].count}`, 'and opens on its first photo: "' + await counter() + '"');
   ok(await p.evaluate((i) => { const t = document.getElementById('galleryTrack'); return Math.abs(t.scrollLeft - t.children[i].offsetLeft) < 4; }, secondStart), 'hero is that colour’s first photo');
   ok(await p.evaluate(() => document.querySelectorAll('#galleryProgress span').length === 1), 'one continuous progress bar for the whole gallery');

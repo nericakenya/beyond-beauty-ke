@@ -632,7 +632,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       }).join('');
       const text = chosen != null ? esc(String(axisDisplay(axis, chosen))) : `choose ${axis === 'size' ? 'a size' : 'one'}`;
       const err = selectorError === axis ? `<p class="bb-pdp__err" role="alert">Choose ${axis === 'size' ? 'a size' : 'a ' + axis} to add this to your bag</p>` : '';
-      return `<div class="bb-variant" id="sel-${axis}"><div class="bb-variant__label">${label}: <span>${text}</span></div><div class="bb-variant__options">${pills}</div>${err}</div>`;
+      return `<div class="bb-variant" id="sel-${axis}"><div class="bb-variant__label">${label}${axis === 'colour' ? '' : `: <span>${text}</span>`}</div><div class="bb-variant__options">${pills}</div>${err}</div>`;
     }).join('');
   }
 

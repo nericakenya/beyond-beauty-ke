@@ -18,6 +18,9 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failed+
   g = buildGallery({ images: [im('Black', 'x.jpg'), im('Cocoa', 'y_group.jpg')], colours: ['Black', 'Cocoa'], sales: {} });
   ok(g.items[g.items.length - 1].group && g.colours.length === 1, 'a file with "group" in its name is the group photo');
 
+  g = buildGallery({ images: [im('Black', 'a.jpg'), im('All', 'b_pair.jpg'), im('Green', 'c.jpg')], colours: ['Black', 'Green'], sales: {} });
+  ok(g.items[g.items.length - 1].group && g.items.filter(i => i.group).length === 1 && g.colours.length === 2, 'a photo named "All" is the group photo');
+
   // ── in the browser ──
   const feed = await (await fetch(base + '/api/products?cards=1')).json();
   let prod = null;

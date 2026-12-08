@@ -491,11 +491,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     const thumb = strip && strip.children[idx];
     if (thumb && window.innerWidth < 1024) strip.scrollTo({ left: thumb.offsetLeft - (strip.clientWidth - thumb.offsetWidth) / 2, behavior: 'smooth' });
     const pv = perView();
-    document.querySelectorAll('#galleryProgress span').forEach((el, i) => el.classList.toggle('is-active', i >= idx && i < idx + pv));
-    const count = document.getElementById('galleryCount');
-    if (count) count.textContent = `${idx + 1} / ${n}`;
+    if (gallerySegs) {
+      updateGalleryMeta(idx);
+      if (fromUser) { hideGalleryNote(); selectColourFromGallery(currentImages[idx]); }
+    } else {
+      document.querySelectorAll('#galleryProgress span').forEach((el, i) => el.classList.toggle('is-active', i >= idx && i < idx + pv));
+      const count = document.getElementById('galleryCount');
+      if (count) count.textContent = `${idx + 1} / ${n}`;
+    }
     // Selecting a colour's photo selects that colour (shops with one strip of photos for every colour)
-    if (fromUser && !hasColourGalleries()) {
+    if (fromUser && !gallerySegs && !hasColourGalleries()) {
       const colourName = currentImages[idx]?.name;
       if (colourName && variants.length) {
         const match = variants.find(v => v.active && v.colour === colourName);
@@ -504,15 +509,22 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
   }
 
+  let progScrollUntil = 0; // while the page is scrolling the strip itself, scrolling does not pick a colour
   function switchImage(idx, instant) {
     if (!currentImages[idx]) return;
+    if (!instant) progScrollUntil = Date.now() + 800;
     const track = galleryTrackEl();
     const el = track && track.children[idx];
     if (el) track.scrollTo({ left: el.offsetLeft - track.offsetLeft, behavior: instant ? 'auto' : 'smooth' });
     setActiveImage(idx, false);
   }
-  function prevImage() { if (currentImages.length) switchImage((activeImageIdx - 1 + currentImages.length) % currentImages.length); }
-  function nextImage() { if (currentImages.length) switchImage((activeImageIdx + 1) % currentImages.length); }
+  // A tap on a thumbnail or an arrow: go there, and (colour gallery) select the colour it is in
+  function goTo(idx) {
+    switchImage(idx);
+    if (gallerySegs) { hideGalleryNote(); selectColourFromGallery(currentImages[idx]); }
+  }
+  function prevImage() { if (currentImages.length) goTo((activeImageIdx - 1 + currentImages.length) % currentImages.length); }
+  function nextImage() { if (currentImages.length) goTo((activeImageIdx + 1) % currentImages.length); }
 
   let _galleryRaf = null;
   function onGalleryScroll() {
@@ -523,8 +535,72 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       if (!track || !track.children.length) return;
       const w = track.children[0].offsetWidth || 1;
       const idx = Math.max(0, Math.min(currentImages.length - 1, Math.round(track.scrollLeft / w)));
-      if (idx !== activeImageIdx) setActiveImage(idx, true);
+      if (idx !== activeImageIdx) setActiveImage(idx, Date.now() > progScrollUntil);
     });
+  }
+
+  // ── COLOUR GALLERY ──
+  // One strip: each colour's photos in a batch (colour order), then one group photo ("ALL") last.
+  // Scrolling into another colour selects it; choosing a colour scrolls to its first photo.
+  let gallerySegs = null;      // [{ colour|null, start, count }] when the strip holds every colour
+  let spyColour = null;        // set while the strip itself is changing the colour (so we do not scroll back)
+  const galleryOf = (p) => (p && p.colours && p.colours.length > 1 && p.gallery && p.gallery.items.length ? p.gallery : null);
+  function galleryImages(g) { return g.items.map(i => ({ thumb: i.thumb, full: i.full, name: i.colour })); }
+  function buildSegs(images) {
+    const segs = [];
+    images.forEach((img, i) => {
+      const last = segs[segs.length - 1];
+      if (last && last.colour === (img.name || null)) last.count++;
+      else segs.push({ colour: img.name || null, start: i, count: 1 });
+    });
+    return segs;
+  }
+  const segOf = (idx) => (gallerySegs || []).find(sg => idx >= sg.start && idx < sg.start + sg.count) || null;
+  function photoLabel(i) {
+    if (!gallerySegs) return product ? product.name : '';
+    const sg = segOf(i);
+    if (!sg) return product ? product.name : '';
+    return `${sg.colour || 'All colours'}, photo ${i - sg.start + 1} of ${sg.count}`;
+  }
+  function updateGalleryMeta(idx) {
+    const sg = segOf(idx);
+    if (!sg) return;
+    const n = idx - sg.start + 1;
+    const count = document.getElementById('galleryCount');
+    if (count) count.textContent = `${(sg.colour || 'All').toUpperCase()} \u00b7 ${n} of ${sg.count}`;
+    document.querySelectorAll('#galleryProgress span').forEach((el, i) => {
+      const on = gallerySegs[i] === sg;
+      el.classList.toggle('is-active', on);
+      el.style.setProperty('--fill', on ? Math.round((n / sg.count) * 100) + '%' : '0%');
+    });
+  }
+  function selectColourFromGallery(item) {
+    if (!item || !item.name || selectedValues.colour === item.name) return; // the group photo keeps the last colour
+    spyColour = item.name;
+    try { selectValue('colour', item.name); } finally { spyColour = null; }
+  }
+  function showColourGallery(colour) {
+    if (!gallerySegs || !colour || spyColour === colour) return;
+    const cur = segOf(activeImageIdx);
+    if (cur && cur.colour === colour) return;                 // already inside this colour's batch
+    const sg = gallerySegs.find(x => x.colour === colour);
+    if (sg) { hideGalleryNote(); switchImage(sg.start); return; }
+    const grp = gallerySegs.find(x => x.colour === null);     // no photos of its own: the group photo
+    if (grp) { switchImage(grp.start); showGalleryNote(`No photos of ${colour} yet. Showing the photo of all colours.`); }
+  }
+  function showGalleryNote(text) { const n = document.getElementById('galleryNote'); if (n) { n.textContent = text; n.hidden = false; } }
+  function hideGalleryNote() { const n = document.getElementById('galleryNote'); if (n) n.hidden = true; }
+  function preloadColourHeroes(images) { (gallerySegs || []).forEach(sg => { const im = new Image(); im.src = images[sg.start].full; }); }
+  // Web: the thumbnail column is as tall as the hero photo and scrolls with a fade
+  function syncThumbHeight() {
+    const strip = document.getElementById('galleryThumbs'), main = document.querySelector('.bb-gallery__main');
+    if (!strip || !main) return;
+    strip.style.maxHeight = window.innerWidth >= 1024 ? main.offsetHeight + 'px' : '';
+  }
+  window.addEventListener('resize', syncThumbHeight);
+  function onGalleryKey(e) {
+    if (e.key === 'ArrowRight') { e.preventDefault(); if (activeImageIdx < currentImages.length - 1) nextImage(); }
+    else if (e.key === 'ArrowLeft') { e.preventDefault(); if (activeImageIdx > 0) prevImage(); }
   }
 
   function rebuildGallery(images, startIdx = 0) {
@@ -532,18 +608,25 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     activeImageIdx = startIdx;
     const track = galleryTrackEl();
     if (!track) return;
+    gallerySegs = galleryOf(product) ? buildSegs(images) : null;
     track.innerHTML = images.map((img, i) =>
-      `<img src="${esc(img.full)}" alt="${esc(product ? product.name : '')}"${i > 0 ? ' loading="lazy"' : ''} width="900" height="1200">`).join('');
+      `<img src="${esc(img.full)}" alt="${esc(photoLabel(i))}"${i !== startIdx && i > 0 ? ' loading="lazy"' : ''} width="900" height="1200">`).join('');
     const thumbsEl = document.getElementById('galleryThumbs');
     if (thumbsEl) {
       thumbsEl.innerHTML = images.map((img, i) => {
         const out = colourStock(img.name);
-        return `<button class="bb-gallery__thumb${out === 0 ? ' bb-gallery__thumb--sold-out' : ''}" type="button" onclick="switchImage(${i})" aria-label="Photo ${i + 1}${out === 0 ? ' (out of stock)' : ''}" aria-pressed="${i === startIdx}"><img src="${esc(img.thumb || img.full)}" alt="" width="64" height="85"></button>`;
+        return `<button class="bb-gallery__thumb${out === 0 ? ' bb-gallery__thumb--sold-out' : ''}" type="button" onclick="goTo(${i})" aria-label="${esc(photoLabel(i))}${out === 0 ? ' (out of stock)' : ''}" aria-pressed="${i === startIdx}"><img src="${esc(img.thumb || img.full)}" alt="" width="64" height="85"></button>`;
       }).join('');
       thumbsEl.hidden = images.length < 2;
     }
     const prog = document.getElementById('galleryProgress');
-    if (prog) { prog.innerHTML = images.map(() => '<span></span>').join(''); prog.hidden = images.length < 2; }
+    if (prog) {
+      prog.innerHTML = gallerySegs ? gallerySegs.map(sg => `<span style="flex:${sg.count} 1 0"></span>`).join('') : images.map(() => '<span></span>').join('');
+      prog.classList.toggle('bb-progress--fill', !!gallerySegs);
+      prog.hidden = images.length < 2;
+    }
+    if (gallerySegs) { updateGalleryMeta(startIdx); preloadColourHeroes(images); }
+    syncThumbHeight();
     const count = document.getElementById('galleryCount');
     if (count) count.hidden = images.length < 2;
     document.querySelectorAll('.bb-gallery__arrow').forEach(b => { b.hidden = images.length < 2; });
@@ -571,7 +654,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     if (!product) return;
     const colour = selectedValues.colour || null;
     const key = productSaveKey();
-    const img = currentImages[activeImageIdx] || currentImages[0];
+    const img = (gallerySegs && colour && currentImages.find(i => i.name === colour)) || currentImages[activeImageIdx] || currentImages[0];
     const price = resolvedVariant ? (resolvedVariant.price_override ?? product.price) : product.price;
     const card = { card_key: key, id: product.id, name: displayName(), colour, price, original_price: resolvedVariant ? resolvedVariant.original_price : product.original_price,
       image_url: img ? (img.thumb || img.full) : product.image_url, url: `/product?id=${product.id}${colour && product.split_colours ? '&colour=' + encodeURIComponent(colour) : ''}`, sku: resolvedVariant ? resolvedVariant.sku : null };
@@ -679,7 +762,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   }
   function useColourThumbs() { return hasColourGalleries() && product.colours.every(c => c.has_own_image); }
 
-  function showColourGallery(colour) {
+  // Fallback when the API sends no gallery: swap the strip to that colour's own photos
+  function legacyColourGallery(colour) {
     const group = colourGroup(colour);
     if (!group || !group.images.length || galleryColour === colour) return;
     galleryColour = colour;
@@ -839,7 +923,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     // Jump the photos to the selected colour. Only colours (and options with their own photo) move the
     // gallery; a size never does.
     if (hasColourGalleries()) {
-      showColourGallery(resolvedVariant.colour);
+      if (gallerySegs) showColourGallery(resolvedVariant.colour);
+      else legacyColourGallery(resolvedVariant.colour);
       const title = displayName();
       const h1 = document.querySelector('.bb-summary__title');
       if (h1) h1.textContent = title;
@@ -928,9 +1013,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
     resolvedVariant = resolveVariant() || def;
 
+    // Colour gallery: with no ?colour=, open on the first colour in gallery order that is in stock
+    const g = galleryOf(product);
+    if (g && selectedValues.colour != null && !params.get('colour')) {
+      const first = (g.order || []).find(c => colourStock(c) > 0) || (g.order || [])[0];
+      if (first && first !== selectedValues.colour) { selectedValues.colour = first; resolvedVariant = resolveVariant() || variants.find(v => v.active && v.colour === first) || resolvedVariant; }
+    }
+
     // Multi-colour products get a per-colour gallery (built in updateVariantUI).
     // Everything else keeps the single strip: product images + every active variant image.
-    const variantsWithImages = hasColourGalleries() ? [] : active.filter(v => v.images?.length > 0);
+    const variantsWithImages = g || hasColourGalleries() ? [] : active.filter(v => v.images?.length > 0);
     if (variantsWithImages.length > 0) {
       const allImages = [...(product.images || []), ...variantsWithImages.map(v => v.images[0])];
       const defImg   = resolvedVariant?.images?.[0] || null;
@@ -995,7 +1087,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     let canonical = document.querySelector('link[rel="canonical"]');
     if (!canonical) { canonical = document.createElement('link'); canonical.rel = 'canonical'; document.head.appendChild(canonical); }
     canonical.href = `${location.origin}/product?id=${encodeURIComponent(p.id)}`;
-    currentImages = p.images || [];
+    const gal = galleryOf(p);
+    const shown = gal ? galleryImages(gal) : (p.images || []);
+    currentImages = shown;
     document.title = `${p.name} · Beyond Beauty KE`;
 
     // Breadcrumbs: Shop › Category › Sub-category (the last one is the current level)
@@ -1014,7 +1108,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                       : p.cat_slug                              ? `/shop/${p.cat_slug}`
                       : `/${p.category}`;
 
-    const hasImages = p.images && p.images.length > 0;
+    const hasImages = shown.length > 0;
     const { soldOut, comingSoon } = BBBadges.productState(p);
 
     const priceHtml = p.price
@@ -1027,19 +1121,20 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           <div class="bb-gallery" id="gallery">
             <div class="bb-gallery__main">
               <div class="bb-gallery__track" id="galleryTrack" tabindex="0" aria-label="Product photos">${hasImages
-                ? p.images.map((img, i) => `<img src="${esc(img.full)}" alt="${esc(p.name)}"${i > 0 ? ' loading="lazy"' : ' fetchpriority="high"'} width="900" height="1200">`).join('')
+                ? shown.map((img, i) => `<img src="${esc(img.full)}" alt="${esc(p.name)}"${i > 0 ? ' loading="lazy"' : ' fetchpriority="high"'} width="900" height="1200">`).join('')
                 : `<div class="bb-pdp__nophoto">No photo yet</div>`}</div>
               <div class="bb-gallery__badges" id="galleryBadges">${galleryBadgesHtml(p)}</div>
               <div class="bb-gallery__actions">
                 <button class="bb-icon-btn" type="button" aria-pressed="${BBSaved.has(String(p.id))}" aria-label="Save ${esc(p.name)}" onclick="toggleSaveProduct(this)">${SAVE_ICON}</button>
                 <button class="bb-icon-btn" type="button" aria-label="Share" onclick="shareProduct()">${SHARE_ICON}</button>
               </div>
-              <button class="bb-square-btn bb-gallery__arrow bb-gallery__arrow--prev" type="button" aria-label="Previous photo" onclick="prevImage()"${(p.images || []).length < 2 ? ' hidden' : ''}>${ARROW_L}</button>
-              <button class="bb-square-btn bb-gallery__arrow bb-gallery__arrow--next" type="button" aria-label="Next photo" onclick="nextImage()"${(p.images || []).length < 2 ? ' hidden' : ''}>${ARROW_R}</button>
-              <span class="bb-gallery__count" id="galleryCount"${(p.images || []).length < 2 ? ' hidden' : ''}>1 / ${(p.images || []).length}</span>
-              <div class="bb-progress" id="galleryProgress" aria-hidden="true"${(p.images || []).length < 2 ? ' hidden' : ''}>${(p.images || []).map((_, i) => `<span${i === 0 ? ' class="is-active"' : ''}></span>`).join('')}</div>
+              <button class="bb-square-btn bb-gallery__arrow bb-gallery__arrow--prev" type="button" aria-label="Previous photo" onclick="prevImage()"${shown.length < 2 ? ' hidden' : ''}>${ARROW_L}</button>
+              <button class="bb-square-btn bb-gallery__arrow bb-gallery__arrow--next" type="button" aria-label="Next photo" onclick="nextImage()"${shown.length < 2 ? ' hidden' : ''}>${ARROW_R}</button>
+              <p class="bb-gallery__note" id="galleryNote" role="status" hidden></p>
+              <span class="bb-gallery__count" id="galleryCount"${shown.length < 2 ? ' hidden' : ''}>1 / ${shown.length}</span>
+              <div class="bb-progress" id="galleryProgress" aria-hidden="true"${shown.length < 2 ? ' hidden' : ''}>${shown.map((_, i) => `<span${i === 0 ? ' class="is-active"' : ''}></span>`).join('')}</div>
             </div>
-            <div class="bb-gallery__thumbs" id="galleryThumbs"${(p.images || []).length < 2 ? ' hidden' : ''}>${(p.images || []).map((img, i) => `<button class="bb-gallery__thumb" type="button" onclick="switchImage(${i})" aria-label="Photo ${i + 1}" aria-pressed="${i === 0}"><img src="${esc(img.thumb || img.full)}" alt="" loading="lazy" width="64" height="85"></button>`).join('')}</div>
+            <div class="bb-gallery__thumbs" id="galleryThumbs"${shown.length < 2 ? ' hidden' : ''}>${shown.map((img, i) => `<button class="bb-gallery__thumb" type="button" onclick="goTo(${i})" aria-label="Photo ${i + 1}" aria-pressed="${i === 0}"><img src="${esc(img.thumb || img.full)}" alt="" loading="lazy" width="64" height="85"></button>`).join('')}</div>
           </div>
 
           <div class="bb-pdp__side">
@@ -1072,7 +1167,16 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
     document.getElementById('waFab').onclick = openWhatsApp;
     const track = galleryTrackEl();
-    if (track) track.addEventListener('scroll', onGalleryScroll, { passive: true });
+    if (track) { track.addEventListener('scroll', onGalleryScroll, { passive: true }); track.addEventListener('keydown', onGalleryKey); }
+    if (gal) {
+      // Arriving from the shop with ?colour=: open on that colour's first photo
+      const want = new URLSearchParams(location.search).get('colour');
+      const segStart = (c) => { const i = shown.findIndex(x => x.name === c); return i; };
+      let start = want ? segStart(want) : -1;
+      if (start < 0) start = Math.max(0, segStart((gal.order || [])[0]));
+      rebuildGallery(shown, start);
+    }
+    syncThumbHeight();
     updateStickyOffset();
     renderDeliveryStrip();
     syncProductHeart();
@@ -1120,6 +1224,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   // What Buy the Look (js/look.js) needs from this page
   window.BBPage = {
     get product() { return product; },
+    // The selected colour's first photo (buy bar, bag, share)
+    get image() { const c = selectedValues.colour; const i = (gallerySegs && c && currentImages.find(x => x.name === c)) || null; return i ? (i.thumb || i.full) : (product ? product.image_url : ''); },
     get variant() { return resolvedVariant; },
     get pending() { return pendingAxis(); },
     get cart() { return cart; },

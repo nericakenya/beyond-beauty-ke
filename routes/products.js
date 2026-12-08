@@ -4,6 +4,7 @@ const axios = require('axios');
 const adminAuth = require('../middleware/adminAuth');
 // Badge rules are shared with the browser (public/js/badges.js)
 const bb = require('../public/js/badges');
+const { buildGallery } = require('../lib/gallery');
 
 const AIRTABLE_BASE       = `https://api.airtable.com/v0/${process.env.AIRTABLE_BASE_ID}/${process.env.AIRTABLE_TABLE_ID}`;
 const AIRTABLE_VARIANTS   = `https://api.airtable.com/v0/${process.env.AIRTABLE_BASE_ID}/${process.env.AIRTABLE_VARIANTS_TABLE_ID}`;
@@ -230,6 +231,7 @@ function mapRecord(record, catMap = {}) {
     thumb: a.thumbnails?.large?.url || a.url,
     full: a.url,
     name: colourNames[i] || null,
+    filename: a.filename || '',
   }));
 
   // Resolve linked Category record IDs → slugs + display names
@@ -536,6 +538,55 @@ function bagLine(p, variants, sku) {
   };
 }
 
+// ── Sales per colour (colour order rule C) ──
+// Net units sold per variant = Quantity - Returned qty on Order Items whose order is not Cancelled.
+// Read-only, cached 30 minutes; any failure just means "no sales" and the order falls back to rule A/B.
+const ORDER_ITEMS = `https://api.airtable.com/v0/${process.env.AIRTABLE_BASE_ID}/tblpswAq35mO9IC4L`;
+const ORDERS_TBL  = `https://api.airtable.com/v0/${process.env.AIRTABLE_BASE_ID}/tbl12vYylCAoPJMnX`;
+let salesCache = { data: null, fetchedAt: 0, pending: null };
+async function fetchAll(url, fields) {
+  const rows = []; let offset;
+  do {
+    const r = await axios.get(url, { headers: AIRTABLE_HEADERS(), params: { 'fields[]': fields, pageSize: 100, ...(offset ? { offset } : {}) }, timeout: 20000 });
+    rows.push(...r.data.records); offset = r.data.offset;
+  } while (offset);
+  return rows;
+}
+async function salesByVariant() {
+  if (salesCache.data && Date.now() - salesCache.fetchedAt < 30 * 60 * 1000) return salesCache.data;
+  if (salesCache.pending) return salesCache.data || {};
+  salesCache.pending = (async () => {
+    try {
+      const [items, orders] = await Promise.all([fetchAll(ORDER_ITEMS, ['Variant', 'Quantity', 'Returned qty', 'Order']), fetchAll(ORDERS_TBL, ['Status'])]);
+      const cancelled = new Set(orders.filter(o => ['Cancelled', 'Returned'].includes(o.fields.Status)).map(o => o.id));
+      const out = {};
+      for (const it of items) {
+        const f = it.fields;
+        if ((f.Order || []).some(id => cancelled.has(id))) continue;
+        const net = (Number(f.Quantity) || 0) - (Number(f['Returned qty']) || 0);
+        (f.Variant || []).forEach(v => { out[v] = (out[v] || 0) + net; });
+      }
+      salesCache.data = out;
+    } catch (e) { console.warn('sales lookup failed:', e.message); salesCache.data = salesCache.data || {}; }
+    salesCache.fetchedAt = Date.now(); salesCache.pending = null;
+    return salesCache.data;
+  })();
+  return salesCache.pending;
+}
+async function galleryFor(p, variants, groups) {
+  if (groups.length < 2) return null;
+  const sold = await salesByVariant();
+  const sales = {};
+  groups.forEach(g => { sales[g.colour] = g.variants.reduce((n, v) => n + (sold[v.id] || 0), 0); });
+  // Photos from the product, plus any kept on a colour's variant
+  const seen = new Set((p.images || []).map(i => i.full));
+  const images = [...(p.images || [])];
+  groups.forEach(g => g.variants.forEach(v => (v.images || []).forEach(i => {
+    if (!seen.has(i.full)) { seen.add(i.full); images.push({ ...i, name: g.colour, filename: '' }); }
+  })));
+  return buildGallery({ images, colours: groups.map(g => g.colour), sales });
+}
+
 // GET /api/products/:id
 // Adds `colours` (per-colour gallery + stock) for multi-colour products. With ?sku=…
 // the image_url is that SKU's colour photo — used to keep cart thumbnails correct.
@@ -556,6 +607,7 @@ router.get('/:id', async (req, res) => {
         stock: g.stock,
       })),
       line: bagLine(p, variants, req.query.sku),
+      gallery: await galleryFor(p, variants, groups),
     };
     if (req.query.sku) {
       const group = groups.find(g => g.variants.some(v => v.sku === req.query.sku));

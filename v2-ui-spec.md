@@ -313,3 +313,42 @@ Left for later phases on purpose: `look.css` still overrides the overlay rules f
 - Saved items and alert details stay on the device and on this server; there is no account. Someone who clears their browser loses the list (alerts keep working from the server's copy until they unsubscribe).
 - Alerts watch the colour/product that was saved, using the shop's own price and stock; sale prices count as price drops only against the price at the moment of saving.
 - The phone number is checked for a Kenyan format (07… / 01… / 254…); the email only for shape.
+
+## 15. Colour gallery on the product page (8 Dec, approved; built before Phase 6)
+
+Approved on the canvas boards `Gallery-M1…M8`, `Gallery-T1`, `Gallery-D1`, `Gallery-Rules`, `Gallery-Rules-B`.
+Applies to products with two or more colours. Single-colour products are unchanged.
+
+### 15.1 Behaviour
+1. **Arrival.** A shop card link carries `&colour=`. The page opens on that colour, with its first photo as the hero. With no `?colour=`, it opens on the first colour in gallery order that is in stock.
+2. **One gallery for all colours.** Every photo of every colour is in one strip, in batches: colour by colour in the colour order (15.2), then ONE group photo last.
+3. **Choosing a colour** (swatch/option) scrolls to that colour's first photo. The other colours' photos stay in the strip.
+4. **Swiping, tapping a thumbnail, arrow buttons or arrow keys into another colour** selects that colour. Option, title, price, stock cue, badges and the buy bar follow.
+5. **Group photo.** Selected colour stays as it was (the last colour). Counter reads `ALL · 1 of 1`.
+6. **Sold-out colour** is selectable (struck-through thumbnails, Notify me).
+7. **A colour with no photos of its own** goes to the group photo with the note "No photos of X yet. Showing the photo of all colours." The note clears on the next photo change.
+8. **Order stays fixed** while browsing: choosing a colour never reorders the strip.
+9. **Bag, buy bar, share and heart** use the selected colour's first photo.
+
+### 15.2 Colour order
+- **A (base)** the order of the colour options (alphabetical today, from the data).
+- **B** a colour whose photo has a model goes first. Detected from the photo's file name containing the word "model" (e.g. `…_model_01.jpg`); there is no other model marker in the data.
+- **C** when sales exist, the best seller goes first. C overrides B.
+
+### 15.3 Group photo rule
+A group photo is any photo with no colour in its "Colour Names" entry, or with the word "group" in its file name. If there are several, the first is kept and the rest are dropped from this gallery.
+
+### 15.4 Rule C data check (done)
+Sales per colour come from Airtable **Order Items** (`tblpswAq35mO9IC4L`): Variant → colour, net units = `Quantity − Returned qty`. Items whose order is Cancelled or Returned are skipped (Orders `tbl12vYylCAoPJMnX`, `Status`). The server reads both tables read-only with the existing token, caches the result for 30 minutes, and falls back to rules A/B if the lookup fails. **No Airtable schema change.**
+
+### 15.5 Display
+- Counter bottom-right, 12px from the edges: `COLOUR · n of N` in caps (e.g. `COCOA · 1 of 5`), `ALL · 1 of 1` on the group photo. Quality tag bottom-left 12px; availability badges top-left.
+- Thumbnails: no colour labels, no dividers, 8px gap everywhere. Scrolled to the end, the last thumbnail is 16px from the right edge (24px on tablet, matching the left padding).
+- Progress bar: one segment per colour (width proportional to its photo count) plus one for the group photo; the fill shows the place within the current colour.
+- Tablet: two photos across. Desktop: vertical thumbnail column as tall as the hero, with a fade at the bottom.
+- First photo of each colour is preloaded. Arrow keys move between photos. Photo alt text reads "Black, photo 2 of 4" ("All colours, photo 1 of 1" for the group photo).
+
+### 15.6 Build
+- `lib/gallery.js` (ordering, group photo, missing colours; unit-tested), `routes/products.js` (`gallery` in `GET /api/products/:id`, sales lookup), `public/product.html` + `public/css/product.css`, `public/js/look.js` (buy bar photo follows the colour).
+- API: `gallery = { items:[{thumb,full,colour|null,group}], colours:[{colour,count,first}], missing:[…], order:[…] }`. `images` and `colours` stay for older callers.
+- Tests: `scripts/test-gallery.js`.

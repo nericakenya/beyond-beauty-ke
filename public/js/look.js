@@ -93,7 +93,7 @@
     barEl = document.createElement('div');
     barEl.className = 'bb bb-buybar';
     barEl.id = 'bbBuyBar';
-    barEl.innerHTML = `<img class="bb-buybar__thumb" src="${esc(p.product.image_url || '')}" alt="">
+    barEl.innerHTML = `<img class="bb-buybar__thumb" src="${esc(p.image || p.product.image_url || '')}" alt="">
       <div class="bb-buybar__info"><span class="bb-buybar__price" id="bbBarPrice"></span>
         <span class="bb-buybar__note" id="bbBarNote" style="text-decoration:none"></span></div>
       <button type="button" class="bb-buybar__wa" aria-label="Order on WhatsApp">${ICON.wa}</button>
@@ -120,6 +120,9 @@
     const v = p.variant, prod = p.product;
     const price = v ? (v.price_override ?? prod.price) : prod.price;
     const was = v ? v.original_price : prod.original_price;
+    const thumb = barEl.querySelector('.bb-buybar__thumb');
+    const src = p.image || prod.image_url || '';
+    if (thumb && src && thumb.getAttribute('src') !== src) thumb.src = src; // follows the selected colour
     const priceEl = barEl.querySelector('#bbBarPrice');
     priceEl.textContent = price ? fmt(price) : '';
     priceEl.classList.toggle('bb-buybar__price--sale', !!was);

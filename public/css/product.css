@@ -63,6 +63,14 @@
 .bb-rail .bb-section-heading { padding: 0 var(--space-16); }
 .bb-rail .bb-product-card { animation: none; }
 
+/* Colour gallery: one progress segment per colour (width = its photo count), fill = place in that colour */
+.bb .bb-progress--fill span { flex: 1 1 0; background: var(--hairline); }
+.bb .bb-progress--fill span.is-active { background: linear-gradient(to right, var(--ink) var(--fill, 0%), var(--hairline) var(--fill, 0%)); }
+.bb .bb-gallery__count { letter-spacing: .08em; text-transform: uppercase; }
+.bb .bb-gallery__note { position: absolute; left: var(--space-12); right: var(--space-12); bottom: 48px; margin: 0; padding: var(--space-8) var(--space-12); background: var(--surface-inverse); color: var(--white); font-size: 12px; line-height: 16px; }
+.bb .bb-gallery__thumbs { gap: var(--space-8); padding-right: 0; }
+.bb .bb-gallery__thumbs::after { content: ""; flex: 0 0 var(--space-8); } /* with the 8px gap: last thumbnail ends 16px from the edge, as the first starts 16px in */
+
 /* Tablet: two photos across, details in one centred column */
 @media (min-width: 768px) and (max-width: 1023px) {
   .bb .bb-gallery__track { aspect-ratio: 3 / 2; }
@@ -72,7 +80,8 @@
   .bb .bb-pdp__accordion { margin: 0 calc(-1 * var(--space-24)); }
   .bb .bb-pdp__accordion .bb-accordion__trigger { padding: 0 var(--space-24); }
   .bb .bb-pdp__accordion .bb-accordion__body { padding: 0 var(--space-24) var(--space-20); }
-  .bb .bb-gallery__thumbs { padding: var(--space-8) var(--space-24) 0; }
+  .bb .bb-gallery__thumbs { padding: var(--space-8) 0 0 var(--space-24); }
+  .bb .bb-gallery__thumbs::after { flex-basis: var(--space-16); }
   .bb .bb-rail .bb-product-card { flex-basis: 200px; }
   .bb .bb-rail__track > * { flex-basis: 200px; }
 }
@@ -86,4 +95,6 @@
   .bb .bb-pdp__accordion .bb-accordion__trigger { padding: 0; }
   .bb .bb-pdp__accordion .bb-accordion__body { padding: 0 0 var(--space-20); }
   .bb .bb-gallery__arrow { cursor: pointer; }
+  .bb .bb-gallery__thumbs { gap: var(--space-8); overflow-y: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 40px), transparent); }
+  .bb .bb-gallery__thumbs::after { content: none; }
 }

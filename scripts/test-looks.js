@@ -41,6 +41,17 @@ const hp = look('hp', 'Live', ['vBag', 'vEar'], { hero: ['pBag'], fields: { 'Her
 assert.equal(run([hp], 'pBag').length, 1);
 assert.equal(run([hp], 'pEar').length, 0);
 
+// Item pictures: the plain front view (photo 01), never a model shot, close-up, group or pair photo
+const im = (filename, thumb, name = null) => ({ filename, thumb, full: thumb, name });
+const pPlain = prod('pPlain', 'Plain Ring', 900, { images: [im('RNG-1_04_x_crop.jpg', 'crop'), im('RNG-1_03_x_model.jpg', 'model'), im('RNG-1_02_x.jpg', 'side'), im('RNG-1_01_x.jpg', 'front')] });
+const vPlain = vr('vPlain', ['pPlain']);
+products.push(pPlain); productsById.set('pPlain', pPlain); variantsById.set('vPlain', vPlain); variantsByProduct.set('pPlain', [vPlain]);
+const plainThumb = run([look('pl', 'Live', ['vBag', 'vPlain'])])[0].items.find(i => i.productId === 'pPlain').thumbnail;
+assert.equal(plainThumb, 'front');
+const pOnlyModel = prod('pOnlyModel', 'Only Model', 900, { images: [im('X_01_a_model.jpg', 'm1')], image_url: 'fallback.jpg' });
+const vOM = vr('vOM', ['pOnlyModel']); products.push(pOnlyModel); productsById.set('pOnlyModel', pOnlyModel); variantsById.set('vOM', vOM); variantsByProduct.set('pOnlyModel', [vOM]);
+assert.equal(run([look('pm', 'Live', ['vBag', 'vOM'])])[0].items.find(i => i.productId === 'pOnlyModel').thumbnail, 'fallback.jpg');
+
 // Sizes: dropdown, sizes sorted, stock summed, no sku until chosen; sold-out size kept at 0
 const ring = run([l1])[0].items.find(i => i.productId === 'pRing');
 assert.equal(ring.needsSize, true); assert.equal(ring.sku, null);

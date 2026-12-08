@@ -55,6 +55,19 @@ function compareSizes(a, b) {
   return String(a).localeCompare(String(b), undefined, { numeric: true });
 }
 
+// Plain product photo for a look item (see resolveItem). Returns a thumb URL or null.
+const NOT_PLAIN = /(^|[^a-z])(model|crop|group|pair|closeup|close-up|detail|worn)([^a-z]|$)/i;
+function plainPhoto(p, colour) {
+  const imgs = (p.images || []).map((img, order) => ({ img, order, n: Number(((img.filename || '').match(/_(\d{1,3})(?:_|\.)/) || [])[1]) || 999 }))
+    .filter(x => (x.img.thumb || x.img.full) && !NOT_PLAIN.test(x.img.filename || '') && !/^all$/i.test(x.img.name || ''));
+  const pick = list => list.sort((a, b) => a.n - b.n || a.order - b.order)[0];
+  const own = colour ? imgs.filter(x => x.img.name === colour) : [];
+  const untagged = imgs.filter(x => !x.img.name);
+  const multiColour = new Set((p.images || []).map(i => i.name).filter(n => n && !/^all$/i.test(n))).size > 1;
+  const chosen = own.length ? pick(own) : (!multiColour && imgs.length ? pick(imgs) : (untagged.length ? pick(untagged) : null));
+  return chosen ? (chosen.img.thumb || chosen.img.full) : null;
+}
+
 // One look item from its pinned Variant, or null when it must be hidden
 // (product not live, Coming Soon, no price, no active variant of that colour).
 function resolveItem(variantRecord, ctx) {
@@ -99,9 +112,12 @@ function resolveItem(variantRecord, ctx) {
   }
   if (!price) return null;                                               // no price: hidden
 
+  // The picture beside each item is a plain one of the product: the front view (photo 01 in the
+  // file name order), never a model shot, close-up, group or pair photo, so the customer can see
+  // exactly what they are adding. Falls back to the old choice only when no plain photo exists.
   const image = own.images?.[0] || sameColour.find(v => v.images?.length)?.images?.[0] || null;
   const colourImage = (p.images || []).find(i => i.name && i.name === own.colour);
-  const thumbnail = image?.thumb || colourImage?.thumb || p.image_url || '';
+  const thumbnail = plainPhoto(p, own.colour) || image?.thumb || colourImage?.thumb || p.image_url || '';
 
   return {
     productId: p.id,

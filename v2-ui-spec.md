@@ -353,14 +353,15 @@ Sales per colour come from Airtable **Order Items** (`tblpswAq35mO9IC4L`): Varia
 - API: `gallery = { items:[{thumb,full,colour|null,group}], colours:[{colour,count,first}], missing:[…], order:[…] }`. `images` and `colours` stay for older callers.
 - Tests: `scripts/test-gallery.js`.
 
-## 16. Phase 6 status: Home V1 (8 Dec, branch `feature/v2-foundations`, in progress)
+## 16. Phase 6 status: Home V1 (8 Dec, branch `feature/v2-foundations`)
 
-**Built so far**
-- **Section order on Home** (Buy the Look left out): hero (unchanged), category row, Bestsellers, Join the List, collections ("Everyone's Talking About"), **order / pay / delivery strip** (Order on WhatsApp · Pay with M-Pesa · Delivery across Kenya, black, three across), then **"Bag these beauties · Before Its Too Late"** (the Low Stock rail, kept as decided on 8 Dec), then the Thriftly banner (untouched) and the shop grid.
-- **Rail dots** (`public/js/carousel.js`, `BBCarousel`): one dot per place the rail can rest (each card's left edge, then the very end); a swipe moves one card and one dot, the last dot lights at the end, tapping a dot goes there (finger-sized tap area), dots rebuild on resize and when a hidden section is shown. Used by Bestsellers, Before Its Too Late and the collections rail. The old dots counted "pages of 3" and did not match what a swipe does.
-- **A swipe on a rail card's photo now moves the rail**, not the card's own photos (those still swipe on the shop grid); the hidden photo dots are not shown on rails.
-- Tests: `scripts/test-home-rails.js`.
+**Home runs (your order, 8 Dec):** hero (unchanged) → category row → Bestsellers → Join the List → **Shop by category** → order / pay / delivery strip → **Bag these beauties · Before Its Too Late** → Thriftly (untouched) → shop grid. Buy the Look is left out. The Airtable collections rail ("Everyone's Talking About") is no longer shown on Home; its data and code are untouched.
 
-**Still open in Phase 6**
-- "Shop by category" tiles (Fashion, Beauty, Accessories, Home) from the canvas have no live data or photos; the existing collections rail holds that slot until you choose four photos.
-- Tablet and desktop Home layouts (hero stays as is).
+- **Shop by category:** four tiles, Beauty, Jewellery, Bags, Sale, each with a model photo for now (looked up live from one product each: COSRX Hydrium cream, Faux Pearl Studs, XL Heritage City Bag, Faux Pearl Hoop Earrings; the list is `CATEGORY_TILES` in `public/index.html`). Links: `/shop/beauty`, `/shop/accessories/jewellery`, `/shop/accessories/bags-wallets`, `/shop/sale`. 2 across on phones, 4 across on tablet and web.
+- **Strip:** black, three across (Order on WhatsApp · Pay with M-Pesa · Delivery across Kenya), icon beside the words on web.
+- **Rail dots** (`public/js/carousel.js`): one dot per place the rail can rest; a swipe moves one card and one dot; the last dot lights at the end; tapping a dot goes there. A swipe on a rail card's photo moves the rail.
+- **Tablet (768-1023px):** sections held to 834px with 24px sides, rails show 2.5 cards, 80px between sections.
+- **Web (1024px and up):** 1360px wide with 40px sides, rails show 4 cards with previous / next arrows (no dots).
+- Tests: `scripts/test-home-rails.js` (phone, tablet, web).
+
+**Still open:** the real category photos (the model photos are placeholders), hero A/B on desktop (hero unchanged), and a visual check of the tablet and desktop Home on real devices.

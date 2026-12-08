@@ -46,12 +46,22 @@
 
     function sync() {
       const page = current();
+      if (prev) { prev.disabled = page === 0; next.disabled = page === starts.length - 1; }
       dotsWrap.querySelectorAll('.' + dotClass).forEach((el, i) => {
         el.classList.toggle('is-active', i === page);
         if (i === page) el.setAttribute('aria-current', 'true'); else el.removeAttribute('aria-current');
       });
     }
 
+    // Web: arrow buttons beside the rail (hidden by CSS below 1024px)
+    let prev, next;
+    if (opts.arrows) {
+      const host = document.createElement('div'); host.className = 'bb bb-rail-arrows'; track.parentElement.appendChild(host);
+      const mk = (dir) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'bb-square-btn bb-rail-arrow bb-rail-arrow--' + dir; b.setAttribute('aria-label', dir === 'prev' ? 'Previous cards' : 'Next cards'); b.innerHTML = '<svg class="bb-icon" aria-hidden="true" viewBox="0 0 24 24" width="20" height="20"><polyline points="' + (dir === 'prev' ? '15 6 9 12 15 18' : '9 6 15 12 9 18') + '"/></svg>'; host.appendChild(b); return b; };
+      prev = mk('prev'); next = mk('next');
+      const step = (d) => { const x = track.scrollLeft; const target = d > 0 ? starts.find((s) => s > x + 4) : [...starts].reverse().find((s) => s < x - 4); track.scrollTo({ left: target != null ? target : (d > 0 ? track.scrollWidth : 0), behavior: 'smooth' }); };
+      prev.addEventListener('click', () => step(-1)); next.addEventListener('click', () => step(1));
+    }
     let raf = null;
     track.addEventListener('scroll', () => { if (raf) return; raf = requestAnimationFrame(() => { raf = null; sync(); }); }, { passive: true });
     dotsWrap.addEventListener('click', (e) => {

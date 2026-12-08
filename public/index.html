@@ -777,13 +777,14 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   </div>
 </section>
 
-<section class="hs-collections" id="hsCollections2" style="display:none">
-  <div class="hs-collections__head">
-    <p class="hs-collections__eyebrow" id="hs2Eyebrow"></p>
-    <h2 class="hs-collections__headline" id="hs2Headline"></h2>
+<!-- Shop by category (V1). Reuses the old collections slot's id so the existing show/hide code covers it.
+     The collections rail (Airtable "Collection Carousel") is no longer shown on Home. -->
+<section class="bb bb-cats" id="hsCollections2" style="display:none" aria-labelledby="catsHeading">
+  <div class="bb-cats__head">
+    <div class="eyebrow">SHOP BY CATEGORY</div>
+    <h2 class="display-italic" id="catsHeading">For Everyday Rituals</h2>
   </div>
-  <div class="hs-collections__track" id="hs2Track"></div>
-  <div class="hs-collections__dots" id="hs2Dots"></div>
+  <div class="bb-cats__grid" id="catsGrid"></div>
 </section>
 
 <!-- Reassurance strip (V1): shown with the home sections. Its id keeps the old divider's name so the existing show/hide code covers it. -->
@@ -1686,7 +1687,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     const track = document.getElementById('hsTrack1');
     track.innerHTML = section.products.map((p, i) => BBCard.html(p, { eager: i < 2 })).join('');
 
-    BBCarousel.init(track, document.getElementById('hsDots1'), { dotClass: 'hs-carousel__dot' });
+    BBCarousel.init(track, document.getElementById('hsDots1'), { dotClass: 'hs-carousel__dot', arrows: true });
 
     document.getElementById('hsCarousel1').style.display = activeCategory === 'all' ? '' : 'none';
   }
@@ -1701,7 +1702,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     const track = document.getElementById('hsTrack3');
     track.innerHTML = section.products.map((p, i) => BBCard.html(p, { eager: i < 2 })).join('');
 
-    BBCarousel.init(track, document.getElementById('hsDots3'), { dotClass: 'hs-carousel__dot' });
+    BBCarousel.init(track, document.getElementById('hsDots3'), { dotClass: 'hs-carousel__dot', arrows: true });
 
     document.getElementById('hsCarousel3').style.display = activeCategory === 'all' ? '' : 'none';
     document.getElementById('hsDivider3').style.display = activeCategory === 'all' ? '' : 'none';
@@ -1733,7 +1734,32 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     document.getElementById('hsCollections2').style.display = activeCategory === 'all' ? '' : 'none';
   }
 
+  // Shop by category: four tiles with a model photo each. Photos come from these products
+  // (looked up live, so a replaced Airtable photo never leaves a dead link).
+  const CATEGORY_TILES = [
+    { label: 'Beauty',    href: '/shop/beauty',                       id: 'rec3zzPWezqCIpFXW', photo: 0 },
+    { label: 'Jewellery', href: '/shop/accessories/jewellery',        id: 'recHfuJ9gmBthzJ6D', photo: 1 },
+    { label: 'Bags',      href: '/shop/accessories/bags-wallets',     id: 'rec54eRhBMYtDHE5F', photo: 0 },
+    { label: 'Sale',      href: '/shop/sale',                         id: 'recTEtVeW1xZMq7fb', photo: 1 },
+  ];
+  function renderShopByCategory() {
+    const grid = document.getElementById('catsGrid');
+    grid.innerHTML = CATEGORY_TILES.map((t, i) => `<a class="bb-cat" href="${t.href}" data-cat-tile="${i}">
+      <span class="bb-cat__photo"></span>
+      <span class="bb-cat__label">${t.label.toUpperCase()}<span aria-hidden="true">→</span></span></a>`).join('');
+    hsCollections2Loaded = true;
+    document.getElementById('hsCollections2').style.display = activeCategory === 'all' ? '' : 'none';
+    CATEGORY_TILES.forEach((t, i) => {
+      fetch('/api/products/' + t.id).then(r => r.ok ? r.json() : null).then(p => {
+        const im = p && p.images && (p.images[t.photo] || p.images[0]);
+        const box = grid.querySelector(`[data-cat-tile="${i}"] .bb-cat__photo`);
+        if (im && box) box.innerHTML = `<img src="${im.thumb || im.full}" alt="" loading="lazy" width="400" height="400">`;
+      }).catch(() => {});
+    });
+  }
+
   async function loadHomepageSections() {
+    renderShopByCategory();
     try {
       const sections = await fetch('/api/homepage/sections').then(r => r.ok ? r.json() : []);
       // Matched by Section Name rather than Airtable Sort Order, so the fixed
@@ -1744,7 +1770,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       const collections2 = sections.find(s => s.type === 'Collection Carousel');
       if (bestsellers) renderHsCarousel1(bestsellers);
       if (lowStock) renderHsCarousel3(lowStock);
-      if (collections2) renderHsCollections2(collections2);
+      // (the Airtable collections rail is not part of Home V1; see renderShopByCategory)
     } catch (err) {
       console.error('loadHomepageSections error:', err);
     }

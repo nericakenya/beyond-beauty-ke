@@ -93,7 +93,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failed+
   await p.context().close();
   p = await mk(390, 844, true);
   await p.goto(base + '/product?id=rec3sGLjKIQWjRcTg', { waitUntil: 'domcontentloaded' }); await p.waitForSelector('#alsoLikeGrid .bb-product-card', { timeout: 60000 }); await p.waitForTimeout(1000);
-  ok(await p.evaluate(() => document.querySelectorAll('#alsoLikeGrid .bb-product-card').length === 4), 'product page: Similar styles shows 4 shared cards');
+  ok(await p.evaluate(() => document.querySelectorAll('#alsoLikeGrid .bb-product-card').length === 6), 'product page: Similar styles shows 6 shared cards');
   ok(p.errs.length === 0, 'product: no page errors ' + p.errs.join('|'));
   await p.context().close();
 

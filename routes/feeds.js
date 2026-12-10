@@ -14,6 +14,7 @@
 const express = require('express');
 const crypto = require('crypto');
 const axios = require('axios');
+const { pipeline } = require('stream/promises');
 const products = require('./products');
 const { buildFeed, toCsv } = require('../lib/meta-feed');
 
@@ -94,16 +95,61 @@ async function imageIndex() {
   return map;
 }
 
-// At most a few photos stream at once: Meta's first crawl asks for hundreds
-const MAX_ACTIVE = 4, MAX_QUEUE = 150;
+// Only a few photos stream at once (Meta's crawl asks for hundreds); the rest wait their turn.
+// A slot MUST always come back, however the download ends: a visitor who gives up, an upstream
+// that stalls, or an error. (A leaked slot once left every feed image answering 503.)
+const MAX_ACTIVE = 8, MAX_QUEUE = 600;
+const QUEUE_WAIT_MS = 45000;   // longest wait for a turn
+const TRANSFER_MS = 45000;     // longest a single photo may take
 let active = 0;
 const waiting = [];
-const acquire = () => new Promise((resolve, reject) => {
-  if (active < MAX_ACTIVE) { active++; return resolve(); }
-  if (waiting.length >= MAX_QUEUE) return reject(new Error('busy'));
-  waiting.push(resolve);
-});
+
+// true = you have a slot (call release() once); false = gave up waiting, or the visitor left
+function acquire(res) {
+  return new Promise(resolve => {
+    if (res.destroyed) return resolve(false);
+    if (active < MAX_ACTIVE) { active++; return resolve(true); }
+    if (waiting.length >= MAX_QUEUE) return resolve(false);
+    const turn = () => { clearTimeout(timer); res.off('close', leave); resolve(true); };
+    const leave = () => {
+      clearTimeout(timer);
+      res.off('close', leave);
+      const i = waiting.indexOf(turn);
+      if (i >= 0) waiting.splice(i, 1);
+      resolve(false);
+    };
+    const timer = setTimeout(leave, QUEUE_WAIT_MS);
+    res.once('close', leave);
+    waiting.push(turn);
+  });
+}
 const release = () => { const next = waiting.shift(); if (next) next(); else active--; };
+
+async function sendImage(url, ext, res) {
+  if (!(await acquire(res))) {
+    if (!res.destroyed) res.status(503).set('Retry-After', '30').end();
+    return;
+  }
+  const abort = new AbortController();
+  const stop = () => abort.abort();
+  const timer = setTimeout(stop, TRANSFER_MS);
+  res.once('close', stop);
+  try {
+    if (res.destroyed) return;
+    const up = await axios.get(url, { responseType: 'stream', timeout: 20000, signal: abort.signal });
+    res.set('Content-Type', up.headers['content-type'] || (ext === 'png' ? 'image/png' : 'image/jpeg'));
+    if (up.headers['content-length']) res.set('Content-Length', up.headers['content-length']);
+    res.set('Cache-Control', 'public, max-age=604800, immutable'); // an attachment id never changes content
+    await pipeline(up.data, res, { signal: abort.signal });
+  } catch (e) {
+    if (!res.headersSent && !res.destroyed) res.status(502).end();
+    else res.destroy();
+  } finally {
+    clearTimeout(timer);
+    res.off('close', stop);
+    release();
+  }
+}
 
 router.get('/img/:id.:ext', async (req, res) => {
   const { id, ext } = req.params;
@@ -112,21 +158,9 @@ router.get('/img/:id.:ext', async (req, res) => {
     let url = (await imageIndex()).get(id);
     if (!url) { imgIndex.at = 0; url = (await imageIndex()).get(id); } // a photo added in the last minutes
     if (!url) return res.status(404).end();
-    try { await acquire(); } catch { return res.status(503).set('Retry-After', '30').end(); }
-    try {
-      const up = await axios.get(url, { responseType: 'stream', timeout: 20000 });
-      res.set('Content-Type', up.headers['content-type'] || (ext === 'png' ? 'image/png' : 'image/jpeg'));
-      if (up.headers['content-length']) res.set('Content-Length', up.headers['content-length']);
-      res.set('Cache-Control', 'public, max-age=604800, immutable'); // an attachment id never changes content
-      up.data.on('close', release).on('error', () => { res.destroy(); });
-      up.data.pipe(res);
-      res.on('close', () => up.data.destroy());
-    } catch (e) {
-      release();
-      res.status(502).end();
-    }
+    await sendImage(url, ext, res);
   } catch (e) {
-    res.status(502).end();
+    if (!res.headersSent) res.status(502).end();
   }
 });
 

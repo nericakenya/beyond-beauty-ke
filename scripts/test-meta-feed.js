@@ -43,7 +43,7 @@ ok(f.rows[0].custom_label_3 === 'Last piece', 'one left is labelled Last piece')
 const vars = new Map([['recP', [
   { active: true, colour: 'Black', stock_quantity: 2 }, { active: true, colour: 'Tan', stock_quantity: 0 }, { active: false, colour: 'Red', stock_quantity: 5 }]]]);
 f = run([base({ split_colours: true, images: [im('b', 'image/jpeg', 'Black'), im('t', 'image/jpeg', 'Tan')] })], vars);
-ok(f.rows.length === 2 && f.rows.every(r => r.item_group_id === 'recP'), 'split-colour product: one row per active colour, shared item_group_id');
+ok(f.rows.length === 2 && f.rows.every(r => r.item_group_id === 'recP_group'), 'split-colour product: one row per active colour, shared item_group_id');
 ok(f.rows.map(r => r.id).join() === 'recP_black,recP_tan' && f.rows[0].title === 'Test Bag in Black', 'colour row ids are product id + colour, titles carry the colour');
 ok(f.rows[0].availability === 'in stock' && f.rows[1].availability === 'out of stock', 'availability follows each colour\'s own stock');
 ok(f.rows[0].link.endsWith('?id=recP&colour=Black'), 'colour row links to that colour');

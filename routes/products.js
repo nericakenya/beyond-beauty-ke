@@ -39,6 +39,8 @@ function mapVariantRecord(record) {
     images: attachments.map(a => ({
       thumb: a.thumbnails?.large?.url || a.url,
       full:  a.url,
+      att_id: a.id || null,
+      mime:   a.type || null,
     })),
   };
 }
@@ -232,6 +234,8 @@ function mapRecord(record, catMap = {}) {
     full: a.url,
     name: colourNames[i] || null,
     filename: a.filename || '',
+    att_id: a.id || null,       // stable Airtable attachment id (Meta feed image URLs)
+    mime: a.type || null,
   }));
 
   // Resolve linked Category record IDs → slugs + display names
@@ -245,6 +249,7 @@ function mapRecord(record, catMap = {}) {
   return {
     id: record.id,
     name: f['Product Name'] || '',
+    brand: f['Brand'] || null,
     style_code: f['Style Code'] || null, // e.g. RNG-002 — shown in WhatsApp order messages
     status: f['Status'] || null,         // Draft products are hidden from the live site (getProducts)
     description: f['Product Description'] || '',
@@ -359,7 +364,7 @@ function buildColourGroups(p, variants) {
     const own = [
       ...(withImages ? withImages.images : []),
       ...productImages.filter(img => img.name === colour),
-    ].map(img => ({ thumb: img.thumb, full: img.full, name: colour }));
+    ].map(img => ({ thumb: img.thumb, full: img.full, name: colour, att_id: img.att_id, mime: img.mime }));
     const images = own.length ? [...own, ...shared] : (shared.length ? shared : productImages);
 
     const stock = vs.reduce((sum, v) => sum + Math.max(v.stock_quantity || 0, 0), 0);
@@ -626,5 +631,8 @@ module.exports.toShopCards = toShopCards;
 // Used by routes/looks.js
 module.exports.getVariantsByProduct = getVariantsByProduct;
 module.exports.applySale = applySale;
+module.exports.buildColourGroups = buildColourGroups;
+module.exports.nameWithColour = nameWithColour;
+module.exports.nameSlug = nameSlug;
 module.exports.mapVariantRecord = mapVariantRecord;
 module.exports.fetchAllVariants = fetchAllVariants;

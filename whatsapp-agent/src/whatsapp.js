@@ -62,6 +62,9 @@ function parseWebhook(body) {
         else if (m.type === 'interactive') ev.text = m.interactive?.button_reply?.title || m.interactive?.list_reply?.title || '';
         else if (m.type === 'contacts') ev.text = (m.contacts || []).map(c => `${c.name?.formatted_name || 'Contact'}: ${(c.phones || []).map(p => p.phone || p.wa_id).filter(Boolean).join(', ') || 'no number'}${c.origin === 'contact_request' ? ' (their own number, shared from the request button)' : ''}`).join('; ');
         else if (m.type === 'reaction') continue; // ignore emoji reactions
+        // A customer edited or deleted ("revoke") an earlier message: ignore it — Joy never asks
+        // them to resend it (user rule 2026-12-10)
+        if (m.type === 'edit' || m.type === 'revoke' || m.edit || m.revoke) { console.log(`[webhook] ${m.type} from ${chatId} ignored`); continue; }
         events.push(ev);
       }
       // Delivery reports. Meta accepts a message first and reports failures (e.g. 131047, the
@@ -70,7 +73,8 @@ function parseWebhook(body) {
         events.push({ kind: 'status', id: s.id, status: s.status, recipient: s.recipient_id, errors: s.errors || [] });
       }
       for (const e of v.message_echoes || []) {
-        events.push({ kind: 'echo', to: e.to || e.to_user_id, userId: e.to_user_id || null, id: e.id, type: e.type, text: e.text?.body || `[${e.type}]`, phoneNumberId: v.metadata?.phone_number_id || null });
+        if (['edit', 'revoke', 'unsupported'].includes(e.type)) continue; // Janet edited/deleted a message: nothing new to remember
+        events.push({ kind: 'echo', to: e.to || e.to_user_id, userId: e.to_user_id || null, id: e.id, type: e.type, text: e.text?.body || (e.type === 'reaction' ? `[reacted ${e.reaction?.emoji || ''}]` : `[${e.type}${e[e.type]?.caption ? `: ${e[e.type].caption}` : ''}]`), phoneNumberId: v.metadata?.phone_number_id || null });
       }
     }
   }
@@ -143,6 +147,17 @@ async function sendImage(to, link, { caption = null, from = null } = {}) {
   return res?.messages?.[0]?.id ? [res.messages[0].id] : [];
 }
 
+// An emoji reaction on one of the customer's messages (e.g. 👍🏽 on "Okay, thanks").
+async function sendReaction(to, messageId, emoji, { from = null } = {}) {
+  if (captured(to, `[reaction ${emoji}]`)) return [];
+  if (config.dryRun) { console.log(`[DRY RUN reaction ${emoji} → ${to}]`); return []; }
+  const res = await post(`${from || config.meta.phoneNumberId}/messages`, {
+    messaging_product: 'whatsapp', recipient_type: 'individual', ...recipientFields(to), type: 'reaction',
+    reaction: { message_id: messageId, emoji },
+  });
+  return res?.messages?.[0]?.id ? [res.messages[0].id] : [];
+}
+
 // An approved message template (needed to message someone who hasn't chatted in 24 hours).
 // bodyParams fill {{1}}, {{2}}, … in the template body.
 async function sendTemplate(to, name, language, bodyParams = []) {
@@ -182,4 +197,4 @@ async function downloadMedia(mediaId) {
   return { base64: buf.toString('base64'), mimeType: meta.mime_type || 'image/jpeg' };
 }
 
-module.exports = { validSignature, parseWebhook, sendText, sendImage, sendTemplate, markReadAndTyping, downloadMedia, splitMessage, testCapture, isTestNumber, isUserId, isPhone, recipientFields, chatLabel };
+module.exports = { validSignature, parseWebhook, sendText, sendImage, sendReaction, sendTemplate, markReadAndTyping, downloadMedia, splitMessage, testCapture, isTestNumber, isUserId, isPhone, recipientFields, chatLabel };

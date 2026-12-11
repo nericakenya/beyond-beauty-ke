@@ -12,6 +12,18 @@ const T = config.airtable.tables;
 const WINDOW_MS = 23.5 * 3600 * 1000;
 const THANK_YOU = 'Your payment is well received, Thank you for shopping with us! ✨';
 
+// Janet often confirms the payment herself from the WhatsApp Business app. If she has already
+// thanked the customer for this order (after it was placed), Joy must not send it again.
+const THANKED = /well received|thank you for shopping|payment (is |has been )?(received|confirmed)|received your payment/i;
+function janetAlreadyThanked(history, ref) {
+  const text = m => (typeof m.content === 'string' ? m.content : JSON.stringify(m.content || ''));
+  let from = Math.max(0, history.length - 40);
+  if (ref) {
+    for (let i = history.length - 1; i >= 0; i--) if (text(history[i]).includes(ref)) { from = i; break; }
+  }
+  return history.slice(from).some(m => m.role === 'assistant' && /^\[Sent as Joy by Janet/.test(text(m)) && THANKED.test(text(m)));
+}
+
 async function checkPaid() {
   const orders = await airtable.list(T.orders, {
     formula: `AND({Payment Status} = 'Paid', {Web Ref} != '', NOT({Thank-you sent}))`,
@@ -30,7 +42,9 @@ async function checkPaid() {
       const chatId = found?.fields.Phone || phone;
       const conv = await conversations.load(chatId);
       const last = conv.fields['Last message at'] ? new Date(conv.fields['Last message at']).getTime() : 0;
-      if (Date.now() - last < WINDOW_MS) {
+      if (janetAlreadyThanked(conv.history, o.fields['Web Ref'])) {
+        console.log(`[payments] order ${o.fields['Web Ref']}: Janet already sent the thank-you — not sent again`);
+      } else if (Date.now() - last < WINDOW_MS) {
         await wa.sendText(chatId, THANK_YOU);
         await conversations.save(conv, [...conv.history,
           { role: 'user', content: `[System: no new customer message — Janet confirmed payment for order ${o.fields['Web Ref']} on the till; the thank-you below was sent.]` },
@@ -59,4 +73,4 @@ function start() {
   console.log(`Payment thank-yous: checking every ${minutes} min`);
 }
 
-module.exports = { checkPaid, start, THANK_YOU };
+module.exports = { checkPaid, start, THANK_YOU, janetAlreadyThanked };

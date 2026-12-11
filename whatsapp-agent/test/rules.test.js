@@ -178,6 +178,16 @@ test('delivery reports are parsed so failed alerts can be resent', () => {
   assert.deepEqual(evs.map(e => [e.kind, e.id, e.status, e.errors[0].code]), [['status', 'wamid.X', 'failed', 131047]]);
 });
 
+test('edited and deleted messages are ignored (Joy never asks to resend them)', () => {
+  const { parseWebhook } = require('../src/whatsapp');
+  const evs = parseWebhook({ entry: [{ changes: [{ value: { metadata: { phone_number_id: '1' }, messages: [
+    { from: '254700000000', id: 'wamid.E', timestamp: '1', type: 'edit', edit: { original_message_id: 'wamid.A', message: { type: 'text', text: { body: 'new' } } } },
+    { from: '254700000000', id: 'wamid.R', timestamp: '1', type: 'revoke', revoke: { original_message_id: 'wamid.A' } },
+    { from: '254700000000', id: 'wamid.T', timestamp: '1', type: 'text', text: { body: 'hi' } },
+  ] } }] }] });
+  assert.deepEqual(evs.map(e => e.id), ['wamid.T']);
+});
+
 // WhatsApp usernames: Meta may leave out the phone number and send only a business-scoped user ID
 test('a customer whose username hides their number is still picked up (from_user_id)', () => {
   const evs = wa.parseWebhook({ entry: [{ changes: [{ value: {
@@ -222,4 +232,39 @@ test('the chat phone falls back to the number given for an order', () => {
   assert.equal(conversations.contactPhone({ fields: { Phone: 'KE.9' } }, 'KE.9'), null);
   assert.equal(conversations.contactPhone({ fields: { Phone: 'KE.9', 'Order phone': '254712345678' } }, 'KE.9'), '254712345678');
   assert.equal(conversations.contactPhone({ fields: { Phone: '254700000001' } }, 'KE.9'), '254700000001');
+});
+
+test('no second thank-you when Janet already confirmed the payment for that order', () => {
+  const { janetAlreadyThanked } = require('../src/payments');
+  const placed = { role: 'user', content: [{ type: 'tool_result', content: '{"ref":"BB-W1"}' }] };
+  const janet = { role: 'assistant', content: '[Sent as Joy by Janet from the WhatsApp Business app]: Your payment is well received, Thank you for shopping with us! ✨' };
+  assert.equal(janetAlreadyThanked([placed, janet], 'BB-W1'), true);
+  assert.equal(janetAlreadyThanked([janet, placed], 'BB-W1'), false); // thanked for an earlier order only
+  assert.equal(janetAlreadyThanked([placed], 'BB-W1'), false);
+});
+
+test("Joy is told when Janet wrote since her last reply, and how long the chat was quiet", () => {
+  const { contextNote } = require('../src/agent');
+  const conv = { fields: {}, history: [
+    { role: 'assistant', content: 'Here is your order summary' },
+    { role: 'assistant', content: '[Sent as Joy by Janet from the WhatsApp Business app]: The rider is on the way' },
+  ] };
+  const note = contextNote({ phone: '254700000000', profileName: 'A', conv, text: 'thanks', prevAt: new Date(Date.now() - 8 * 3600e3).toISOString() });
+  assert.match(note, /Janet has written in this chat/);
+  assert.match(note, /long break/);
+  const note2 = contextNote({ phone: '254700000000', profileName: 'A', conv: { fields: {}, history: [conv.history[1], { role: 'assistant', content: 'Joy again' }] }, text: 'ok', prevAt: new Date(Date.now() - 600e3).toISOString() });
+  assert.doesNotMatch(note2, /Janet has written/);
+  assert.match(note2, /same conversation/);
+});
+
+test("Janet's replies are saved with the chat before them, without tool noise", () => {
+  const { renderChat } = require('../src/learning');
+  const chat = renderChat([
+    { role: 'user', content: 'what about pick up mtaani' },
+    { role: 'system', content: 'Context…' },
+    { role: 'assistant', content: [{ type: 'text', text: 'Let me check on this.' }, { type: 'tool_use', name: 'handoff_to_human', input: {} }] },
+    { role: 'user', content: [{ type: 'tool_result', content: '{}' }] },
+    { role: 'assistant', content: '[Sent as Joy by Janet from the WhatsApp Business app]: We deliver with our own rider.' },
+  ]);
+  assert.equal(chat, 'Customer: what about pick up mtaani\nJoy: Let me check on this.\nJanet: We deliver with our own rider.');
 });

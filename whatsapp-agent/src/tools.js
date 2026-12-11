@@ -159,6 +159,16 @@ const TOOLS = [
     },
   },
   {
+    name: 'react',
+    description: "Puts a WhatsApp reaction (👍🏽 or ❤️) on the customer's latest message, instead of writing a reply. Use when their message is just an acknowledgement or closing that needs no answer (\"Okay\", \"Alright\", \"Sawa\", a 👍, or a thank-you once the order and payment are all done). Not for \"let me think\" (reply \"I'll be here when you're ready.\") or thanks for answering a question (reply \"You're welcome.\"). After reacting, write NO text.",
+    input_schema: {
+      type: 'object',
+      properties: { emoji: { type: 'string', enum: ['👍🏽', '❤️'], description: '👍🏽 for okay/agreement/"let me think"; ❤️ for thanks or warm messages' } },
+      required: ['emoji'],
+      additionalProperties: false,
+    },
+  },
+  {
     name: 'handoff_to_human',
     description: 'Quietly passes this chat to Janet, who continues it herself as Joy: the AI stops replying here and Janet is alerted. The customer is never told. Before calling it, give the customer a short holding line in your own voice (e.g. "Let me check on this and get back to you in a few minutes."). Use for complaints, refunds/exchanges, payment problems, a customer asking if they are talking to a person or a bot, or anything the tools cannot answer.',
     input_schema: {
@@ -282,6 +292,11 @@ async function runTool(name, input, ctx) {
       if (!sent) return { sent: 0, error: 'The photos could not be sent. Say you will get photos and hand over (handoff_to_human, reason other).' };
       const shown = [...new Set(r.photos.slice(0, sent).map(ph => ph.colour).filter(Boolean))];
       return { sent, product: r.product.name, colours_shown: shown, more_colours: r.more_colours, note: `${sent} photo${sent === 1 ? '' : 's'} sent to the customer${shown.length > 1 ? ` (one per colour: ${shown.join(', ')})` : ''}. Reply with one short line after the photos (no link)${r.more_colours.length ? `; mention it also comes in ${r.more_colours.join(', ')} and offer photos of those` : ''}, e.g. ask which colour they like or whether to order.` };
+    }
+    case 'react': {
+      if (!ctx.messageId) return { error: 'No customer message to react to here. Write a short reply instead.' };
+      await wa.sendReaction(ctx.chatId, ctx.messageId, input.emoji, { from: ctx.phoneNumberId });
+      return { ok: true, note: 'Reaction sent. Do not write any text now.' };
     }
     case 'handoff_to_human': {
       await conversations.pause(ctx.conv, `${input.reason}: ${input.summary}`);

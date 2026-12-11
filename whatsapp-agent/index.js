@@ -102,6 +102,7 @@ async function handle(ev) {
 // remembers what was said, so she has the full picture if she picks the chat up again.
 async function handleEcho(ev) {
   const conv = await conversations.load(ev.to, { userId: ev.userId });
+  require('./src/learning').capture(ev.to, conv.fields.Name, conv.history, ev.text).catch(() => {}); // Joy learns from Janet's replies
   const history = [...conv.history, { role: 'assistant', content: `[Sent as Joy by Janet from the WhatsApp Business app]: ${ev.text}` }];
   const pausedForGood = conv.fields['Bot paused'] && !conv.fields['Paused until'];
   await conversations.save(conv, history, pausedForGood ? {} : {
@@ -197,6 +198,7 @@ async function handleCustomer(ev) {
   const username = ev.username || conv.fields['WhatsApp username'] || null;
   const who = wa.chatLabel(ev.from, username);
   const { content, logText } = await buildUserContent(ev);
+  const prevAt = conv.fields['Last message at'] || null; // before this message: how long the chat was quiet
   await conversations.setFields(conv, {
     'Last message at': new Date((ev.timestamp || Date.now() / 1000) * 1000).toISOString(),
     'Last customer message': logText.slice(0, 5000),
@@ -213,7 +215,7 @@ async function handleCustomer(ev) {
   await wa.markReadAndTyping(ev.id, ev.phoneNumberId);
   const reply = t => wa.sendText(ev.from, t, { from: ev.phoneNumberId });
   try {
-    const out = await agent.reply({ conv, chatId: ev.from, phone, username, profileName: ev.name || conv.fields.Name, userContent: content, text: ev.text });
+    const out = await agent.reply({ conv, chatId: ev.from, phone, username, profileName: ev.name || conv.fields.Name, userContent: content, text: ev.text, messageId: ev.id, phoneNumberId: ev.phoneNumberId, prevAt });
     if (out.refused) {
       await conversations.save(conv, [...conv.history, { role: 'user', content }]);
       await reply("Let me check on this and get back to you in a few minutes.");

@@ -1,4 +1,5 @@
 // Joy's reply loop: Claude with tools, until there is a text reply for the customer.
+const { approvedExamples } = require('./learning');
 const Anthropic = require('@anthropic-ai/sdk');
 const { config, business } = require('./config');
 const { SYSTEM_PROMPT } = require('./prompt');
@@ -43,8 +44,30 @@ function messageSource(text) {
   return 'direct WhatsApp message';
 }
 
-function contextNote({ phone, username, profileName, conv, text }) {
+const JANET_MSG = /^\[Sent as Joy by Janet/;
+// Did Janet (as Joy, from the app) write in this chat after Joy's own last reply?
+function janetSinceJoy(history) {
+  for (let i = history.length - 1; i >= 0; i--) {
+    const m = history[i];
+    if (m.role !== 'assistant') continue;
+    const t = typeof m.content === 'string' ? m.content : (m.content || []).filter(b => b.type === 'text').map(b => b.text).join('');
+    if (JANET_MSG.test(t)) return true;
+    if (t.trim()) return false;
+  }
+  return false;
+}
+
+function quietFor(prevAt) {
+  if (!prevAt) return null;
+  const h = (Date.now() - new Date(prevAt).getTime()) / 3600e3;
+  if (!(h >= 0)) return null;
+  return h < 1 ? `${Math.max(1, Math.round(h * 60))} minutes` : h < 48 ? `${Math.round(h)} hours` : `${Math.round(h / 24)} days`;
+}
+
+function contextNote({ phone, username, profileName, conv, text, prevAt = null }) {
   const now = nairobiNow();
+  const quiet = quietFor(prevAt);
+  const longBreak = prevAt && Date.now() - new Date(prevAt).getTime() > 6 * 3600e3;
   return [
     'Context for this reply (from the system, not from the customer):',
     `• Time in Nairobi: ${now.label} — ${withinBusinessHours(now) ? 'within business hours' : 'outside business hours'}. An order placed now is processed ${dispatchDay(now)}.`,
@@ -54,22 +77,26 @@ function contextNote({ phone, username, profileName, conv, text }) {
       : `• This customer uses a WhatsApp username${username ? ` (@${username})` : ''}${profileName ? `, WhatsApp name: ${profileName}` : ''}, and WhatsApp has NOT shared their phone number with us. Chat normally. Only when they want to order: use the phone number in their checkout message if there is one; otherwise ask once, warmly, for the phone number for delivery and M-Pesa. Pass it to create_order as phone_given. Don't explain usernames or say we can't see their number.`,
     `• ${conv.history.length ? 'Returning chat (earlier messages above).' : 'First message in this chat — end your reply with the sign-off "Joy, Beyond Beauty".'}`,
     `• This message looks like: ${messageSource(text)}.`,
+    quiet ? `• The customer's previous message was ${quiet} ago${longBreak ? ' — a long break: greet them again with their name' : ' — same conversation: no greeting, and no name unless confirming order details'}.` : null,
+    janetSinceJoy(conv.history) ? '• Janet has written in this chat (as Joy) since your last reply. Read her messages above first and carry on from where she left off — never repeat anything she already sent (thank-yous, payment confirmations, rider details, order summaries). If everything is done and the customer is only closing or thanking, react instead of replying.' : null,
     conv.fields['Web Ref'] ? `• Latest order reference in this chat: ${conv.fields['Web Ref']} (use my_orders for its status).` : null,
   ].filter(Boolean).join('\n');
 }
 
 // ── The loop ────────────────────────────────────────────────────────────────────────
-async function reply({ conv, chatId, phone, username, profileName, userContent, text }) {
+async function reply({ conv, chatId, phone, username, profileName, userContent, text, messageId = null, phoneNumberId = null, prevAt = null }) {
   // The most recent website checkout message in this chat (this message or an earlier one)
   const lastCheckout = [{ content: text }, ...[...conv.history].reverse()].map(m => typeof m.content === 'string' ? m.content : (m.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n'))
     .find(t => /I['’]d like to place an order/i.test(t || '')) || null;
-  const ctx = { chatId: chatId || phone, phone, username, profileName, conv, checkoutText: lastCheckout };
+  const ctx = { chatId: chatId || phone, phone, username, profileName, conv, checkoutText: lastCheckout, messageId, phoneNumberId };
   const messages = [
     ...conv.history,
     { role: 'user', content: userContent },
-    { role: 'system', content: contextNote({ phone, username, profileName, conv, text }) },
+    { role: 'system', content: contextNote({ phone, username, profileName, conv, text, prevAt }) },
   ];
 
+  const learned = await approvedExamples(); // Janet's approved examples (Airtable "Joy Learning")
+  const turnStart = messages.length; // everything after this is this reply's own work
   for (let round = 0; round < config.claude.maxToolRounds; round++) {
     const res = await client.beta.messages.create({
       model: config.claude.model,
@@ -78,7 +105,7 @@ async function reply({ conv, chatId, phone, username, profileName, userContent, 
       fallbacks: 'default',
       output_config: { effort: config.claude.effort },
       cache_control: { type: 'ephemeral' },
-      system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }],
+      system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }, ...(learned ? [{ type: 'text', text: learned, cache_control: { type: 'ephemeral' } }] : [])],
       tools: TOOLS,
       messages,
     });
@@ -107,7 +134,16 @@ async function reply({ conv, chatId, phone, username, profileName, userContent, 
       continue;
     }
 
-    const textOut = res.content.filter(b => b.type === 'text').map(b => b.text).join('\n\n').trim();
+    let textOut = res.content.filter(b => b.type === 'text').map(b => b.text).join('\n\n').trim();
+    // A reaction is the whole reply: drop any text written with it (and keep history truthful)
+    const isReact = m => m.role === 'assistant' && Array.isArray(m.content) && m.content.some(b => b.type === 'tool_use' && b.name === 'react');
+    if (textOut && messages.slice(turnStart).some(isReact)) {
+      textOut = '';
+      for (const m of messages.slice(turnStart)) if (m.role === 'assistant' && Array.isArray(m.content)) m.content = m.content.filter(b => b.type !== 'text');
+    }
+    // A reply that is only a reaction can end with an empty turn — never store an empty message
+    const lastMsg = messages[messages.length - 1];
+    if (lastMsg.role === 'assistant' && Array.isArray(lastMsg.content) && !lastMsg.content.length) messages.pop();
     if (res.stop_reason === 'max_tokens' && !textOut) throw new Error('Reply hit max_tokens with no text');
     return { text: textOut, messages, usage: res.usage };
   }

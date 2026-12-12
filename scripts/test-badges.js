@@ -113,6 +113,10 @@ test('look photo: matched by file name, case and spaces ignored, blank never mat
   assert.strictEqual(bb.isLookPhoto({ filename: '' }, 'a.jpg'), false);
   assert.strictEqual(bb.isLookPhoto(null, 'a.jpg'), false);
   assert.strictEqual(bb.isLookPhoto({ filename: 'a.jpg' }, undefined), false);
+  // several Look Images: any of them matches
+  assert.strictEqual(bb.isLookPhoto({ filename: 'b.jpg' }, ['a.jpg', 'B.jpg']), true);
+  assert.strictEqual(bb.isLookPhoto({ filename: 'c.jpg' }, ['a.jpg', 'b.jpg']), false);
+  assert.strictEqual(bb.isLookPhoto({ filename: 'c.jpg' }, []), false);
 });
 test('look badge: words on the hero, icon only on the thumbnail chip', () => {
   assert(/Buy the Look<\/span>/.test(bb.lookBadgeHtml()) && /<button type="button"/.test(bb.lookBadgeHtml()));

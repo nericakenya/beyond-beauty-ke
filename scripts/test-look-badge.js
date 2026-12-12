@@ -19,7 +19,7 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failed+
   const lookIdx = 1, lookFile = prod.images[lookIdx].filename;
   console.log('using', prod.name, '· look photo =', lookFile, `(#${lookIdx + 1} of ${prod.images.length})`);
   const item = (o) => Object.assign({ productId: prod.id, variantId: 'vTest', sku: 'T-1', skuless: true, name: prod.name, colour: null, multiColour: false, price: 1000, salePrice: null, originalPrice: null, thumbnail: '', url: '/product?id=' + prod.id, stock: 3, soldOut: false, sizes: [], needsSize: false, sizeLabel: null, isViewedProduct: false }, o);
-  const fakeLook = (file) => ({ looks: [{ id: 'recTest', slug: 'test-look', name: 'Test look', status: 'Live', image: null, photoFilename: file, isHero: true, items: [item({ isViewedProduct: true }), item({ productId: 'pOther', variantId: 'vOther', sku: 'O-1', name: 'Other item', url: '/product?id=pOther' })] }] });
+  const fakeLook = (file) => ({ looks: [{ id: 'recTest', slug: 'test-look', name: 'Test look', status: 'Live', image: null, photoFilename: file, photoFilenames: [].concat(file || []), isHero: true, items: [item({ isViewedProduct: true }), item({ productId: 'pOther', variantId: 'vOther', sku: 'O-1', name: 'Other item', url: '/product?id=pOther' })] }] });
 
   const b = await chromium.launch();
   for (const [label, vp, touch] of [['mobile', { width: 390, height: 844 }, true], ['desktop', { width: 1280, height: 900 }, false]]) {
@@ -78,6 +78,19 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failed+
     lookBody = { looks: [] }; await open(); await go(lookIdx);
     ok((await hero()) === 0 && (await chips()).length === 0, 'no look: no badge');
     ok(errs.length === 0, 'no page errors' + (errs.length ? ': ' + errs.join(' | ') : ''));
+    await c.close();
+  }
+  // A look with several Look Images: every one that is in this gallery gets the badge
+  {
+    const c = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const p = await c.newPage();
+    const names = [prod.images[0].filename, 'not-in-this-gallery.jpg', prod.images[2].filename];
+    await p.route(/\/api\/products\/[^/]+\/looks/, r => r.fulfill({ json: { looks: [{ ...fakeLook(names[0]).looks[0], photoFilename: names[0], photoFilenames: names }] } }));
+    await p.goto(`${base}/product?id=${prod.id}`, { waitUntil: 'domcontentloaded', timeout: 90000 }); await p.waitForSelector('.bb-summary__title', { timeout: 90000 }); await p.waitForTimeout(1500);
+    const chips = await p.$$eval('#galleryThumbs .bb-gallery__thumb', ts => ts.map((t, i) => t.querySelector('.bb-btl-chip') ? i : -1).filter(i => i >= 0));
+    ok(JSON.stringify(chips) === JSON.stringify([0, 2]), 'a look with several Look Images badges every matching photo (thumbnails ' + chips.join(',') + ')');
+    const heroOn = async (i) => { await p.evaluate((i) => goTo(i), i); await p.waitForTimeout(900); return p.$$eval('#galleryStack .bb-btl', e => e.length); };
+    ok((await heroOn(0)) === 1 && (await heroOn(1)) === 0 && (await heroOn(2)) === 1, 'hero shows Buy the Look on photos 1 and 3, not photo 2');
     await c.close();
   }
   await b.close();

@@ -910,7 +910,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   // Bottom-left of the photo: Buy the Look (only on the photo that shows the whole look) above
   // the quality badge. The look arrives after the page has drawn, so this runs again when it does.
   let stackView = null;       // the product, or the selected option, as the quality badge sees it
-  let lookPhotoName = '';     // file name of the look's photo (from the Looks table)
+  let lookPhotoName = '';     // file name(s) of the look's photos: every Look Image in the Looks table
   let stackKey = null;
   const isLookImg = (img) => BBBadges.isLookPhoto(img, lookPhotoName);
   function galleryStackHtml(view, idx) {

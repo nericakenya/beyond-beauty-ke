@@ -87,4 +87,7 @@ console.log('looks: all tests passed');
 const withImg = look('ph', 'Live', ['vBag', 'vEar'], { fields: { 'Look Image': [{ url: 'u', filename: 'BAG_model_02.jpg', thumbnails: { large: { url: 't' } } }] } });
 assert.equal(run([withImg])[0].photoFilename, 'BAG_model_02.jpg');
 assert.equal(run([look('np', 'Live', ['vBag', 'vEar'])])[0].photoFilename, '');
+const two = look('two', 'Live', ['vBag', 'vEar'], { fields: { 'Look Image': [{ url: 'u1', filename: 'a.jpg' }, { url: 'u2', filename: 'b.jpg' }, { url: 'u3', filename: 'c.jpg' }] } });
+assert.deepEqual(run([two])[0].photoFilenames, ['a.jpg', 'b.jpg', 'c.jpg']);
+assert.deepEqual(run([look('np2', 'Live', ['vBag', 'vEar'])])[0].photoFilenames, []);
 console.log('look photo file name: ok');

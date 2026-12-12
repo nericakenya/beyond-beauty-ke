@@ -22,7 +22,7 @@ async function fakeLook(id) {
   const other = feedCache.find(x => x.id !== p.id && x.price && x.in_stock && !x.has_variants && x.image_url);
   const item = (x, viewed) => ({ productId: x.id, variantId: 'preview-' + x.id, sku: null, skuless: true, name: x.name, colour: null, multiColour: false,
     price: x.price, salePrice: null, originalPrice: null, thumbnail: x.image_url, url: `/product?id=${x.id}`, stock: 5, soldOut: false, sizes: [], needsSize: false, sizeLabel: null, isViewedProduct: viewed });
-  return { looks: [{ id: 'recPreviewLook', slug: 'preview-look', name: 'Preview look', status: 'Preview', image: null, photoFilename: imgs[1].filename, isHero: true,
+  return { looks: [{ id: 'recPreviewLook', slug: 'preview-look', name: 'Preview look', status: 'Preview', image: null, photoFilename: imgs[1].filename, photoFilenames: [imgs[1].filename], isHero: true,
     items: [item(p, true), ...(other ? [item(other, false)] : [])] }] };
 }
 

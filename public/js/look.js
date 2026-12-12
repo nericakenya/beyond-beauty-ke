@@ -488,7 +488,7 @@
       const data = await res.json();
       if (!data.looks || !data.looks.length) return;
       look = data.looks[0];
-      if (page() && page().setLookPhoto) page().setLookPhoto(look.photoFilename);   // badge the photo that shows the whole look
+      if (page() && page().setLookPhoto) page().setLookPhoto(look.photoFilenames && look.photoFilenames.length ? look.photoFilenames : look.photoFilename);   // badge the photo that shows the whole look
       renderEntry();
       syncBar();
     } catch (e) { /* no look: the page stays as it is, with just the buy bar */ }

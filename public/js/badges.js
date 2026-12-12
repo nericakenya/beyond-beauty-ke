@@ -165,8 +165,10 @@
   const HANGER = '<svg class="bb-btl__icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 7.5a2 2 0 1 0-2-2"></path><path d="M12 7.5v2.2L3 17.5h18l-9-7.8"></path></svg>';
   // Same file name = same photo (case and spaces ignored). A blank name never matches.
   const photoKey = s => String(s || '').trim().toLowerCase();
-  function isLookPhoto(img, lookFilename) {
-    return !!(img && photoKey(lookFilename) && photoKey(img.filename) === photoKey(lookFilename));
+  // `lookFilenames` is one file name or a list (a look can have several Look Images)
+  function isLookPhoto(img, lookFilenames) {
+    const keys = [].concat(lookFilenames || []).map(photoKey).filter(Boolean);
+    return !!(img && photoKey(img.filename) && keys.includes(photoKey(img.filename)));
   }
   function lookBadgeHtml() {
     return `<button type="button" class="bb-btl" data-badge="look" aria-label="Buy the Look: see the items in this look">${HANGER}<span class="bb-btl__label">Buy the Look</span></button>`;

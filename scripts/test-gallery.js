@@ -21,6 +21,8 @@ const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failed+
   g = buildGallery({ images: [im('Black', 'a.jpg'), im('All', 'b_pair.jpg'), im('Green', 'c.jpg')], colours: ['Black', 'Green'], sales: {} });
   ok(g.items[g.items.length - 1].group && g.items.filter(i => i.group).length === 1 && g.colours.length === 2, 'a photo named "All" is the group photo');
 
+  ok(g.items.every((i) => typeof i.filename === 'string') && g.items[g.items.length - 1].filename === 'b_pair.jpg', 'gallery items keep their file names (the Buy the Look badge matches on them)');
+
   // ── in the browser ──
   const feed = await (await fetch(base + '/api/products?cards=1')).json();
   let prod = null;

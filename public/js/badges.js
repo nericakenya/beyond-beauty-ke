@@ -161,6 +161,20 @@
     return `<span class="bb-qbadge bb-qbadge--text${size}"${title}><span class="bb-qbadge__label">${esc(label)}</span></span>`;
   }
 
+  // Buy the Look (V1): full badge on the hero photo, hanger-only chip on the thumbnail. Stone, never white.
+  const HANGER = '<svg class="bb-btl__icon" aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 7.5a2 2 0 1 0-2-2"></path><path d="M12 7.5v2.2L3 17.5h18l-9-7.8"></path></svg>';
+  // Same file name = same photo (case and spaces ignored). A blank name never matches.
+  const photoKey = s => String(s || '').trim().toLowerCase();
+  function isLookPhoto(img, lookFilename) {
+    return !!(img && photoKey(lookFilename) && photoKey(img.filename) === photoKey(lookFilename));
+  }
+  function lookBadgeHtml() {
+    return `<button type="button" class="bb-btl" data-badge="look" aria-label="Buy the Look: see the items in this look">${HANGER}<span class="bb-btl__label">Buy the Look</span></button>`;
+  }
+  function lookChipHtml() {
+    return `<span class="bb-btl-chip" data-badge="look">${HANGER}</span>`;
+  }
+
   function tagsHtml(p) {
     const tags = qualityTags(p);
     if (!tags.length) return '';
@@ -236,6 +250,7 @@
     lowStockAllowed, todayNairobi, newStockOneOff, badgeNames, AIRTABLE_FLAGS,
     productState, availability, availabilityHtml,
     QUALITY, qualityTags, photoBadge, qualityLine, photoBadgeHtml, tagsHtml,
+    isLookPhoto, lookBadgeHtml, lookChipHtml,
     SOLD_OUT_MESSAGE, lineSoldOut, bagBlocked, payableLines, bagPriceHtml, bagLineHtml, refreshBag, setCheckoutBlocked,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

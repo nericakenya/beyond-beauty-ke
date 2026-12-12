@@ -105,4 +105,19 @@ test('no icons in the markup', () => {
   assert(!/<svg|<img|<i\b/.test(bb.availabilityHtml(p, 'card') + bb.photoBadgeHtml(p, 'card') + bb.tagsHtml(p)));
 });
 
+// ── Buy the Look badge (V1) ──
+test('look photo: matched by file name, case and spaces ignored, blank never matches', () => {
+  assert.strictEqual(bb.isLookPhoto({ filename: ' CRB-001_Model_02.JPG ' }, 'crb-001_model_02.jpg'), true);
+  assert.strictEqual(bb.isLookPhoto({ filename: 'CRB-001_03.jpg' }, 'crb-001_model_02.jpg'), false);
+  assert.strictEqual(bb.isLookPhoto({ filename: '' }, ''), false);
+  assert.strictEqual(bb.isLookPhoto({ filename: '' }, 'a.jpg'), false);
+  assert.strictEqual(bb.isLookPhoto(null, 'a.jpg'), false);
+  assert.strictEqual(bb.isLookPhoto({ filename: 'a.jpg' }, undefined), false);
+});
+test('look badge: words on the hero, icon only on the thumbnail chip', () => {
+  assert(/Buy the Look<\/span>/.test(bb.lookBadgeHtml()) && /<button type="button"/.test(bb.lookBadgeHtml()));
+  assert(!/Buy the Look/i.test(bb.lookChipHtml().replace(/data-badge="look"/, '')), 'chip has no words');
+  assert(/<svg/.test(bb.lookChipHtml()));
+});
+
 console.log(`\n${passed} checks passed`);

@@ -184,6 +184,7 @@ function resolveLooks({ lookRecords, productId, preview, today, productsById, va
       name: f['Look Name'] || '',
       status,
       image: img ? { url: img.thumbnails?.large?.url || img.url, focus: f['Photo Focus'] || '50% 35%' } : null,
+      photoFilename: img?.filename || '',   // the product-page photo with this file name gets the Buy the Look badge
       isHero: (f['Hero Product'] || []).includes(productId),
       createdTime: rec.createdTime,
       items: ordered,

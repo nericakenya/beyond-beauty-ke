@@ -125,7 +125,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   .notify-error{font-size:12px;color:#991b1b;margin-top:6px;min-height:16px}
 
   /* ── SWIPE GALLERY ── */</style>
-<link rel="stylesheet" href="/css/badges.css?v=1">
+<link rel="stylesheet" href="/css/badges.css?v=2">
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/components.css">
 <link rel="stylesheet" href="/css/shell.css">
@@ -134,12 +134,12 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <link rel="stylesheet" href="/css/bag.css">
 <link rel="stylesheet" href="/css/saved.css">
 <link rel="stylesheet" href="/css/product.css">
-<script src="/js/badges.js?v=1"></script>
+<script src="/js/badges.js?v=2"></script>
 <script src="/js/card.js"></script>
 <script src="/js/carousel.js?v=1"></script>
 <script src="/js/sheets.js"></script>
 <script src="/js/delivery.js?v=1"></script>
-<script src="/js/look.js?v=1"></script>
+<script src="/js/look.js?v=2"></script>
 </head>
 <body data-shell="no-catrow">
 <!-- Google Tag Manager (noscript) -->
@@ -302,6 +302,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       const count = document.getElementById('galleryCount');
       if (count) count.textContent = `${idx + 1} / ${n}`;
     }
+    renderGalleryStack();
     // Selecting a colour's photo selects that colour (shops with one strip of photos for every colour)
     if (fromUser && !gallerySegs && !hasColourGalleries()) {
       const colourName = currentImages[idx]?.name;
@@ -348,7 +349,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   let gallerySegs = null;      // [{ colour|null, start, count }] when the strip holds every colour
   let spyColour = null;        // set while the strip itself is changing the colour (so we do not scroll back)
   const galleryOf = (p) => (p && p.colours && p.colours.length > 1 && p.gallery && p.gallery.items.length ? p.gallery : null);
-  function galleryImages(g) { return g.items.map(i => ({ thumb: i.thumb, full: i.full, name: i.colour })); }
+  function galleryImages(g) { return g.items.map(i => ({ thumb: i.thumb, full: i.full, name: i.colour, filename: i.filename })); }
   function buildSegs(images) {
     const segs = [];
     images.forEach((img, i) => {
@@ -416,7 +417,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     if (thumbsEl) {
       thumbsEl.innerHTML = images.map((img, i) => {
         const out = colourStock(img.name);
-        return `<button class="bb-gallery__thumb${out === 0 ? ' bb-gallery__thumb--sold-out' : ''}" type="button" onclick="goTo(${i})" aria-label="${esc(photoLabel(i))}${out === 0 ? ' (out of stock)' : ''}" aria-pressed="${i === startIdx}"><img src="${esc(img.thumb || img.full)}" alt="" width="64" height="85"></button>`;
+        return `<button class="bb-gallery__thumb${out === 0 ? ' bb-gallery__thumb--sold-out' : ''}" type="button" onclick="goTo(${i})" aria-label="${esc(photoLabel(i))}${out === 0 ? ' (out of stock)' : ''}${isLookImg(img) ? ' · Buy the Look' : ''}" aria-pressed="${i === startIdx}"><img src="${esc(img.thumb || img.full)}" alt="" width="64" height="85">${isLookImg(img) ? BBBadges.lookChipHtml() : ''}</button>`;
       }).join('');
       thumbsEl.hidden = images.length < 2;
     }
@@ -427,6 +428,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       prog.hidden = images.length < 2;
     }
     if (gallerySegs) { updateGalleryMeta(startIdx); preloadColourHeroes(images); }
+    renderGalleryStack(true);
     syncThumbHeight();
     const count = document.getElementById('galleryCount');
     if (count) count.hidden = images.length < 2;
@@ -740,6 +742,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
     const galleryBadges = document.getElementById('galleryBadges');
     if (galleryBadges) galleryBadges.innerHTML = galleryBadgesHtml(view);
+    stackView = view;
+    renderGalleryStack(true);
 
     const priceRow = document.getElementById('price-row');
     if (priceRow) {
@@ -900,7 +904,40 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   // Availability badges top-left (side by side) and the quality badge bottom-left.
   // `view` is the product, or the product narrowed to the selected option.
   function galleryBadgesHtml(view) {
-    return BBBadges.availabilityHtml(view, 'gallery') + BBBadges.photoBadgeHtml(view, 'gallery');
+    return BBBadges.availabilityHtml(view, 'gallery');
+  }
+
+  // Bottom-left of the photo: Buy the Look (only on the photo that shows the whole look) above
+  // the quality badge. The look arrives after the page has drawn, so this runs again when it does.
+  let stackView = null;       // the product, or the selected option, as the quality badge sees it
+  let lookPhotoName = '';     // file name of the look's photo (from the Looks table)
+  let stackKey = null;
+  const isLookImg = (img) => BBBadges.isLookPhoto(img, lookPhotoName);
+  function galleryStackHtml(view, idx) {
+    return (isLookImg(currentImages[idx]) ? BBBadges.lookBadgeHtml() : '') + BBBadges.photoBadgeHtml(view, 'gallery');
+  }
+  function renderGalleryStack(force) {
+    const el = document.getElementById('galleryStack');
+    if (!el || !stackView) return;
+    const html = galleryStackHtml(stackView, activeImageIdx);
+    if (!force && html === stackKey) return;     // scrolling past photos must not redraw (or steal focus from) the badge
+    stackKey = html;
+    el.innerHTML = html;
+    const btn = el.querySelector('.bb-btl');
+    if (btn) btn.addEventListener('click', () => { if (window.BBLook) BBLook.open('photo_badge'); });
+  }
+  // Hanger chip on the thumbnail of the look photo (thumbnails never carry quality badges)
+  function syncThumbChips() {
+    document.querySelectorAll('#galleryThumbs .bb-gallery__thumb').forEach((el, i) => {
+      const on = isLookImg(currentImages[i]);
+      const chip = el.querySelector('.bb-btl-chip');
+      if (on && !chip) el.insertAdjacentHTML('beforeend', BBBadges.lookChipHtml());
+      if (!on && chip) chip.remove();
+      const label = el.getAttribute('aria-label') || '';
+      const tagged = / · Buy the Look$/.test(label);
+      if (on && !tagged) el.setAttribute('aria-label', label + ' · Buy the Look');
+      if (!on && tagged) el.setAttribute('aria-label', label.replace(/ · Buy the Look$/, ''));
+    });
   }
 
   // The product as the selected option sees it: that option's stock and price
@@ -951,6 +988,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     const gal = galleryOf(p);
     const shown = gal ? galleryImages(gal) : (p.images || []);
     currentImages = shown;
+    stackView = p; stackKey = null;
     document.title = `${p.name} · Beyond Beauty KE`;
 
     // Breadcrumbs: Shop › Category › Sub-category (the last one is the current level)
@@ -985,6 +1023,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                 ? shown.map((img, i) => `<img src="${esc(img.full)}" alt="${esc(p.name)}"${i > 0 ? ' loading="lazy"' : ' fetchpriority="high"'} width="900" height="1200">`).join('')
                 : `<div class="bb-pdp__nophoto">No photo yet</div>`}</div>
               <div class="bb-gallery__badges" id="galleryBadges">${galleryBadgesHtml(p)}</div>
+              <div class="bb-gallery__stack" id="galleryStack">${galleryStackHtml(p, 0)}</div>
               <div class="bb-gallery__actions">
                 <button class="bb-icon-btn" type="button" aria-pressed="${BBSaved.has(String(p.id))}" aria-label="Save ${esc(p.name)}" onclick="toggleSaveProduct(this)">${SAVE_ICON}</button>
                 <button class="bb-icon-btn" type="button" aria-label="Share" onclick="shareProduct()">${SHARE_ICON}</button>
@@ -995,7 +1034,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
               <span class="bb-gallery__count" id="galleryCount"${shown.length < 2 ? ' hidden' : ''}>1 / ${shown.length}</span>
               <div class="bb-progress" id="galleryProgress" aria-hidden="true"${shown.length < 2 ? ' hidden' : ''}>${shown.map((_, i) => `<span${i === 0 ? ' class="is-active"' : ''}></span>`).join('')}</div>
             </div>
-            <div class="bb-gallery__thumbs" id="galleryThumbs"${shown.length < 2 ? ' hidden' : ''}>${shown.map((img, i) => `<button class="bb-gallery__thumb" type="button" onclick="goTo(${i})" aria-label="Photo ${i + 1}" aria-pressed="${i === 0}"><img src="${esc(img.thumb || img.full)}" alt="" loading="lazy" width="64" height="85"></button>`).join('')}</div>
+            <div class="bb-gallery__thumbs" id="galleryThumbs"${shown.length < 2 ? ' hidden' : ''}>${shown.map((img, i) => `<button class="bb-gallery__thumb" type="button" onclick="goTo(${i})" aria-label="Photo ${i + 1}${isLookImg(img) ? ' · Buy the Look' : ''}" aria-pressed="${i === 0}"><img src="${esc(img.thumb || img.full)}" alt="" loading="lazy" width="64" height="85">${isLookImg(img) ? BBBadges.lookChipHtml() : ''}</button>`).join('')}</div>
           </div>
 
           <div class="bb-pdp__side">
@@ -1090,6 +1129,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     get variant() { return resolvedVariant; },
     get pending() { return pendingAxis(); },
     get cart() { return cart; },
+    // Called by look.js once the look has loaded: badge the photo that shows the whole look
+    setLookPhoto(name) { lookPhotoName = name || ''; renderGalleryStack(true); syncThumbChips(); },
     addLine(line) {
       const existing = line.sku ? cart.find(i => i.sku === line.sku) : cart.find(i => !i.sku && i.id === line.id);
       if (existing) existing.qty += line.qty || 1; else cart.push(line);

@@ -34,6 +34,19 @@
   .bb-qbadge--lg { left: 24px; bottom: 24px; }
 }
 
+/* ── Buy the Look badge (V1) ──
+   Stone, the same as the Buy the Look button. Bottom-left of the photo, above the quality badge, 4px apart. */
+.bb-gallery__stack { position: absolute; left: 12px; bottom: 12px; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; pointer-events: none; }
+.bb-gallery__stack:empty { display: none; }
+.bb-gallery__stack .bb-qbadge { position: static; }
+.bb-btl { pointer-events: auto; display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px; border: 0; border-radius: 0; background: var(--surface-stone, #e8e4df); color: #0e0e0e; font: 600 12px/16px var(--font-sans); letter-spacing: .12em; text-transform: uppercase; white-space: nowrap; cursor: pointer; }
+.bb-btl:hover { background: #ddd8d2; }
+.bb-btl:focus-visible { outline: 2px solid #0e0e0e; outline-offset: 2px; }
+.bb-btl__icon { flex: none; display: block; }
+.bb-gallery__thumb { position: relative; }
+.bb-btl-chip { position: absolute; left: 4px; bottom: 4px; width: 24px; height: 24px; display: flex; align-items: center; justify-content: center; background: var(--surface-stone, #e8e4df); color: #0e0e0e; pointer-events: none; }
+@media (min-width: 1024px) { .bb-gallery__stack { left: 24px; bottom: 24px; } }
+
 /* Desktop quick add slides over the bottom of the photo: the quality badge steps aside
    while it is open, so the two never touch. */
 @media (hover: hover) and (min-width: 769px) {

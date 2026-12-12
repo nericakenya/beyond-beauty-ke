@@ -82,3 +82,9 @@ productsById.set('pSale', saleProduct); const vs = vr('vSale', ['pSale']); varia
 const sale = run([look('s', 'Live', ['vSale', 'vEar'])], 'pSale')[0].items[0];
 assert.equal(sale.price, 1000); assert.equal(sale.originalPrice, 1500);
 console.log('looks: all tests passed');
+
+// The look carries its photo's file name so the product page can badge that photo
+const withImg = look('ph', 'Live', ['vBag', 'vEar'], { fields: { 'Look Image': [{ url: 'u', filename: 'BAG_model_02.jpg', thumbnails: { large: { url: 't' } } }] } });
+assert.equal(run([withImg])[0].photoFilename, 'BAG_model_02.jpg');
+assert.equal(run([look('np', 'Live', ['vBag', 'vEar'])])[0].photoFilename, '');
+console.log('look photo file name: ok');

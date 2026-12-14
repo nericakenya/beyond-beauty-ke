@@ -92,13 +92,14 @@
     ['Lined interior',    'Fabric lining inside.'],
     ['Adjustable strap',  'Strap length can be changed.'],
     ['18K Gold-plated',   '18-karat gold (75% pure gold) plated over stainless steel.'],
-    ['Nickel-free',       'Hypoallergenic metal.'],
     ['Fits a phone',      'Interior fits a standard phone.'],
     ['Limited edition',   'Small run, will not be restocked.'],
   ];
   const LABELS   = QUALITY.map(q => q[0]);
   const MEANINGS = Object.fromEntries(QUALITY);
-  const AUTO_FIRST = ['18K Gold-plated', 'Made in Kenya', 'Handmade', '100% Leather', '100% Suede', 'Vegan Leather'];
+  const GOLD = '18K Gold-plated';
+  const NOT_BADGES = ['Nickel-free', 'Hypoallergenic']; // product facts for the description, never shown as badges
+  const AUTO_FIRST = [GOLD, 'Made in Kenya', 'Handmade', '100% Leather', '100% Suede', 'Vegan Leather'];
   const AUTO_ORDER = [...AUTO_FIRST, ...LABELS.filter(l => !AUTO_FIRST.includes(l))];
   const MATERIALS  = ['100% Leather', '100% Suede', 'Vegan Leather'];
 
@@ -116,7 +117,7 @@
     const set = new Set(Array.isArray(p.quality_tags) ? p.quality_tags : []);
     const picked = photoChoice(p);
     if (picked && picked !== 'None') set.add(picked);
-    let tags = [...set].filter(Boolean);
+    let tags = [...set].filter(t => t && !NOT_BADGES.includes(t));
     if (tags.filter(t => MATERIALS.includes(t)).length > 1) tags = tags.filter(t => !MATERIALS.includes(t));
     return tags.sort((a, b) => rank(LABELS, a) - rank(LABELS, b));
   }
@@ -126,6 +127,7 @@
     const picked = photoChoice(p);
     if (picked === 'None') return null;
     const tags = qualityTags(p);
+    if (tags.includes(GOLD)) return GOLD; // 18K Gold-plated always wins, even over a hand-picked badge
     if (picked && tags.includes(picked)) return picked;
     return tags.slice().sort((a, b) => rank(AUTO_ORDER, a) - rank(AUTO_ORDER, b))[0] || null;
   }

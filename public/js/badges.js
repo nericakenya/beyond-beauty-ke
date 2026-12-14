@@ -91,14 +91,14 @@
     ['Water-resistant',   'Wipes clean and survives a drizzle. Not waterproof.'],
     ['Lined interior',    'Fabric lining inside.'],
     ['Adjustable strap',  'Strap length can be changed.'],
-    ['Gold-plated',       'Jewellery with a gold finish.'],
+    ['18K Gold-plated',   '18-karat gold (75% pure gold) plated over stainless steel.'],
     ['Nickel-free',       'Hypoallergenic metal.'],
     ['Fits a phone',      'Interior fits a standard phone.'],
     ['Limited edition',   'Small run, will not be restocked.'],
   ];
   const LABELS   = QUALITY.map(q => q[0]);
   const MEANINGS = Object.fromEntries(QUALITY);
-  const AUTO_FIRST = ['Made in Kenya', 'Handmade', '100% Leather', '100% Suede', 'Vegan Leather'];
+  const AUTO_FIRST = ['18K Gold-plated', 'Made in Kenya', 'Handmade', '100% Leather', '100% Suede', 'Vegan Leather'];
   const AUTO_ORDER = [...AUTO_FIRST, ...LABELS.filter(l => !AUTO_FIRST.includes(l))];
   const MATERIALS  = ['100% Leather', '100% Suede', 'Vegan Leather'];
 
@@ -134,7 +134,7 @@
   function qualityLine(p) {
     const label = photoBadge(p);
     if (!label) return '';
-    return (label.charAt(0) + label.slice(1).toLowerCase()).replace('kenya', 'Kenya');
+    return (label.charAt(0) + label.slice(1).toLowerCase()).replace('kenya', 'Kenya').replace('18k', '18K');
   }
 
   // ── MARKUP ──

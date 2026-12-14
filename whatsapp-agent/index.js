@@ -11,6 +11,7 @@ const { phoneDigits } = require('./src/orders');
 const restock = require('./src/restock');
 const savedAlerts = require('./src/saved-alerts');
 const payments = require('./src/payments');
+const pacing = require('./src/pacing');
 
 const app = express();
 app.set('trust proxy', true);
@@ -41,9 +42,25 @@ app.post('/webhook', express.raw({ type: '*/*', limit: '2mb' }), (req, res) => {
     if (!phone || conversations.alreadySeen(ev.id)) continue;
     // Trial list (REPLY_ONLY_TO): ignore everyone else entirely — the team handles them in the app
     if (config.replyOnlyTo.length && !config.replyOnlyTo.includes(phone) && !config.adminNumbers.includes(phone)) continue;
+    // Customer messages wait 20–60 s like a person would; echoes and #commands go straight through
+    const isCommand = config.adminNumbers.includes(ev.from) && /^#\w/.test(ev.text || '');
+    if (ev.kind === 'message' && !isCommand) {
+      pacing.hold(phone, ev, evs => conversations.enqueue(phone, () => handleBurst(evs)));
+      continue;
+    }
     conversations.enqueue(phone, () => handle(ev));
   }
 });
+
+// Several messages sent while Joy waited: record all but the last, then answer once
+async function handleBurst(evs) {
+  let prevAt;
+  for (const ev of evs.slice(0, -1)) {
+    const at = await handleCustomer(ev, { recordOnly: true });
+    if (prevAt === undefined) prevAt = at;
+  }
+  return handleCustomer(evs[evs.length - 1], prevAt === undefined ? {} : { prevAt });
+}
 
 // ── Test chat page (/test) ─────────────────────────────────────────────────────────
 // Same handlers as WhatsApp, but everything Joy would send is collected and returned.
@@ -192,23 +209,25 @@ async function buildUserContent(ev) {
   }
 }
 
-async function handleCustomer(ev) {
+// recordOnly: save the message without answering (an earlier message of a burst) and return
+// when the chat was last active. prevAt: that time, passed to the burst's last message.
+async function handleCustomer(ev, { recordOnly = false, prevAt: burstPrevAt } = {}) {
   const conv = await conversations.load(ev.from, { userId: ev.userId, username: ev.username });
   const phone = conversations.contactPhone(conv, ev.from);   // null if WhatsApp hid their number and they haven't given one
   const username = ev.username || conv.fields['WhatsApp username'] || null;
   const who = wa.chatLabel(ev.from, username);
   const { content, logText } = await buildUserContent(ev);
-  const prevAt = conv.fields['Last message at'] || null; // before this message: how long the chat was quiet
+  const prevAt = burstPrevAt !== undefined ? burstPrevAt : conv.fields['Last message at'] || null; // before this message: how long the chat was quiet
   await conversations.setFields(conv, {
     'Last message at': new Date((ev.timestamp || Date.now() / 1000) * 1000).toISOString(),
     'Last customer message': logText.slice(0, 5000),
     ...(ev.name && !conv.fields.Name ? { Name: ev.name } : {}),
   });
 
-  // Paused (a person is handling this chat): remember the message, stay quiet.
-  if (conversations.isPaused(conv)) {
+  // Paused (a person is handling this chat), or an earlier message of a burst: remember it, stay quiet.
+  if (recordOnly || conversations.isPaused(conv)) {
     await conversations.save(conv, [...conv.history, { role: 'user', content }]);
-    return;
+    return prevAt;
   }
   if (conv.fields['Bot paused']) await conversations.release(conv); // a timed pause has run out
 
@@ -241,6 +260,12 @@ if (require.main === module) {
   app.listen(config.port, () => console.log(`Joy is listening on port ${config.port} (model ${config.claude.model}${config.dryRun ? ', DRY RUN' : ''})`));
   if (config.airtable.token && config.airtable.baseId) { restock.start(); payments.start(); }
   savedAlerts.start();
+  // A deploy or restart: answer the messages Joy was still holding instead of dropping them
+  for (const sig of ['SIGTERM', 'SIGINT']) process.once(sig, () => {
+    pacing.flushAll();
+    setTimeout(() => process.exit(0), 20000).unref();
+    conversations.drain().then(() => process.exit(0));
+  });
 }
 
 module.exports = { app, handle };

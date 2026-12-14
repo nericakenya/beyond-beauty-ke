@@ -124,6 +124,9 @@ function enqueue(phone, task) {
   return next;
 }
 
+// Resolves when every chat's queue has finished (for a clean shutdown)
+const drain = () => Promise.allSettled([...queues.values()]);
+
 // Meta re-sends a webhook if it doesn't get a quick 200; skip message IDs already handled.
 const seen = new Map();
 function alreadySeen(id) {
@@ -134,4 +137,4 @@ function alreadySeen(id) {
   return false;
 }
 
-module.exports = { load, save, setFields, pause, release, isPaused, findByPhone, contactPhone, enqueue, alreadySeen, compact, trim };
+module.exports = { load, save, setFields, pause, release, isPaused, findByPhone, contactPhone, enqueue, drain, alreadySeen, compact, trim };

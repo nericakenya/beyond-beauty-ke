@@ -179,11 +179,39 @@
     return `<span class="bb-btl-chip" data-badge="look">${HANGER}</span>`;
   }
 
+  // ── CARE GUIDE LINKS (/materials-and-care/) ──
+  // A material tag links to that material's section. A product with no material tag is matched from its
+  // Materials text (the Shell line when there is one), so jewellery and PU bags still find their section.
+  const CARE_PAGE = '/materials-and-care/';
+  const CARE_TAG = { '100% Leather': 'leather', '100% Suede': 'suede', 'Vegan Leather': 'pu', [GOLD]: 'jewellery' };
+
+  function careSection(p) {
+    const hit = qualityTags(p).find(t => CARE_TAG[t]);
+    if (hit) return CARE_TAG[hit];
+    const m = String(p.materials || '').toLowerCase();
+    if (!m) return null;
+    const shell = (m.match(/shell:\s*([^\n]*)/) || [])[1];
+    const src = shell !== undefined ? shell : m;
+    if (/\b(pu|faux|vegan)\b/.test(src)) return 'pu';
+    if (/suede/.test(src)) return 'suede';
+    if (/leather/.test(src)) return 'leather';
+    if (/stainless steel|316l/.test(m)) return 'jewellery';
+    return null;
+  }
+  const careHref = (section, part) => CARE_PAGE + '#' + section + (part ? '-' + part : '');
+
+  const LINK_ARROW = '<svg class="bb-tag__arrow" aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M7 17 17 7M9 7h8v8"/></svg>';
+
   function tagsHtml(p) {
     const tags = qualityTags(p);
     if (!tags.length) return '';
-    return `<ul class="bb-tags">${tags.map(t =>
-      `<li class="bb-tag"${MEANINGS[t] ? ` title="${esc(MEANINGS[t])}"` : ''}><span class="bb-tag__label">${esc(t)}</span></li>`).join('')}</ul>`;
+    return `<ul class="bb-tags">${tags.map(t => {
+      const title = MEANINGS[t] ? ` title="${esc(MEANINGS[t])}"` : '';
+      const label = `<span class="bb-tag__label">${esc(t)}</span>`;
+      return CARE_TAG[t]
+        ? `<li class="bb-tag bb-tag--link"><a href="${careHref(CARE_TAG[t])}"${title}>${label}${LINK_ARROW}</a></li>`
+        : `<li class="bb-tag"${title}>${label}</li>`;
+    }).join('')}</ul>`;
   }
 
   // ── BAG ──
@@ -253,7 +281,7 @@
   const api = {
     lowStockAllowed, todayNairobi, newStockOneOff, badgeNames, AIRTABLE_FLAGS,
     productState, availability, availabilityHtml,
-    QUALITY, qualityTags, photoBadge, qualityLine, photoBadgeHtml, tagsHtml,
+    QUALITY, qualityTags, photoBadge, qualityLine, photoBadgeHtml, tagsHtml, careSection, careHref,
     isLookPhoto, lookBadgeHtml, lookChipHtml,
     SOLD_OUT_MESSAGE, lineSoldOut, bagBlocked, payableLines, bagPriceHtml, bagLineHtml, refreshBag, setCheckoutBlocked,
   };

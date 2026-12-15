@@ -125,7 +125,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
   .notify-error{font-size:12px;color:#991b1b;margin-top:6px;min-height:16px}
 
   /* ── SWIPE GALLERY ── */</style>
-<link rel="stylesheet" href="/css/badges.css?v=2">
+<link rel="stylesheet" href="/css/badges.css?v=3">
 <link rel="stylesheet" href="/css/tokens.css">
 <link rel="stylesheet" href="/css/components.css">
 <link rel="stylesheet" href="/css/shell.css">
@@ -134,7 +134,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <link rel="stylesheet" href="/css/bag.css">
 <link rel="stylesheet" href="/css/saved.css">
 <link rel="stylesheet" href="/css/product.css">
-<script src="/js/badges.js?v=2"></script>
+<script src="/js/badges.js?v=3"></script>
 <script src="/js/card.js"></script>
 <script src="/js/carousel.js?v=1"></script>
 <script src="/js/sheets.js"></script>
@@ -603,7 +603,11 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   function renderAccordion(p) {
     const items = [accordionItem('product_details', 'Product Details', detailsHtml(p))];
     const care = careText(p);
-    if (care.trim()) items.push(accordionItem('care_instructions', 'Care &amp; Maintenance', richHtml(care)));
+    if (care.trim()) {
+      const section = BBBadges.careSection(p);
+      const guide = section ? `<a class="bb-button bb-button--text" href="${BBBadges.careHref(section, 'routine')}" style="align-self:flex-start">Full materials &amp; care guide</a>` : '';
+      items.push(accordionItem('care_instructions', 'Care &amp; Maintenance', richHtml(care) + guide));
+    }
     [['how_to_use', 'How to Use', p.how_to_use, {}], ['ingredients', 'Ingredients', p.ingredients, { pairs: true }],
      ['concerns_and_benefits', 'Concerns &amp; Benefits', concernsText(p), {}]]
       .forEach(([key, title, text, o]) => { if (text && text.trim()) items.push(accordionItem(key, title, richHtml(text, o))); });

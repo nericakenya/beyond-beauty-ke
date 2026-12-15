@@ -58,6 +58,12 @@
 .accordion-content ul.bb-tags { padding: 0; margin: 0 0 16px; }
 .accordion-content li.bb-tag { margin: 0; }
 .bb-tag { display: inline-flex; align-items: center; height: 32px; padding: 0 12px; border: 1px solid var(--border); font: 500 11px/16px var(--font-sans); letter-spacing: .1em; text-transform: uppercase; color: var(--black); }
+/* A material tag that opens its section of the care guide (/materials-and-care/) */
+.bb-tag--link { padding: 0; border-color: var(--black); background: #f5f3f0; }
+.bb-tag--link a { display: inline-flex; align-items: center; gap: 6px; height: 100%; padding: 0 10px 0 12px; color: inherit; text-decoration: none; }
+.bb-tag--link a:hover { background: var(--black); color: #fff; }
+.bb-tag--link a:focus-visible { outline: 2px solid var(--black); outline-offset: 2px; }
+.bb-tag__arrow { flex: none; }
 
 /* ── Out of Stock card: photo fades ── */
 .bb-card--out img { opacity: .5; }

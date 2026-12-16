@@ -1,0 +1,211 @@
+// Unit tests for lib/gift-cards (rules, ledger maths, service). No network, no server: node scripts/test-gift-cards.js
+const assert = require('assert');
+const rules = require('../lib/gift-cards/rules');
+const L = require('../lib/gift-cards/ledger');
+const { createService } = require('../lib/gift-cards/service');
+const memoryStore = require('../lib/gift-cards/store-memory');
+
+let failed = 0, passed = 0;
+async function t(name, fn) { try { await fn(); passed++; console.log('PASS ' + name); } catch (e) { failed++; console.log('FAIL ' + name + '\n     ' + (e.stack || e).split('\n').slice(0, 3).join('\n     ')); } }
+
+const good = { design: 'celebrate', amount: 5000, to: ' Wanjiru ', from: 'Janet', message: 'Happy birthday!', phone: '0712 345 678' };
+const HOUR = 3600 * 1000;
+function setup(startMs = Date.UTC(2026, 11, 12, 9)) {
+  const clock = { t: startMs };
+  const store = memoryStore(() => clock.t);
+  const svc = createService(store, { now: () => clock.t });
+  return { clock, store, svc };
+}
+async function issued(ctx, amount = 5000) {
+  const r = await ctx.svc.createRequest({ ...good, amount });
+  const i = await ctx.svc.issueCard(r.id, { mpesaCode: 'SLK4J7XQ2P' + Math.floor(Math.random() * 90 + 10), who: 'janet' });
+  assert(i.ok, JSON.stringify(i));
+  return i.card;
+}
+
+(async () => {
+  await t('codes use only the safe alphabet and the BB-XXXX-XXXX shape', () => {
+    for (let i = 0; i < 2000; i++) { const c = rules.generateCode(); assert(/^BB-[A-HJKMN-Z2-9]{4}-[A-HJKMN-Z2-9]{4}$/.test(c), c); assert(!/[01OIL]/.test(c.slice(3).replace('-', ''))); }
+  });
+  await t('codes are not sequential or repeated in 5,000 draws', () => {
+    const s = new Set(); for (let i = 0; i < 5000; i++) s.add(rules.generateCode()); assert.strictEqual(s.size, 5000);
+  });
+  await t('typed codes are normalised, bad ones rejected', () => {
+    assert.strictEqual(rules.normaliseCode(' bb k7qm 4h2x '), 'BB-K7QM-4H2X');
+    assert.strictEqual(rules.normaliseCode('BBK7QM4H2X'), 'BB-K7QM-4H2X');
+    assert.strictEqual(rules.normaliseCode('BB-K7QM-4H2O'), null); // O is not in the alphabet
+    assert.strictEqual(rules.normaliseCode('hello'), null);
+  });
+  await t('masking hides the second half', () => { assert.strictEqual(rules.maskCode('BB-K7QM-4H2X'), 'BB-K7QM-••••'); assert.strictEqual(rules.maskCode(null), 'BB-••••-••••'); });
+  await t('request refs are GC-YYYY-NNNNN', () => { assert.strictEqual(rules.formatRef(2026, 42), 'GC-2026-00042'); });
+  await t('amount: 1,000 to 50,000 in steps of 100', () => {
+    for (const v of [1000, 1100, 50000, '5,000', ' 2500 ']) assert(rules.validateAmount(v).ok, String(v));
+    for (const v of [999, 1050, 50100, 0, -1000, 'abc', '', null, 1000.5]) assert(!rules.validateAmount(v).ok, String(v));
+    assert.strictEqual(rules.validateAmount(10).error, 'Enter KSh 1,000 to 50,000, in steps of 100.');
+  });
+  await t('Kenyan phone numbers normalise to +254', () => {
+    for (const v of ['0712345678', '0712 345 678', '+254712345678', '254712345678', '712345678', '0112345678', '+254 (112) 345-678'])
+      assert(/^\+254[17]\d{8}$/.test(rules.normalisePhone(v)), v);
+    for (const v of ['0212345678', '12345', '+255712345678', '', 'abc']) assert.strictEqual(rules.normalisePhone(v), null, v);
+  });
+  await t('request validation trims, limits lengths and reports every error', () => {
+    const ok = rules.validateRequest(good); assert(ok.ok); assert.strictEqual(ok.value.to, 'Wanjiru'); assert.strictEqual(ok.value.phone, '+254712345678');
+    const bad = rules.validateRequest({ design: 'x', amount: 10, to: '', from: 'a'.repeat(41), message: 'm'.repeat(141), phone: '1' });
+    assert.deepStrictEqual(Object.keys(bad.errors).sort(), ['amount', 'design', 'from', 'message', 'phone', 'to']);
+    assert(rules.validateRequest({ ...good, message: 'm'.repeat(140) }).ok);
+    assert(rules.validateRequest({ ...good, message: '' }).ok, 'message is optional');
+  });
+  await t('valid until is 12 months from the day of issue', () => {
+    assert.strictEqual(rules.formatDate(rules.expiryFrom('2026-12-12T09:00:00Z')), '12 Dec 2027');
+    assert.strictEqual(rules.formatDate(rules.expiryFrom('2028-02-29T09:00:00Z')), '28 Feb 2029');
+    assert.strictEqual(rules.formatDate(rules.expiryFrom('2026-01-31T09:00:00Z')), '31 Jan 2027');
+  });
+
+  await t('requests get sequential refs per year', async () => {
+    const { svc } = setup();
+    const a = await svc.createRequest(good), b = await svc.createRequest(good);
+    assert.strictEqual(a.ref, 'GC-2026-00001'); assert.strictEqual(b.ref, 'GC-2026-00002');
+  });
+  await t('concurrent requests never share a ref', async () => {
+    const { svc } = setup();
+    const rs = await Promise.all(Array.from({ length: 12 }, () => svc.createRequest(good)));
+    assert.strictEqual(new Set(rs.map((r) => r.ref)).size, 12);
+  });
+  await t('an invalid request creates nothing', async () => {
+    const { svc, store } = setup();
+    const r = await svc.createRequest({ ...good, amount: 10 }); assert(!r.ok); assert.strictEqual((await store.listCards()).length, 0);
+  });
+  await t('issue needs payment details, makes the code once, sets 12-month expiry', async () => {
+    const ctx = setup(); const r = await ctx.svc.createRequest(good);
+    assert(!(await ctx.svc.issueCard(r.id, { mpesaCode: 'x' })).ok);
+    const i = await ctx.svc.issueCard(r.id, { mpesaCode: 'slk4j7xq2p', who: 'janet' });
+    assert(i.ok); assert(/^BB-/.test(i.card.code)); assert.strictEqual(i.card.status, 'Issued'); assert.strictEqual(i.card.balance, 5000);
+    assert.strictEqual(rules.formatDate(i.card.expiresAt), '12 Dec 2027');
+    assert(!(await ctx.svc.issueCard(r.id, { mpesaCode: 'SLK4J7XQ2P' })).ok, 'cannot issue twice');
+  });
+  await t('double-clicking Issue makes one card and one issue row', async () => {
+    const ctx = setup(); const r = await ctx.svc.createRequest(good);
+    const [a, b] = await Promise.all([ctx.svc.issueCard(r.id, { mpesaCode: 'AAAAAAAA11' }), ctx.svc.issueCard(r.id, { mpesaCode: 'AAAAAAAA11' })]);
+    assert.strictEqual([a, b].filter((x) => x.ok).length, 1); assert.strictEqual(ctx.store._rows.filter((x) => x.type === 'issue').length, 1);
+  });
+  await t('the same M-Pesa code cannot pay for two cards', async () => {
+    const ctx = setup(); const a = await ctx.svc.createRequest(good), b = await ctx.svc.createRequest(good);
+    assert((await ctx.svc.issueCard(a.id, { mpesaCode: 'SAMECODE99' })).ok);
+    const r = await ctx.svc.issueCard(b.id, { mpesaCode: 'SAMECODE99' }); assert(!r.ok); assert(/GC-2026-00001/.test(r.error));
+  });
+  await t('only a paid, issued card can be redeemed; every other code gets the same error', async () => {
+    const ctx = setup(); const card = await issued(ctx);
+    const good1 = await ctx.svc.redeem(card.code.toLowerCase()); assert(good1.ok); assert.strictEqual(good1.card.balance, 5000); assert.strictEqual(good1.card.to, 'Wanjiru');
+    const unknown = await ctx.svc.redeem('BB-ZZZZ-ZZZZ'), junk = await ctx.svc.redeem('nope');
+    const pending = await ctx.svc.createRequest(good);
+    assert.deepStrictEqual(unknown, junk);
+    // void, used and expired give the identical answer
+    const c2 = await issued(ctx, 1000); await ctx.svc.voidCard(c2.id, 'test', 'x');
+    const c3 = await issued(ctx, 1000); await ctx.svc.hold(c3.code, 'BB-W1', 1000); await ctx.svc.confirmSpend(c3.id, 'BB-W1', {});
+    const c4 = await issued(ctx, 1000); ctx.clock.t += 400 * 24 * HOUR;
+    for (const c of [c2, c3, c4]) assert.deepStrictEqual(await ctx.svc.redeem(c.code), unknown);
+    assert(pending.ok);
+  });
+  await t('quote covers the order or the balance, whichever is smaller, and writes nothing', async () => {
+    const ctx = setup(); const card = await issued(ctx);
+    const before = ctx.store._rows.length;
+    let q = await ctx.svc.quote(card.code, 3200); assert.deepStrictEqual([q.used, q.left, q.toPay], [3200, 1800, 0]); assert.strictEqual(q.maskedCode, card.code.slice(0, 7) + '-••••');
+    q = await ctx.svc.quote(card.code, 9000); assert.deepStrictEqual([q.used, q.left, q.toPay], [5000, 0, 4000]);
+    assert.strictEqual(ctx.store._rows.length, before);
+  });
+  await t('hold reserves money; a second order only sees what is free', async () => {
+    const ctx = setup(); const card = await issued(ctx);
+    const h1 = await ctx.svc.hold(card.code, 'BB-W1', 3000); assert.strictEqual(h1.held, 3000);
+    const q = await ctx.svc.quote(card.code, 4000); assert.deepStrictEqual([q.used, q.toPay], [2000, 2000]);
+    const h2 = await ctx.svc.hold(card.code, 'BB-W2', 4000); assert.strictEqual(h2.held, 2000);
+    assert(!(await ctx.svc.hold(card.code, 'BB-W3', 100)).ok, 'nothing left');
+    const v = await ctx.svc.view(await ctx.store.getCard(card.id)); assert.deepStrictEqual([v.balance, v.held, v.available], [5000, 5000, 0]);
+  });
+  await t('sending the same order twice holds once', async () => {
+    const ctx = setup(); const card = await issued(ctx);
+    await ctx.svc.hold(card.code, 'BB-W1', 3000); await ctx.svc.hold(card.code, 'BB-W1', 3000);
+    assert.strictEqual((await ctx.svc.view(await ctx.store.getCard(card.id))).held, 3000);
+  });
+  await t('confirm turns a hold into a spend; the balance falls and status becomes Part used', async () => {
+    const ctx = setup(); const card = await issued(ctx);
+    await ctx.svc.hold(card.code, 'BB-W1', 3000);
+    const r = await ctx.svc.confirmSpend(card.id, 'BB-W1', { who: 'janet' });
+    assert(r.ok); assert.deepStrictEqual([r.card.balance, r.card.held, r.card.status], [2000, 0, 'Part used']);
+    assert(!(await ctx.svc.confirmSpend(card.id, 'BB-W1', {})).ok, 'cannot spend the same hold twice');
+  });
+  await t('spending the whole balance makes the card Used', async () => {
+    const ctx = setup(); const card = await issued(ctx, 2000);
+    await ctx.svc.hold(card.code, 'BB-W1', 9000); const r = await ctx.svc.confirmSpend(card.id, 'BB-W1', {});
+    assert.deepStrictEqual([r.card.balance, r.card.status], [0, 'Used']);
+  });
+  await t('confirming for less than the hold frees the rest', async () => {
+    const ctx = setup(); const card = await issued(ctx);
+    await ctx.svc.hold(card.code, 'BB-W1', 4000); const r = await ctx.svc.confirmSpend(card.id, 'BB-W1', { amount: 2500 });
+    assert.deepStrictEqual([r.card.balance, r.card.held, r.card.available], [2500, 0, 2500]);
+    assert(!(await ctx.svc.confirmSpend(card.id, 'BB-W9', {})).ok);
+  });
+  await t('release gives the money back', async () => {
+    const ctx = setup(); const card = await issued(ctx);
+    await ctx.svc.hold(card.code, 'BB-W1', 3000); const r = await ctx.svc.release(card.id, 'BB-W1', { who: 'janet' });
+    assert.deepStrictEqual([r.card.held, r.card.available, r.card.status], [0, 5000, 'Issued']);
+  });
+  await t('an unconfirmed hold lapses after the hold time', async () => {
+    const ctx = setup(); const card = await issued(ctx);
+    await ctx.svc.hold(card.code, 'BB-W1', 3000);
+    ctx.clock.t += 47 * HOUR; assert.strictEqual((await ctx.svc.quote(card.code, 5000)).used, 2000);
+    ctx.clock.t += 2 * HOUR; assert.strictEqual((await ctx.svc.quote(card.code, 5000)).used, 5000);
+  });
+  await t('confirming after the hold lapsed works only if the money is still free', async () => {
+    const ctx = setup(); const card = await issued(ctx);
+    await ctx.svc.hold(card.code, 'BB-W1', 3000); ctx.clock.t += 50 * HOUR;
+    assert((await ctx.svc.confirmSpend(card.id, 'BB-W1', {})).ok, 'free money: allowed');
+    const c2 = await issued(ctx); await ctx.svc.hold(c2.code, 'BB-W2', 3000); ctx.clock.t += 50 * HOUR;
+    await ctx.svc.hold(c2.code, 'BB-W3', 5000); // takes everything once W2 lapsed
+    const r = await ctx.svc.confirmSpend(c2.id, 'BB-W2', {}); assert(!r.ok); assert(/no longer free/.test(r.error));
+  });
+  await t('20 simultaneous orders on one card never hold more than the balance', async () => {
+    const ctx = setup(); const card = await issued(ctx, 5000);
+    const rs = await Promise.all(Array.from({ length: 20 }, (_, i) => ctx.svc.hold(card.code, 'BB-W' + i, 1000)));
+    assert.strictEqual(rs.filter((r) => r.ok).length, 5);
+    const v = await ctx.svc.view(await ctx.store.getCard(card.id)); assert.strictEqual(v.held, 5000);
+  });
+  await t('two server processes racing for the last money: only one hold survives', async () => {
+    const store = memoryStore(); const clock = { t: Date.UTC(2026, 11, 12, 9) };
+    const A = createService(store, { now: () => clock.t }), B = createService(store, { now: () => clock.t }); // separate locks, one shared store
+    const r = await A.createRequest(good); const i = await A.issueCard(r.id, { mpesaCode: 'RACE000001' });
+    const results = await Promise.all(Array.from({ length: 10 }, (_, k) => (k % 2 ? A : B).hold(i.card.code, 'BB-R' + k, 5000)));
+    assert.strictEqual(results.filter((x) => x.ok).length, 1, JSON.stringify(results.map((x) => x.ok)));
+    assert.strictEqual((await A.view(await store.getCard(r.id))).held, 5000);
+  });
+  await t('expiry writes an expire row once and the card stops working', async () => {
+    const ctx = setup(); const card = await issued(ctx);
+    ctx.clock.t += 366 * 24 * HOUR;
+    assert(!(await ctx.svc.redeem(card.code)).ok); assert(!(await ctx.svc.redeem(card.code)).ok);
+    assert.strictEqual(ctx.store._rows.filter((r) => r.type === 'expire').length, 1);
+    const v = await ctx.svc.view(await ctx.store.getCard(card.id)); assert.deepStrictEqual([v.status, v.balance], ['Expired', 0]);
+  });
+  await t('adjust needs a note and cannot go below zero; void zeroes the card', async () => {
+    const ctx = setup(); const card = await issued(ctx);
+    assert(!(await ctx.svc.adjust(card.id, 500, '', 'x')).ok); assert(!(await ctx.svc.adjust(card.id, -6000, 'oops', 'x')).ok);
+    assert.strictEqual((await ctx.svc.adjust(card.id, 500, 'goodwill', 'janet')).card.balance, 5500);
+    const v = await ctx.svc.voidCard(card.id, 'sent to wrong person', 'janet'); assert.deepStrictEqual([v.card.status, v.card.balance], ['Void', 0]);
+    assert(!(await ctx.svc.redeem(card.code)).ok);
+  });
+  await t('balance is always the sum of ledger rows', async () => {
+    const ctx = setup(); const card = await issued(ctx);
+    await ctx.svc.hold(card.code, 'BB-W1', 1200); await ctx.svc.confirmSpend(card.id, 'BB-W1', {}); await ctx.svc.adjust(card.id, -300, 'fix', 'x');
+    const rows = await ctx.store.rowsFor(card.id); assert.strictEqual(L.balanceOf(rows), 5000 - 1200 - 300);
+    assert.deepStrictEqual(rows.map((r) => r.type), ['issue', 'hold', 'spend', 'adjust']);
+    assert(rows.every((r) => r.who && r.at), 'every row says who and when');
+  });
+  await t('request states: only Requested → Awaiting payment → Issued; cancel before issue only', async () => {
+    const ctx = setup(); const r = await ctx.svc.createRequest(good);
+    assert((await ctx.svc.setPreIssueStatus(r.id, 'Awaiting payment')).ok);
+    assert(!(await ctx.svc.setPreIssueStatus(r.id, 'Awaiting payment')).ok);
+    assert((await ctx.svc.setPreIssueStatus(r.id, 'Cancelled')).ok);
+    assert(!(await ctx.svc.issueCard(r.id, { mpesaCode: 'CANCEL0001' })).ok, 'a cancelled request cannot be issued');
+  });
+
+  console.log(`\n${passed} passed, ${failed} failed`);
+  process.exit(failed ? 1 : 0);
+})();

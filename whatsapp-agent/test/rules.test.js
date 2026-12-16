@@ -108,7 +108,7 @@ test('saved history drops thinking blocks and images, and trims at a clean custo
     { role: 'assistant', content: [{ type: 'text', text: 'Asante!' }] },
   ];
   const c = conversations.compact(history);
-  assert.equal(c[0].content[0].text, '[The customer sent a photo here.]');
+  assert.equal(c[0].content[0].text, conversations.PHOTO_PLACEHOLDER);
   assert.ok(!JSON.stringify(c).includes('"thinking"'));
   assert.ok(c[3].content[0].content.length < 1600);
   // a history that starts with a tool result is trimmed to the next clean user message

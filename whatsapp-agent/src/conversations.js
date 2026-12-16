@@ -35,6 +35,10 @@ function isPaused(conv, now = Date.now()) {
   return !until || new Date(until).getTime() > now;
 }
 
+// Photos are too big to store. The wording matters: without it Joy took her own earlier answer
+// about a photo for a mistake and told the customer she cannot view photos.
+const PHOTO_PLACEHOLDER = '[The customer sent a photo here. The picture is not kept in this history; anything you said about it at the time came from seeing it.]';
+
 // What is stored between messages: text, tool calls and (shortened) tool results.
 // Thinking blocks are left out on purpose: they are only valid inside the reply that made
 // them, and this history gets trimmed — so it never replays a thinking block after an edit.
@@ -44,7 +48,7 @@ function compact(messages) {
     const content = m.content
       .filter(b => b.type !== 'thinking' && b.type !== 'redacted_thinking')
       .map(b => {
-        if (b.type === 'image') return { type: 'text', text: '[The customer sent a photo here.]' };
+        if (b.type === 'image') return { type: 'text', text: PHOTO_PLACEHOLDER };
         if (b.type === 'tool_result') {
           const text = typeof b.content === 'string' ? b.content : JSON.stringify(b.content);
           return { ...b, content: text.length > MAX_TOOL_RESULT_CHARS ? `${text.slice(0, MAX_TOOL_RESULT_CHARS)}…[shortened]` : text };
@@ -137,4 +141,4 @@ function alreadySeen(id) {
   return false;
 }
 
-module.exports = { load, save, setFields, pause, release, isPaused, findByPhone, contactPhone, enqueue, drain, alreadySeen, compact, trim };
+module.exports = { load, save, setFields, pause, release, isPaused, findByPhone, contactPhone, enqueue, drain, alreadySeen, compact, trim, PHOTO_PLACEHOLDER };

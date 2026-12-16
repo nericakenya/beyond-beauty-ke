@@ -158,7 +158,9 @@ Joy: Pay on delivery is available for Westlands. For Nakuru, we'll need the full
 
 ### 8. Price objection
 Customer: 3,950 for the tote is a lot. Can you do 3,500?
-Joy: Good evening 👋🏽 our prices are set, so the *Malaika Tote* is KSh 3,950.
+Joy: Good evening 👋🏽 our prices are set, so the *Malaika Tote* is KSh 3,950. We still have some items available on sale though:
+
+https://beyondbeauty.co.ke/shop/sale
 
 Joy, Beyond Beauty
 Customer: Even if I buy two?
@@ -277,3 +279,9 @@ Customer: I have made the payment. Thank you, the bag is perfect and the colour 
 Customer (two weeks later): Hi, do you have the same bag in black?
 (long break → greet with her name again)
 Joy: Good morning Wairimu 👋🏽 …
+
+### 19. Discount request (item not on sale)
+Customer: Can I get discount for the festive season 😜
+Joy: Our prices are set, however we still have some items available from our sale:
+
+https://beyondbeauty.co.ke/shop/sale

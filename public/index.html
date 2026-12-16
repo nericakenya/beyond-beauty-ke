@@ -358,8 +358,10 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <link rel="stylesheet" href="/css/browse.css">
 <link rel="stylesheet" href="/css/bag.css">
 <link rel="stylesheet" href="/css/saved.css">
+<link rel="stylesheet" href="/css/gift-cards-promo.css">
 <script src="/js/badges.js?v=3"></script>
 <script src="/js/card.js"></script>
+<script src="/js/gift-card-promo.js" defer></script>
 <script src="/js/carousel.js?v=1"></script>
 <script src="/js/sheets.js"></script>
 <script src="/js/delivery.js?v=1"></script>
@@ -726,6 +728,40 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     renderProductGrid();
   }
 
+  // ── Gift card promotions in the shop grid (spacing rule lives in js/gift-card-promo.js) ──
+  // Placed after the cards are on the page, so a page with gift cards off renders exactly as before.
+  let giftCfg = null;
+  window.addEventListener('DOMContentLoaded', () => {
+    if (!window.BBGiftPromo) return;
+    BBGiftPromo.config().then((c) => { giftCfg = c; if (c) { placeGiftPromos(); renderGiftTile(); } });
+  });
+  function placeGiftPromos() {
+    const grid = document.getElementById('productGrid');
+    grid.querySelectorAll('[data-gc-promo]').forEach((el) => el.remove());
+    if (!giftCfg || !window.BBGiftPromo || ['all', 'search', 'thrift'].includes(activeCategory)) return;
+    const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length || 2;
+    const cards = grid.querySelectorAll(':scope > [data-card-key]');
+    // Positions use the full result count, so they do not move as "Load more" reveals cards
+    BBGiftPromo.plan(renderedList.length, cols).forEach((slot) => {
+      const at = cards[slot.after - 1];
+      if (!at) return;                                    // not loaded yet
+      let anchor = at; while (anchor.nextElementSibling && anchor.nextElementSibling.dataset.gcPromo) anchor = anchor.nextElementSibling;
+      anchor.insertAdjacentHTML('afterend', BBGiftPromo.html(slot.type, giftCfg));
+    });
+    BBGiftPromo.track(grid);
+  }
+  let _gcCols = 0;
+  window.addEventListener('resize', () => {
+    const grid = document.getElementById('productGrid'), c = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
+    if (c !== _gcCols) { _gcCols = c; placeGiftPromos(); }
+  }, { passive: true });
+  function renderGiftTile() {
+    const grid = document.getElementById('catsGrid');
+    if (!giftCfg || !grid || grid.querySelector('.bb-cat--gift')) return;
+    grid.insertAdjacentHTML('beforeend', BBGiftPromo.html('home', giftCfg));
+    BBGiftPromo.track(grid);
+  }
+
   function renderProductGrid() {
     const grid = document.getElementById('productGrid');
     const n = renderedList.length;
@@ -737,6 +773,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       return;
     }
     grid.innerHTML = renderedList.slice(0, _visibleProductCount).map((p, i) => BBCard.html(p, { eager: i < 4 })).join('');
+    placeGiftPromos();
     renderMore();
   }
 
@@ -746,6 +783,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     const prev = _visibleProductCount;
     _visibleProductCount = Math.min(_visibleProductCount + _productLoadMoreSize, renderedList.length);
     grid.insertAdjacentHTML('beforeend', renderedList.slice(prev, _visibleProductCount).map(p => BBCard.html(p)).join(''));
+    placeGiftPromos();
     renderMore();
   }
 
@@ -1361,6 +1399,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     // One dot per card position: a swipe moves one card and one dot
     BBCarousel.init(track, document.getElementById('hs2Dots'), { dotClass: 'hs-collections__dot' });
 
+    renderGiftTile();
     hsCollections2Loaded = true;
     document.getElementById('hsCollections2').style.display = activeCategory === 'all' ? '' : 'none';
   }

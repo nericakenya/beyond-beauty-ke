@@ -268,6 +268,41 @@ async function issued(ctx, amount = 5000) {
     assert(repliesFor({ ...card, code: null })[4].text === null, 'stage 5 waits for the code');
   });
 
+  // ── promotion placements: the shop grid spacing rule ──
+  const { plan } = require('../public/js/gift-card-promo.js');
+  await t('slots: none under 12 results, one from 12 to 34 (when the first row-aligned spot leaves 6 clear)', () => {
+    for (const cols of [2, 3, 4]) { for (let n = 0; n < 12; n++) assert.strictEqual(plan(n, cols).length, 0, `n=${n}`); const first = Math.ceil(6 / cols) * cols; for (let n = 12; n <= 34; n++) assert.strictEqual(plan(n, cols).length, n - 6 >= first ? 1 : 0, `n=${n} cols=${cols}`); }
+  });
+  await t('slots: first after product 6 (phone), rounded to the end of a row on wider grids', () => {
+    assert.strictEqual(plan(100, 2)[0].after, 6); assert.strictEqual(plan(100, 3)[0].after, 6); assert.strictEqual(plan(100, 4)[0].after, 8);
+  });
+  await t('slots: at least 28 products between any two, never in the last 6, banners and strips start a new row', () => {
+    for (const cols of [2, 3, 4]) for (let n = 12; n <= 600; n++) {
+      const s = plan(n, cols); let items = 0;
+      s.forEach((x, k) => {
+        assert(x.after <= n - 6, `n=${n} cols=${cols} slot ${x.after} is in the last 6`);
+        if (k > 0) assert(x.after - s[k - 1].after >= 28, `n=${n} cols=${cols}: only ${x.after - s[k - 1].after} products between slots ${k - 1} and ${k}`);
+        if (x.type !== 'item') assert.strictEqual((x.after + items) % cols, 0, `n=${n} cols=${cols}: ${x.type} not on a row start`);
+        else items++;
+      });
+    }
+  });
+  await t('slots: the gap is a third of the results for big lists (307 results: every ~102) and 28 for 84 or fewer', () => {
+    const s = plan(307, 2); assert.deepStrictEqual(s.slice(0, 2).map((x) => x.after), [6, 108]);
+    for (const n of [35, 60, 84]) { const p = plan(n, 2); p.forEach((x, k) => { if (k) assert(x.after - p[k - 1].after >= 28 && x.after - p[k - 1].after <= 29, `n=${n}`); }); }
+  });
+  await t('slots: types go banner, item, strip (a third of the results apart, so three at most)', () => {
+    assert.deepStrictEqual(plan(900, 4).map((x) => x.type), ['banner', 'item', 'strip']);
+  });
+  await t('slots: positions depend only on the result count, not on what has loaded', () => {
+    assert.deepStrictEqual(plan(307, 4), plan(307, 4)); // same input, same answer; the page passes the full result count, never the loaded count
+  });
+  await t('slots: more than one viewport of scrolling between slots at 390, 834 and 1440 wide', () => {
+    // approximate row heights: card image 3:4 + name/price + row gap
+    const rows = { 2: 231 + 70 + 24, 3: 251 * 4 / 3 + 70 + 32, 4: 302 * 4 / 3 + 70 + 32 }, vh = { 2: 844, 3: 1112, 4: 900 };
+    for (const cols of [2, 3, 4]) for (const n of [40, 84, 150, 307]) { const p = plan(n, cols); p.forEach((x, k) => { if (k) assert((x.after - p[k - 1].after) / cols * rows[cols] > vh[cols], `cols=${cols} n=${n}`); }); }
+  });
+
   console.log(`\n${passed} passed, ${failed} failed`);
   process.exit(failed ? 1 : 0);
 })();

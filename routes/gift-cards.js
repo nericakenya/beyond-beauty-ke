@@ -15,7 +15,7 @@ router.use((req, res, next) => (cfg.enabled() ? next() : res.status(404).json({ 
 
 // What the builder needs: amounts, limits and the designs (artwork is config, not layout).
 router.get('/config', (req, res) => {
-  res.json({ minAmount: cfg.minAmount, maxAmount: cfg.maxAmount, step: cfg.step, quickPicks: cfg.quickPicks, messageMax: cfg.messageMax, nameMax: cfg.nameMax, validityMonths: cfg.validityMonths, designs: cfg.designs });
+  res.json({ minAmount: cfg.minAmount, maxAmount: cfg.maxAmount, step: cfg.step, quickPicks: cfg.quickPicks, messageMax: cfg.messageMax, nameMax: cfg.nameMax, validityMonths: cfg.validityMonths, designs: cfg.designs, promos: cfg.promos });
 });
 
 // A request is cheap to make but writes a row, so keep a lid on it: 10 per hour per IP.

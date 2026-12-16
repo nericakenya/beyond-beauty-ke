@@ -134,6 +134,7 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
 <link rel="stylesheet" href="/css/bag.css">
 <link rel="stylesheet" href="/css/saved.css">
 <link rel="stylesheet" href="/css/product.css">
+<link rel="stylesheet" href="/css/gift-cards-promo.css">
 <script src="/js/badges.js?v=3"></script>
 <script src="/js/card.js"></script>
 <script src="/js/carousel.js?v=1"></script>
@@ -787,6 +788,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     }
     renderBagStrip();
     renderDeliveryStrip();
+    syncGiftStrip();
     syncProductHeart();
 
     // Jump the photos to the selected colour. Only colours (and options with their own photo) move the
@@ -815,6 +817,19 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   function bagSubtotal() { return cart.reduce((n, i) => n + (Number(i.price) || 0) * i.qty, 0); }
 
   // "1 already in your bag · Size 7" with View bag, above the buttons
+  // Gift card strip under the buy buttons. Hidden whenever the Notify me block has replaced the buttons.
+  function syncGiftStrip() {
+    const host = document.getElementById('gift-strip');
+    if (!host) return;
+    const ready = window.BBGiftPromo ? Promise.resolve() : new Promise((r) => window.addEventListener('load', r, { once: true }));
+    ready.then(() => window.BBGiftPromo && BBGiftPromo.config()).then((cfg) => {
+      const h = document.getElementById('gift-strip');
+      if (!h) return;
+      if (!cfg || document.getElementById('notify-block')) { h.innerHTML = ''; return; }
+      if (!h.firstChild) { h.innerHTML = BBGiftPromo.html('product', cfg); BBGiftPromo.track(h); }
+    });
+  }
+
   function renderBagStrip() {
     const el = document.getElementById('bag-strip');
     if (!el) return;
@@ -1059,6 +1074,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                   <p class="bb-pdp__muted">This product is coming soon. Check back shortly or follow us on Instagram for launch updates.</p>
                   ${notifyBlockHtml(p.id, true)}` : buyButtonsHtml(!!p.price)}
                 </div>
+                <div id="gift-strip"></div>
                 <div id="look-entry"></div>
               </div>
 

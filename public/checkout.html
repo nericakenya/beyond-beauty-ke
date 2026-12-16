@@ -93,6 +93,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
           <div class="bb-field"><label class="bb-field__label" for="deliveryAddress">Address details</label>
             <textarea class="bb-input bb-co__area" id="deliveryAddress" rows="3" placeholder="e.g. Apt 4B, Kilimani Heights, Landmark: Near Java House" required></textarea></div>
         </section>
+
+        <section class="bb-co__step bb-co__step--rule" id="giftCardBox" hidden aria-label="Gift card"></section>
       </form>
 
       <!-- Send bar: stuck to the bottom of the screen on phones -->
@@ -137,6 +139,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   </div>
 </main>
 
+<script src="/js/gift-card-checkout.js"></script>
 <script>
   const WA_NUMBER = '254114481515';
   const cart = JSON.parse(localStorage.getItem('bb_cart') || '[]');
@@ -224,7 +227,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     if (!send) return;
     const blocked = cart.some(i => BBBadges.lineSoldOut(i));
     const miss = missingDetails();
-    const ready = !blocked && !miss.length;
+    const ready = !blocked && !miss.length && !sendingHold;
     send.disabled = !ready;
     send.setAttribute('aria-disabled', String(!ready));
     document.getElementById('sendNote').textContent = ready
@@ -275,6 +278,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
       return;
     }
     const { subtotal, delivery, grand } = getCartTotals();
+    const gc = window.BBGiftCheckout ? BBGiftCheckout.rows(fmt) : { lines: '', toPay: null };
+    const payNow = gc.toPay === null ? grand : gc.toPay;
     const count = cart.reduce((n, i) => n + i.qty, 0);
     const where = deliveryZone ? ` \u00b7 ${ZONE_LABELS[deliveryZone]}` : '';
     const items = cart.map(i => `
@@ -288,15 +293,18 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <div><span>Subtotal</span><span>${fmt(subtotal)}</span></div>
         <div><span>Delivery${where}</span><span>${delivery === null ? 'Choose your location' : delivery === 0 ? 'Free' : fmt(delivery)}</span></div>
         ${deliveryNote(subtotal, delivery)}
-        <div class="bb-co__grand"><span>Total</span><span>${fmt(grand)}</span></div>
+        ${gc.lines}
+        <div class="bb-co__grand"><span>${gc.toPay === null ? 'Total' : 'Amount to pay'}</span><span>${fmt(gc.toPay === null ? grand : gc.toPay)}</span></div>
+        ${gc.toPay > 0 ? '<div class="bb-co__free">Pay the rest on delivery or by M-Pesa</div>' : ''}
       </div>`;
     document.getElementById('orderSummary').innerHTML = items + totals;
     document.getElementById('asideSummary').innerHTML = items + totals;
     const label = `Checkout \u00b7 ${count} item${count === 1 ? '' : 's'}`;
     document.getElementById('sumBarLabel').textContent = label;
     document.getElementById('asideLabel').textContent = `Order summary \u00b7 ${count} item${count === 1 ? '' : 's'}`;
-    document.getElementById('sumBarTotal').textContent = fmt(grand);
-    document.getElementById('asideTotal').textContent = fmt(grand);
+    document.getElementById('sumBarTotal').textContent = fmt(payNow);
+    document.getElementById('asideTotal').textContent = fmt(payNow);
+    if (window.BBGiftCheckout) BBGiftCheckout.refresh(grand);
     updateReady();
   }
 
@@ -370,11 +378,22 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     lines.push('Subtotal: ' + fmt(subtotal));
     lines.push('Delivery (' + ZONE_LABELS[deliveryZone] + '): ' + (delivery === 0 ? 'Free \u2713' : fmt(delivery)));
     lines.push('*Total: ' + fmt(grand) + '*');
+    const gcard = window.BBGiftCheckout && BBGiftCheckout.applied();
+    const gcUsed = gcard ? Math.min(gcard.used, grand) : 0;
+    if (gcard) {
+      lines.push('Gift card: ' + gcard.code + '  \u2014  \u2212' + fmt(gcUsed));
+      lines.push('*Amount to pay after gift card: ' + fmt(grand - gcUsed) + '*');
+    }
     lines.push('');
-    lines.push('*Payment details*');
-    lines.push((deliveryZone === 'outside' ? 'Before dispatch' : 'Upon delivery') +
-      ', make the full payment (order and delivery fee) to M-Pesa Till Number:');
-    lines.push('*' + MPESA_TILL + '* (' + MPESA_TILL_NAME + ')');
+    if (gcard && grand - gcUsed === 0) {
+      lines.push('*Payment details*');
+      lines.push('Fully covered by my gift card. No payment needed.');
+    } else {
+      lines.push('*Payment details*');
+      lines.push((deliveryZone === 'outside' ? 'Before dispatch' : 'Upon delivery') +
+        ', make ' + (gcard ? 'the remaining payment of ' + fmt(grand - gcUsed) : 'the full payment (order and delivery fee)') + ' to M-Pesa Till Number:');
+      lines.push('*' + MPESA_TILL + '* (' + MPESA_TILL_NAME + ')');
+    }
     lines.push('');
     lines.push('Please confirm my order, thank you!');
 
@@ -565,6 +584,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
 
   // ── SEND TO WHATSAPP ──
   function sendToWhatsApp() {
+    if (sendingHold) return;
     if (!cart.length || BBBadges.bagBlocked(cart)) return;
     if (!validate()) return;
     if (window.bbTrack) {
@@ -579,10 +599,21 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         look_ids: cart.map(function (i) { return i.look_id; }).filter(function (id, n, all) { return id && all.indexOf(id) === n; })
       });
     }
-    const link = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(buildMessage());
-    window.open(link, '_blank');
-    showSent(link);
+    const finish = () => {
+      const link = 'https://wa.me/' + WA_NUMBER + '?text=' + encodeURIComponent(buildMessage());
+      if (pre) pre.location.href = link; else window.open(link, '_blank');
+      showSent(link);
+    };
+    if (!(window.BBGiftCheckout && BBGiftCheckout.applied())) return finish();
+    // A gift card is applied: reserve its money first. The tab is opened now, inside the tap, so it is not blocked.
+    var pre = window.open('', '_blank');
+    sendingHold = true; updateReady();
+    BBGiftCheckout.hold(ORDER_REF, getCartTotals().grand).then(function (r) {
+      sendingHold = false; updateReady();
+      if (r.ok) finish(); else { if (pre) pre.close(); document.getElementById('giftCardBox').scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    }).catch(function () { sendingHold = false; updateReady(); if (pre) pre.close(); });
   }
+  var sendingHold = false;
 
   // The "order sent" screen. The reference is the one in the WhatsApp message; Joy quotes it back.
   function showSent(link) {
@@ -614,6 +645,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   updateCartCount();
   renderSummary();
   renderSoldOutNotice();
+  BBGiftCheckout.init({ getGrand: () => getCartTotals().grand, onChange: renderSummary });
   BBBadges.refreshBag(cart).then(changed => {
     if (!changed) return;
     localStorage.setItem('bb_cart', JSON.stringify(cart));

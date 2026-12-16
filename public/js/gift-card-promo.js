@@ -20,19 +20,20 @@
   //   • None within the last 6 products.
   //   • Types in order: banner, item, strip, item, then again.
   // Positions come from the result index only (never from what has loaded), so "Load more" doesn't move them.
-  const MIN_RESULTS = 12, ONE_SLOT_BELOW = 35, FIRST_AFTER = 6, MIN_GAP = 28, KEEP_CLEAR = 6;
+  const MIN_RESULTS = 12, ONE_SLOT_BELOW = 35, FIRST_AFTER = 6, GAP = 34, KEEP_CLEAR = 6;
   const ORDER = ['banner', 'item', 'strip', 'item'];
 
-  function plan(total, cols) {
+  function place(total, cols, noItemFrom) {
     cols = Math.max(1, cols | 0 || 2);
     if (!(total >= MIN_RESULTS)) return [];
-    const gap = MIN_GAP;               // every 28 products, however long the list
+    const gap = GAP;                   // about every second press of Load more (16 products each)
     const last = total - KEEP_CLEAR;
     const slots = [];
     let items = 0;                       // grid cells taken by item slots so far (they shift the rows)
     let after = Math.ceil(FIRST_AFTER / cols) * cols;
     for (let k = 0; ; k++) {
-      const type = ORDER[k % ORDER.length];
+      let type = ORDER[k % ORDER.length];
+      if (type === 'item' && k >= noItemFrom) type = 'strip';
       if (type !== 'item') while ((after + items) % cols !== 0) after++; // full-width slots start a new row
       if (after > last) break;
       slots.push({ after, type });
@@ -41,6 +42,25 @@
       after += gap;
     }
     return slots;
+  }
+
+  // A gift card tile takes one grid cell. If the products fill the last row exactly, the tiles must not
+  // leave a hole there, so the last tiles become full-width strips until the end is square again.
+  function plan(total, cols) {
+    cols = Math.max(1, cols | 0 || 2);
+    let slots = place(total, cols, Infinity);
+    for (let k = slots.length - 1; k >= 0 && total % cols === 0 && slots.filter((s) => s.type === 'item').length % cols; k--) {
+      if (slots[k].type === 'item') slots = place(total, cols, k);
+    }
+    return slots;
+  }
+
+  // How many products to show so the last row is full: cards plus gift card tiles must divide by the columns
+  function fillRows(count, total, cols, slots) {
+    let n = Math.min(count, total);
+    const tiles = () => slots.filter((s) => s.type === 'item' && s.after <= n).length;
+    while (n < total && (n + tiles()) % cols) n++;
+    return n;
   }
 
   // ── Markup ───────────────────────────────────────────────────────────────────────
@@ -61,7 +81,7 @@
   }
 
   // ── Browser only ─────────────────────────────────────────────────────────────────
-  if (typeof document === 'undefined') { root.BBGiftPromoPlan = plan; return; }
+  if (typeof document === 'undefined') { root.BBGiftPromoPlan = { plan, fillRows }; return; }
   if (root.BBGiftPromo) return;          // loaded twice (page and footer): keep one set of listeners
 
   const KEY = 'bb_gc_cfg';
@@ -103,6 +123,6 @@
     if (ul && !ul.querySelector('[href="/gift-cards"]')) ul.insertAdjacentHTML('beforeend', '<li><a href="/gift-cards">Gift cards</a></li>');
   });
 
-  root.BBGiftPromo = { config, plan, html, track };
+  root.BBGiftPromo = { config, plan, fillRows, html, track };
 })(typeof window !== 'undefined' ? window : module.exports);
-if (typeof module !== 'undefined' && module.exports && typeof window === 'undefined') module.exports = { plan: module.exports.BBGiftPromoPlan };
+if (typeof module !== 'undefined' && module.exports && typeof window === 'undefined') module.exports = module.exports.BBGiftPromoPlan;

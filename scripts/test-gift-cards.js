@@ -270,27 +270,38 @@ async function issued(ctx, amount = 5000) {
   });
 
   // ── promotion placements: the shop grid spacing rule ──
-  const { plan } = require('../public/js/gift-card-promo.js');
+  const { plan, fillRows } = require('../public/js/gift-card-promo.js');
   await t('slots: none under 12 results, one from 12 to 34 (when the first row-aligned spot leaves 6 clear)', () => {
     for (const cols of [2, 3, 4]) { for (let n = 0; n < 12; n++) assert.strictEqual(plan(n, cols).length, 0, `n=${n}`); const first = Math.ceil(6 / cols) * cols; for (let n = 12; n <= 34; n++) assert.strictEqual(plan(n, cols).length, n - 6 >= first ? 1 : 0, `n=${n} cols=${cols}`); }
   });
   await t('slots: first after product 6 (phone), rounded to the end of a row on wider grids', () => {
     assert.strictEqual(plan(100, 2)[0].after, 6); assert.strictEqual(plan(100, 3)[0].after, 6); assert.strictEqual(plan(100, 4)[0].after, 8);
   });
-  await t('slots: at least 28 products between any two, never in the last 6, banners and strips start a new row', () => {
+  await t('slots: at least 34 products between any two, never in the last 6, banners and strips start a new row', () => {
     for (const cols of [2, 3, 4]) for (let n = 12; n <= 600; n++) {
       const s = plan(n, cols); let items = 0;
       s.forEach((x, k) => {
         assert(x.after <= n - 6, `n=${n} cols=${cols} slot ${x.after} is in the last 6`);
-        if (k > 0) assert(x.after - s[k - 1].after >= 28, `n=${n} cols=${cols}: only ${x.after - s[k - 1].after} products between slots ${k - 1} and ${k}`);
+        if (k > 0) assert(x.after - s[k - 1].after >= 34, `n=${n} cols=${cols}: only ${x.after - s[k - 1].after} products between slots ${k - 1} and ${k}`);
         if (x.type !== 'item') assert.strictEqual((x.after + items) % cols, 0, `n=${n} cols=${cols}: ${x.type} not on a row start`);
         else items++;
       });
     }
   });
-  await t('slots: one every 28 products (307 results: after 6, then 34, 63, 91 …)', () => {
-    assert.deepStrictEqual(plan(307, 2).slice(0, 4).map((x) => x.after), [6, 34, 63, 91]);
+  await t('slots: after product 6, then every 34 products', () => {
+    assert.deepStrictEqual(plan(307, 2).slice(0, 4).map((x) => x.after), [6, 40, 75, 109]);
     assert.deepStrictEqual(plan(900, 4).slice(0, 5).map((x) => x.type), ['banner', 'item', 'strip', 'item', 'banner']);
+  });
+  await t('grid: every batch of Load more ends on a full row, and so does the end of a list that divides evenly', () => {
+    for (const cols of [2, 3, 4]) for (let total = 1; total <= 600; total++) {
+      const slots = plan(total, cols), tiles = (n) => slots.filter((x) => x.type === 'item' && x.after <= n).length;
+      for (let shown = Math.min(16, total); ; shown += 16) {
+        const n = fillRows(shown, total, cols, slots);
+        if (n < total) assert.strictEqual((n + tiles(n)) % cols, 0, `total=${total} cols=${cols} shown=${n}`);
+        else { if (total % cols === 0) assert.strictEqual((n + tiles(n)) % cols, 0, `end total=${total} cols=${cols}`); break; }
+        shown = n;
+      }
+    }
   });
   await t('slots: positions depend only on the result count, not on what has loaded', () => {
     assert.deepStrictEqual(plan(307, 4), plan(307, 4)); // same input, same answer; the page passes the full result count, never the loaded count

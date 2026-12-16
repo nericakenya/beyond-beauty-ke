@@ -733,18 +733,27 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   let giftCfg = null;
   window.addEventListener('DOMContentLoaded', () => {
     if (!window.BBGiftPromo) return;
-    BBGiftPromo.config().then((c) => { giftCfg = c; if (c) { placeGiftPromos(); renderGiftTile(); } });
+    BBGiftPromo.config().then((c) => { giftCfg = c; if (c) { if (renderedList.length) { placeGiftPromos(); renderMore(); } renderGiftTile(); } });
   });
   function placeGiftPromos() {
     const grid = document.getElementById('productGrid');
     grid.querySelectorAll('[data-gc-promo]').forEach((el) => el.remove());
     // Judged by the address: category pages (/shop/...) never set activeCategory, so it still says 'all' there
     const path = location.pathname;
-    if (!giftCfg || !window.BBGiftPromo || path === '/' || path.includes('thriftly') || activeCategory === 'search') return;
+    if (!window.BBGiftPromo || path === '/') return;
     const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length || 2;
-    const cards = grid.querySelectorAll(':scope > [data-card-key]');
+    let cards = grid.querySelectorAll(':scope > [data-card-key]');
+    const on = giftCfg && !path.includes('thriftly') && activeCategory !== 'search';
     // Positions use the full result count, so they do not move as "Load more" reveals cards
-    BBGiftPromo.plan(renderedList.length, cols).forEach((slot) => {
+    const slots = on ? BBGiftPromo.plan(renderedList.length, cols) : [];
+    // Show a few more products if needed, so the grid has no empty space above "Load more"
+    const want = BBGiftPromo.fillRows(_visibleProductCount, renderedList.length, cols, slots);
+    if (want > _visibleProductCount) {
+      grid.insertAdjacentHTML('beforeend', renderedList.slice(_visibleProductCount, want).map((p) => BBCard.html(p)).join(''));
+      _visibleProductCount = want;
+      cards = grid.querySelectorAll(':scope > [data-card-key]');
+    }
+    slots.forEach((slot) => {
       const at = cards[slot.after - 1];
       if (!at) return;                                    // not loaded yet
       let anchor = at; while (anchor.nextElementSibling && anchor.nextElementSibling.dataset.gcPromo) anchor = anchor.nextElementSibling;
@@ -755,7 +764,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   let _gcCols = 0;
   window.addEventListener('resize', () => {
     const grid = document.getElementById('productGrid'), c = getComputedStyle(grid).gridTemplateColumns.split(' ').length;
-    if (c !== _gcCols) { _gcCols = c; placeGiftPromos(); }
+    if (c !== _gcCols && renderedList.length) { _gcCols = c; placeGiftPromos(); renderMore(); }
   }, { passive: true });
   function renderGiftTile() {
     const grid = document.getElementById('catsGrid');

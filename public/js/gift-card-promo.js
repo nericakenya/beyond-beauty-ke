@@ -76,7 +76,7 @@
     if (type === 'product') { const s = p.product_strip;
       return `<a class="bb-gcp bb-gcp--strip bb-gcp--product" href="${esc(link)}" data-gc-promo="product_strip" aria-label="${esc(s.name)}"><img class="bb-gcp__thumb" src="${esc(s.image)}" alt="" width="64" height="64" loading="lazy"><span class="bb-gcp__copy"><span class="bb-gcp__title">${esc(s.title)}</span><span class="bb-gcp__text">${esc(s.text)}</span></span>${ARROW}</a>`; }
     if (type === 'home') { const h = p.home_tile;
-      return `<a class="bb-cat bb-cat--gift" href="${esc(link)}" data-gc-promo="home_tile" aria-label="${esc(h.name)}"><span class="bb-cat__photo"><img src="${esc(h.image)}" alt="" width="800" height="300" loading="lazy"></span><span class="bb-cat__label">${esc(h.label)}<span aria-hidden="true">→</span></span></a>`; }
+      return `<a class="bb-cat bb-cat--gift" href="${esc(link)}" data-gc-promo="home_tile" aria-label="${esc(h.name)}"><span class="bb-cat__photo"><img src="${esc(h.image)}" alt="" width="400" height="400" loading="lazy"></span><span class="bb-cat__label">${esc(h.label)}<span aria-hidden="true">→</span></span></a>`; }
     return '';
   }
 

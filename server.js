@@ -24,6 +24,7 @@ app.use('/api/homepage',      require('./routes/homepage'));
 app.use('/api/newsletter',    require('./routes/newsletter'));
 app.use('/api/menu',          require('./routes/menu'));
 app.use('/api/orders',        require('./routes/orders'));
+app.use('/api/gift-cards',    require('./routes/gift-cards')); // off unless GIFT_CARDS_ENABLED
 app.use('/api/payments',      require('./routes/payments'));
 app.use('/api/thriftly',      require('./routes/thriftly'));
 app.use('/api/mpesa',         require('./routes/mpesa-thriftly'));
@@ -89,6 +90,10 @@ app.get('/map', (req, res) => {
   }
   res.redirect(302, `https://www.google.com/maps?q=${ll}`);
 });
+
+// Gift cards (off unless GIFT_CARDS_ENABLED): the page 404s like any unknown address when the switch is off.
+const giftCardPage = (file) => (req, res, next) => (require('./lib/gift-cards/config').enabled() ? res.sendFile(path.join(__dirname, 'public', file)) : next());
+app.get('/gift-cards', giftCardPage('gift-cards.html'));
 
 app.get('/saved', (req, res) => res.sendFile(path.join(__dirname, 'public/saved.html')));
 app.get('/collections/:slug', (req, res) => res.sendFile(path.join(__dirname, 'public/collection.html')));

@@ -168,6 +168,8 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   <div class="bb-rail__dots" id="alsoLikeDots"></div>
 </section>
 
+<div class="bb bb-gcp-wrap" id="gift-strip"></div>
+
 <!--include:footer-->
 
 <div class="wa-fab">
@@ -817,7 +819,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   function bagSubtotal() { return cart.reduce((n, i) => n + (Number(i.price) || 0) * i.qty, 0); }
 
   // "1 already in your bag · Size 7" with View bag, above the buttons
-  // Gift card strip under the buy buttons. Hidden whenever the Notify me block has replaced the buttons.
+  // Gift card strip under "You may also like". Hidden whenever the Notify me block has replaced the buy buttons.
   function syncGiftStrip() {
     const host = document.getElementById('gift-strip');
     if (!host) return;
@@ -1074,7 +1076,6 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
                   <p class="bb-pdp__muted">This product is coming soon. Check back shortly or follow us on Instagram for launch updates.</p>
                   ${notifyBlockHtml(p.id, true)}` : buyButtonsHtml(!!p.price)}
                 </div>
-                <div id="gift-strip"></div>
                 <div id="look-entry"></div>
               </div>
 

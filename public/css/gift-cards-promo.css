@@ -19,8 +19,9 @@
 .bb-gcp__thumb { flex: none; width: 64px; height: 64px; object-fit: cover; background: var(--surface-stone); display: block; }
 .bb-gcp--strip .bb-gcp__title { font-size: 20px; }
 
-/* The product-page strip sits under the buy buttons */
-.bb-gcp--product { margin-top: var(--space-16); }
+/* The product-page strip sits under "You may also like" */
+.bb-gcp-wrap:not(:empty) { padding: var(--space-24) var(--space-16) 0; max-width: 1360px; margin: 0 auto; box-sizing: border-box; }
+@media (min-width: 1024px) { .bb-gcp-wrap:not(:empty) { padding: var(--space-32) 40px 0; } }
 .bb-gcp--product[hidden] { display: none; }
 
 /* Grid item behaves like a product card; no price pill, no heart */

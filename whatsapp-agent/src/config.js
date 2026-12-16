@@ -78,6 +78,9 @@ const config = {
   savedAlertsCheckMinutes: Number(env('SAVED_ALERTS_CHECK_MINUTES', 0)),
   shopAdminKey: env('SHOP_ADMIN_KEY'), // the shop's ADMIN_KEY
 
+  // Gift cards (website feature). Joy only handles gift card requests while this is on; turn it on when the shop's GIFT_CARDS_ENABLED is.
+  giftCards: /^(1|true|on|yes)$/i.test(env('GIFT_CARDS_ENABLED', '')),
+
   testChatKey: env('TEST_CHAT_KEY'), // password for the /test chat page; page is off when blank
 
   dryRun: env('DRY_RUN', '0') === '1', // log outgoing WhatsApp messages instead of sending

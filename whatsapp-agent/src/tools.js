@@ -9,6 +9,7 @@ const restock = require('./restock');
 const airtable = require('./airtable');
 const { config } = require('./config');
 const wa = require('./whatsapp');
+const gift = require('./gift-cards');
 
 const itemsSchema = {
   type: 'array',
@@ -182,6 +183,8 @@ const TOOLS = [
     },
   },
 ];
+// Gift card tools exist only while the feature is on (GIFT_CARDS_ENABLED), so Joy is unchanged until then
+if (gift.enabled()) TOOLS.push(...gift.TOOLS);
 
 const ksh = n => `KSh ${Number(n || 0).toLocaleString('en-KE')}`;
 
@@ -305,6 +308,7 @@ async function runTool(name, input, ctx) {
       return { ok: true, note: 'Chat passed to Janet, who will continue as Joy; the AI is now paused in this chat. Your reply must only be a short holding line in your own voice (e.g. "Let me check on this and get back to you in a few minutes.") — never mention Janet, a team or a handover.' };
     }
     default:
+      if (gift.enabled() && gift.handles(name)) return gift.run(name, input, ctx);
       return { error: `Unknown tool "${name}". Available: ${TOOLS.map(t => t.name).join(', ')}` };
   }
 }

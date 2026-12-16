@@ -35,10 +35,17 @@ router.get('/cards/:id', wrap(async (req, res) => {
   const card = await svc.store.getCard(req.params.id);
   if (!card) return res.status(404).json({ ok: false, error: 'Card not found.' });
   const view = await svc.view(card);
+  // ?agent=1 is for Joy: no code, no M-Pesa code, no ledger, and replies without the sales team sign-off.
+  // Joy can then never see or repeat a code, whatever a customer asks her.
+  if (req.query.agent === '1') {
+    const { code, mpesaCode, ledger, ...safe } = view;
+    return res.json({ ok: true, card: safe, replies: repliesFor({ ...view, code: null }, { sign: false }) });
+  }
   res.json({ ok: true, card: view, replies: repliesFor(view) });
 }));
 
 router.post('/cards/:id/status', wrap(async (req, res) => reply(res, await getService().setPreIssueStatus(req.params.id, req.body.status, req.who))));
+router.post('/cards/:id/payment-claim', wrap(async (req, res) => reply(res, await getService().logPaymentClaim(req.params.id, { ...req.body, who: req.who }))));
 router.post('/cards/:id/issue', wrap(async (req, res) => {
   const out = await getService().issueCard(req.params.id, { mpesaCode: req.body.mpesaCode, who: req.who });
   if (!out.ok) return reply(res, out);

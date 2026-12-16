@@ -216,6 +216,17 @@ async function issued(ctx, amount = 5000) {
     assert.strictEqual(await n(card.code.slice(-4)), 1); assert.strictEqual(await n('nobody'), 0);
     assert.strictEqual((await ctx.svc.list({ status: 'Requested' })).length, 1); assert.strictEqual((await ctx.svc.list({})).length, 2);
   });
+  await t('a payment claim is recorded as unverified and never issues the card', async () => {
+    const ctx = setup(); const r = await ctx.svc.createRequest(good);
+    assert(!(await ctx.svc.logPaymentClaim(r.id, { mpesaCode: 'bad', amount: 5000 })).ok);
+    const c = await ctx.svc.logPaymentClaim(r.id, { mpesaCode: 'slk4j7xq2p', amount: 4000, payerName: 'Janet W', who: 'Joy' });
+    assert(c.ok && /KSh 4,000 but the card is KSh 5,000/.test(c.mismatch));
+    const card = await ctx.store.getCard(r.id); assert(/^SLK4J7XQ2P/.test(card.claim) && card.status === 'Requested' && !card.code, 'not issued, no code');
+    const other = await ctx.svc.createRequest(good); await ctx.svc.issueCard(other.id, { mpesaCode: 'USEDCODE99' });
+    assert(/already used/.test((await ctx.svc.logPaymentClaim(r.id, { mpesaCode: 'USEDCODE99', amount: 5000 })).duplicate), 'reused M-Pesa code is flagged');
+    assert((await ctx.svc.issueCard(r.id, { mpesaCode: 'SLK4J7XQ2P' })).ok, 'the sales team can still issue');
+    assert(!(await ctx.svc.logPaymentClaim(r.id, { mpesaCode: 'SLK4J7XQ2P', amount: 5000 })).ok, 'no claims once issued');
+  });
 
   // ── card artwork contrast and image (needs sharp) ──
   const cfg = require('../lib/gift-cards/config');

@@ -4,6 +4,7 @@ const Anthropic = require('@anthropic-ai/sdk');
 const { config, business } = require('./config');
 const { SYSTEM_PROMPT } = require('./prompt');
 const { TOOLS, runTool } = require('./tools');
+const gift = require('./gift-cards');
 
 const client = new Anthropic(); // reads ANTHROPIC_API_KEY
 const toolNames = new Map(TOOLS.map(t => [t.name.toLowerCase(), t.name]));
@@ -39,6 +40,7 @@ function dispatchDay(now) {
 }
 
 function messageSource(text) {
+  if (/Gift Card Request/i.test(text || '') && /Ref:\s*GC-\d{4}-\d{5}/i.test(text || '')) return 'website gift card request (follow the gift card steps)';
   if (/I['’]d like to place an order/i.test(text || '')) return 'website checkout';
   if (/I'm interested in/i.test(text || '')) return 'website product page';
   return 'direct WhatsApp message';
@@ -105,7 +107,7 @@ async function reply({ conv, chatId, phone, username, profileName, userContent, 
       fallbacks: 'default',
       output_config: { effort: config.claude.effort },
       cache_control: { type: 'ephemeral' },
-      system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }, ...(learned ? [{ type: 'text', text: learned, cache_control: { type: 'ephemeral' } }] : [])],
+      system: [{ type: 'text', text: SYSTEM_PROMPT + (gift.enabled() ? `\n\n---\n\n${gift.RULES}` : ''), cache_control: { type: 'ephemeral' } }, ...(learned ? [{ type: 'text', text: learned, cache_control: { type: 'ephemeral' } }] : [])],
       tools: TOOLS,
       messages,
     });

@@ -12,6 +12,7 @@
     el.className = 'bb-gcard';
     el.style.setProperty('--gc-bg', dz.image ? `url("${dz.image}")` : 'none');
     el.style.setProperty('--gc-accent', dz.accent);
+    el.style.setProperty('--gc-amount', dz.amount || dz.accent);
     el.style.setProperty('--gc-text', dz.text);
     const msg = (d.message || '').trim();
     el.innerHTML = `<div class="bb-gcard__in">

@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex, nofollow">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gift cards · Admin · Beyond Beauty KE</title>
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+  :root{--black:#0e0e0e;--mid:#6b6560;--accent:#b5853a;--border:#e8e4df;--white:#fff;--green:#16a34a;--red:#dc2626;--font:'Jost',sans-serif}
+  body{background:#f5f4f2;font-family:var(--font);font-size:14px;color:var(--black)}
+  button,input,textarea,select{font:inherit;color:inherit}
+  .bar{background:var(--black);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+  .bar b{letter-spacing:.2em;text-transform:uppercase;font-weight:500;font-size:13px}.bar a,.bar button{color:rgba(255,255,255,.7);font-size:11px;letter-spacing:.1em;text-transform:uppercase;background:none;border:1px solid rgba(255,255,255,.25);padding:6px 12px;cursor:pointer;text-decoration:none}
+  main{max-width:1100px;margin:0 auto;padding:20px}
+  .card{background:var(--white);border:1px solid var(--border);padding:20px;margin-bottom:16px}
+  h1{font-size:18px;font-weight:400;margin-bottom:14px}h2{font-size:12px;letter-spacing:.14em;text-transform:uppercase;font-weight:500;margin-bottom:12px}
+  label{display:block;font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:var(--mid);margin-bottom:4px}
+  input,textarea,select{width:100%;padding:10px 12px;border:1px solid #cfc9c2;background:#fff;min-height:44px}
+  textarea{min-height:90px;resize:vertical}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end}.row>*{flex:1 1 160px}.row>.fixed{flex:none}
+  .btn{background:var(--black);color:#fff;border:1px solid var(--black);padding:0 18px;min-height:44px;cursor:pointer;font-size:12px;letter-spacing:.1em;text-transform:uppercase}
+  .btn.alt{background:#fff;color:var(--black)}.btn.danger{background:#fff;color:var(--red);border-color:var(--red)}.btn:disabled{opacity:.45;cursor:not-allowed}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0}.chip{border:1px solid #cfc9c2;background:#fff;padding:0 12px;min-height:36px;cursor:pointer;font-size:12px}.chip[aria-pressed=true]{background:var(--black);color:#fff;border-color:var(--black)}
+  table{width:100%;border-collapse:collapse}th{font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--mid);text-align:left;padding:8px;border-bottom:2px solid var(--border);font-weight:500}
+  td{padding:10px 8px;border-bottom:1px solid var(--border);vertical-align:top}tr.pick{cursor:pointer}tr.pick:hover td,tr.pick:focus td{background:#faf8f5}
+  .pill{display:inline-block;padding:2px 8px;font-size:11px;border:1px solid #cfc9c2}.pill.Issued,.pill.Part{border-color:var(--green);color:var(--green)}.pill.Void,.pill.Cancelled,.pill.Expired{border-color:var(--red);color:var(--red)}.pill.Used{color:var(--mid)}
+  .grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}@media(max-width:760px){.grid{grid-template-columns:1fr}.hide-sm{display:none}}
+  dl{display:grid;grid-template-columns:130px 1fr;gap:6px 12px}dt{color:var(--mid);font-size:12px}dd{overflow-wrap:anywhere}
+  pre{white-space:pre-wrap;background:#faf8f5;border:1px solid var(--border);padding:12px;font:13px/1.5 var(--font);margin:8px 0}
+  .msg{border-top:1px solid var(--border);padding:12px 0}.msg:first-child{border-top:0}.msg small{color:var(--mid);display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+  .err{color:var(--red);min-height:20px;margin-top:6px}.ok{color:var(--green)}
+  .muted{color:var(--mid)}.mono{font-variant-numeric:tabular-nums}
+  [hidden]{display:none!important}
+  :focus-visible{outline:2px solid var(--black);outline-offset:2px}
+  img.preview{max-width:240px;width:100%;border:1px solid var(--border);display:block;margin:8px 0}
+</style>
+</head>
+<body>
+<div class="bar"><b>Gift cards</b><span><a href="/admin">Admin home</a> <button id="logout" type="button" hidden>Sign out</button></span></div>
+
+<main id="login">
+  <div class="card" style="max-width:420px;margin:40px auto">
+    <h1>Sales team sign in</h1>
+    <p class="muted" style="margin-bottom:14px">Use the same admin key as the rest of the admin. Your name is saved with every change you make.</p>
+    <label for="name">Your name</label><input id="name" autocomplete="name" maxlength="40">
+    <div style="height:10px"></div>
+    <label for="key">Admin key</label><input id="key" type="password" autocomplete="current-password">
+    <div class="err" id="loginErr" role="alert"></div>
+    <button class="btn" id="signin" type="button" style="width:100%;margin-top:10px">Sign in</button>
+  </div>
+</main>
+
+<main id="app" hidden>
+  <div id="listView">
+    <div class="card">
+      <div class="row"><div><label for="q">Search</label><input id="q" placeholder="Reference, name, WhatsApp number or last 4 of the code"></div></div>
+      <div class="chips" id="chips" role="group" aria-label="Filter by status"></div>
+    </div>
+    <div class="card" style="padding:0;overflow-x:auto">
+      <table><thead><tr><th>Ref</th><th>For · from</th><th>Amount</th><th>Status</th><th class="mono">Balance</th><th class="hide-sm">WhatsApp</th></tr></thead><tbody id="rows"></tbody></table>
+      <p class="muted" id="empty" style="padding:20px" hidden>Nothing here yet.</p>
+    </div>
+  </div>
+
+  <div id="detail" hidden></div>
+</main>
+
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  const ksh = (n) => 'KSh ' + Number(n).toLocaleString('en-KE');
+  const when = (iso) => iso ? new Date(iso).toLocaleString('en-KE', { timeZone: 'Africa/Nairobi', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' }) : '';
+  const STATUSES = ['Requested', 'Awaiting payment', 'Issued', 'Part used', 'Used', 'Expired', 'Void', 'Cancelled'];
+  let KEY = localStorage.getItem('bb_admin_key') || '', NAME = localStorage.getItem('bb_admin_name') || '';
+  let filter = '', current = null, timer = null;
+
+  async function api(path, opts = {}) {
+    const r = await fetch('/api/gift-cards/admin' + path, { ...opts, headers: { 'Content-Type': 'application/json', 'x-admin-key': KEY, 'x-admin-name': NAME } });
+    if (r.status === 401) { signOut(); throw new Error('Unauthorized'); }
+    if (opts.blob) return r.ok ? r.blob() : Promise.reject(new Error((await r.json().catch(() => ({}))).error || 'Failed'));
+    return r.json().catch(() => ({ ok: false, error: 'Unexpected answer from the server.' }));
+  }
+  const post = (path, body) => api(path, { method: 'POST', body: JSON.stringify(body || {}) });
+
+  // ── sign in ──
+  function signOut() { KEY = ''; localStorage.removeItem('bb_admin_key'); $('app').hidden = true; $('login').hidden = false; $('logout').hidden = true; }
+  async function enter() {
+    $('loginErr').textContent = '';
+    const out = await api('/cards').catch(() => null);
+    if (!out || !out.ok) { $('loginErr').textContent = (out && out.error) || 'That key was not accepted.'; return; }
+    localStorage.setItem('bb_admin_key', KEY); localStorage.setItem('bb_admin_name', NAME);
+    $('login').hidden = true; $('app').hidden = false; $('logout').hidden = false;
+    drawChips(); showList(out.cards);
+  }
+  $('signin').addEventListener('click', () => { NAME = $('name').value.trim(); KEY = $('key').value.trim(); if (!NAME) { $('loginErr').textContent = 'Add your name.'; return; } enter(); });
+  $('key').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('signin').click(); });
+  $('logout').addEventListener('click', signOut);
+  $('name').value = NAME;
+
+  // ── list ──
+  function drawChips() {
+    $('chips').innerHTML = ['All', ...STATUSES].map((s) => `<button type="button" class="chip" aria-pressed="${(s === 'All' ? '' : s) === filter}" data-s="${s === 'All' ? '' : s}">${s}</button>`).join('');
+  }
+  $('chips').addEventListener('click', (e) => { const b = e.target.closest('[data-s]'); if (!b) return; filter = b.dataset.s; drawChips(); load(); });
+  $('q').addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(load, 300); });
+  async function load() {
+    const out = await api(`/cards?status=${encodeURIComponent(filter)}&q=${encodeURIComponent($('q').value)}`);
+    if (out.ok) showList(out.cards);
+  }
+  function showList(cards) {
+    $('listView').hidden = false; $('detail').hidden = true;
+    $('empty').hidden = cards.length > 0;
+    $('rows').innerHTML = cards.map((c) => `<tr class="pick" tabindex="0" data-id="${esc(c.id)}"><td><b>${esc(c.ref)}</b><div class="muted" style="font-size:12px">${esc(when(c.createdAt))}</div></td><td>${esc(c.to)}<div class="muted" style="font-size:12px">from ${esc(c.from)}</div></td><td class="mono">${ksh(c.faceValue)}</td><td><span class="pill ${esc(c.status.split(' ')[0])}">${esc(c.status)}</span>${c.holds && c.holds.some((h) => !h.expired) ? '<div class="muted" style="font-size:12px">hold open</div>' : ''}</td><td class="mono">${['Issued', 'Part used', 'Used'].includes(c.status) ? ksh(c.balance) : '–'}</td><td class="hide-sm">${esc(c.phone)}</td></tr>`).join('');
+  }
+  $('rows').addEventListener('click', (e) => { const r = e.target.closest('[data-id]'); if (r) open(r.dataset.id); });
+  $('rows').addEventListener('keydown', (e) => { if (e.key === 'Enter') { const r = e.target.closest('[data-id]'); if (r) open(r.dataset.id); } });
+
+  // ── detail ──
+  async function open(id) {
+    const out = await api('/cards/' + id);
+    if (!out.ok) return alert(out.error);
+    draw(out.card, out.replies);
+  }
+  function copyBtn(text, label) { return `<button class="btn alt" type="button" data-copy="${esc(text)}">${label || 'Copy'}</button>`; }
+
+  function draw(c, replies) {
+    current = c;
+    $('listView').hidden = true; $('detail').hidden = false;
+    const issued = !!c.code;
+    const live = ['Issued', 'Part used'].includes(c.status);
+    const pre = ['Requested', 'Awaiting payment'].includes(c.status);
+    const msgs = replies.map((r) => `<div class="msg"><small>Step ${r.stage} · ${esc(r.from)} · ${esc(r.label)}</small>${r.text ? `<pre>${esc(r.text)}</pre>${r.from === 'Sales team' ? copyBtn(r.text, 'Copy message') : ''}` : '<p class="muted">Available once the card is issued.</p>'}</div>`).join('');
+    const holds = (c.holds || []).map((h) => `<tr><td>${esc(h.orderRef)}</td><td class="mono">${ksh(h.amount)}</td><td>${esc(when(h.at))}${h.expired ? ' <span class="pill">timed out</span>' : ''}</td><td><button class="btn" data-spend="${esc(h.orderRef)}" data-amt="${h.amount}">Confirm spend</button> <button class="btn alt" data-release="${esc(h.orderRef)}">Release</button></td></tr>`).join('');
+    const ledger = c.ledger.map((r) => `<tr><td>${esc(when(r.at))}</td><td>${esc(r.type)}</td><td class="mono">${r.type === 'adjust' && r.amount > 0 ? '+' : ''}${ksh(r.amount)}</td><td>${esc(r.orderRef || '')}</td><td>${esc(r.note || '')}</td><td>${esc(r.who || '')}</td></tr>`).join('');
+    $('detail').innerHTML = `
+      <p style="margin-bottom:12px"><button class="btn alt" id="back" type="button">← All cards</button></p>
+      <div class="grid">
+        <div class="card"><h1>${esc(c.ref)} <span class="pill ${esc(c.status.split(' ')[0])}">${esc(c.status)}</span></h1>
+          <dl><dt>Amount</dt><dd>${ksh(c.faceValue)}</dd><dt>For</dt><dd>${esc(c.to)}</dd><dt>From</dt><dd>${esc(c.from)}</dd><dt>Message</dt><dd>${esc(c.message) || '<span class="muted">none</span>'}</dd><dt>Design</dt><dd>${esc(c.design)}</dd>
+          <dt>Buyer WhatsApp</dt><dd><a href="https://wa.me/${esc(String(c.phone).replace('+', ''))}" target="_blank" rel="noopener">${esc(c.phone)}</a></dd><dt>Requested</dt><dd>${esc(when(c.createdAt))}</dd>
+          ${issued ? `<dt>Code</dt><dd><b class="mono">${esc(c.code)}</b> ${copyBtn(c.code)}</dd><dt>M-Pesa</dt><dd>${esc(c.mpesaCode)}</dd><dt>Issued</dt><dd>${esc(when(c.issuedAt))} by ${esc(c.issuedBy)}</dd><dt>Valid until</dt><dd>${esc(when(c.expiresAt))}</dd>
+          <dt>Balance</dt><dd><b>${ksh(c.balance)}</b> · held ${ksh(c.held)} · free ${ksh(c.available)}</dd>` : ''}</dl>
+          <div class="err" id="actErr" role="alert"></div>
+          ${c.status === 'Requested' ? '<p><button class="btn" data-status="Awaiting payment">Mark awaiting payment</button> <button class="btn danger" data-status="Cancelled">Cancel request</button></p>' : ''}
+          ${c.status === 'Awaiting payment' ? `<h2 style="margin-top:16px">Issue card</h2><div class="row"><div><label for="mp">M-Pesa confirmation code</label><input id="mp" autocomplete="off" placeholder="e.g. SLK4J7XQ2P"></div><div class="fixed"><button class="btn" id="issue">Issue card</button></div></div><p class="muted" style="margin-top:6px">Check the payment is in the till first. This makes the code.</p><p style="margin-top:12px"><button class="btn danger" data-status="Cancelled">Cancel request</button></p>` : ''}
+          ${issued ? `<h2 style="margin-top:16px">Card image</h2><p><button class="btn" id="img">Make card image</button></p><div id="imgBox"></div>` : ''}
+        </div>
+        <div class="card"><h2>WhatsApp messages</h2>${msgs}</div>
+      </div>
+      ${holds ? `<div class="card"><h2>Open holds</h2><p class="muted" style="margin-bottom:8px">Held for orders sent from checkout. Confirm when you confirm the order; release if it is cancelled.</p><table><thead><tr><th>Order</th><th>Amount</th><th>Held</th><th></th></tr></thead><tbody>${holds}</tbody></table></div>` : ''}
+      ${live ? `<div class="grid"><div class="card"><h2>Adjust balance</h2><div class="row"><div><label for="adj">Amount (+ or −)</label><input id="adj" inputmode="numeric" placeholder="-500"></div><div style="flex:2 1 200px"><label for="adjn">Note (required)</label><input id="adjn"></div><div class="fixed"><button class="btn alt" id="adjust">Adjust</button></div></div></div>
+      <div class="card"><h2>Void card</h2><div class="row"><div><label for="vn">Why (required)</label><input id="vn"></div><div class="fixed"><button class="btn danger" id="void">Void</button></div></div><p class="muted" style="margin-top:6px">Takes the remaining balance to zero. Cannot be undone.</p></div></div>` : ''}
+      ${issued ? `<div class="card" style="overflow-x:auto"><h2>Audit trail</h2><table><thead><tr><th>When</th><th>Type</th><th>Amount</th><th>Order</th><th>Note</th><th>Who</th></tr></thead><tbody>${ledger}</tbody></table></div>` : ''}`;
+    window.scrollTo(0, 0);
+  }
+
+  const err = (m) => { const e = $('actErr'); if (e) e.textContent = m || ''; };
+  async function act(promise) {
+    const out = await promise;
+    if (!out.ok) { err(out.error || 'Could not do that.'); return; }
+    const fresh = await api('/cards/' + current.id); if (fresh.ok) draw(fresh.card, fresh.replies);
+  }
+
+  $('detail').addEventListener('click', async (e) => {
+    const t = e.target.closest('button'); if (!t) return;
+    if (t.id === 'back') { load(); return; }
+    if (t.dataset.copy != null) { try { await navigator.clipboard.writeText(t.dataset.copy); const o = t.textContent; t.textContent = 'Copied'; setTimeout(() => { t.textContent = o; }, 1500); } catch (x) {} return; }
+    if (t.dataset.status) { if (t.dataset.status === 'Cancelled' && !confirm('Cancel this request?')) return; return act(post(`/cards/${current.id}/status`, { status: t.dataset.status })); }
+    if (t.id === 'issue') { t.disabled = true; await act(post(`/cards/${current.id}/issue`, { mpesaCode: $('mp').value })); t.disabled = false; return; }
+    if (t.dataset.spend) { const amt = prompt('Amount to spend (the hold is ' + ksh(t.dataset.amt) + ')', t.dataset.amt); if (amt === null) return; return act(post(`/cards/${current.id}/confirm-spend`, { orderRef: t.dataset.spend, amount: Number(amt) })); }
+    if (t.dataset.release) { if (!confirm('Release this hold? The money goes back on the card.')) return; return act(post(`/cards/${current.id}/release`, { orderRef: t.dataset.release })); }
+    if (t.id === 'adjust') return act(post(`/cards/${current.id}/adjust`, { amount: Number($('adj').value), note: $('adjn').value }));
+    if (t.id === 'void') { if (!confirm('Void this card? Its balance goes to zero and this cannot be undone.')) return; return act(post(`/cards/${current.id}/void`, { note: $('vn').value })); }
+    if (t.id === 'img') {
+      t.disabled = true; err('');
+      try { const blob = await api(`/cards/${current.id}/image.png`, { blob: true }); const url = URL.createObjectURL(blob);
+        $('imgBox').innerHTML = `<img class="preview" src="${url}" alt="Gift card of ${esc(ksh(current.faceValue))} for ${esc(current.to)}"><a class="btn" style="display:inline-flex;align-items:center;text-decoration:none" href="${url}" download="gift-card-${esc(current.ref)}.png">Download image</a>`;
+      } catch (x) { err(x.message); }
+      t.disabled = false;
+    }
+  });
+
+  if (KEY && NAME) enter();
+})();
+</script>
+</body>
+</html>

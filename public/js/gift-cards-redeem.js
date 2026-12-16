@@ -9,7 +9,8 @@
   const tidy = (v) => { const c = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return /^BB[A-HJKMN-Z2-9]{8}$/.test(c) ? `BB-${c.slice(2, 6)}-${c.slice(6)}` : null; };
   const device = () => { try { let d = localStorage.getItem('bb_device'); if (!d) { d = crypto.randomUUID ? crypto.randomUUID() : String(Math.random()).slice(2) + Date.now(); localStorage.setItem('bb_device', d); } return d; } catch (e) { return ''; } };
   const MONTHS = ['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
-  const date = (iso) => { const d = new Date(iso); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
+  // Nairobi dates (UTC+3, no daylight saving), the same as the card image
+  const date = (iso) => { const d = new Date(new Date(iso).getTime() + 3 * 3600 * 1000); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`; };
   let designs = null, busy = false;
 
   function setError(msg) {

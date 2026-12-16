@@ -14,7 +14,7 @@
 .bb-gcard { container-type: inline-size; width: min(100%, 300px); aspect-ratio: 4 / 5; position: relative; color: var(--gc-text, #0e0e0e); box-shadow: 0 10px 30px rgba(14,14,14,.18); background: var(--gc-bg) center / cover no-repeat; overflow: hidden; }
 .bb-gcard__in { position: absolute; inset: 9cqw; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .bb-gcard__tag { margin-top: 6cqw; font: 500 3cqw/1 var(--font-sans); letter-spacing: .3em; text-transform: uppercase; opacity: .75; }
-.bb-gcard__amount { margin-top: 4cqw; font: 500 15cqw/1 var(--font-serif); color: var(--gc-accent); }
+.bb-gcard__amount { margin-top: 4cqw; font: 500 15cqw/1 var(--font-serif); color: var(--gc-amount, var(--gc-accent)); }
 .bb-gcard__for { margin-top: 6cqw; font: italic 500 7cqw/1.1 var(--font-serif); max-width: 100%; overflow-wrap: anywhere; }
 .bb-gcard__msg { margin-top: 3cqw; font: italic 400 5cqw/1.25 var(--font-serif); max-width: 100%; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 .bb-gcard__from { margin-top: 3cqw; font: 500 2.8cqw/1.2 var(--font-sans); letter-spacing: .15em; text-transform: uppercase; opacity: .85; overflow-wrap: anywhere; }

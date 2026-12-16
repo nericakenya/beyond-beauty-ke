@@ -59,6 +59,9 @@ async function issued(ctx, amount = 5000) {
     assert.strictEqual(rules.formatDate(rules.expiryFrom('2026-12-12T09:00:00Z')), '12 Dec 2027');
     assert.strictEqual(rules.formatDate(rules.expiryFrom('2028-02-29T09:00:00Z')), '28 Feb 2029');
     assert.strictEqual(rules.formatDate(rules.expiryFrom('2026-01-31T09:00:00Z')), '31 Jan 2027');
+    // Nairobi dates: 22:00 UTC on 12 Dec is already 13 Dec in Nairobi, and the card stays valid to the end of that day there
+    assert.strictEqual(rules.formatDate(rules.expiryFrom('2026-12-12T22:00:00Z')), '13 Dec 2027');
+    assert.strictEqual(rules.expiryFrom('2026-12-12T09:00:00Z'), '2027-12-12T20:59:59.000Z');
   });
 
   await t('requests get sequential refs per year', async () => {
@@ -204,6 +207,54 @@ async function issued(ctx, amount = 5000) {
     assert(!(await ctx.svc.setPreIssueStatus(r.id, 'Awaiting payment')).ok);
     assert((await ctx.svc.setPreIssueStatus(r.id, 'Cancelled')).ok);
     assert(!(await ctx.svc.issueCard(r.id, { mpesaCode: 'CANCEL0001' })).ok, 'a cancelled request cannot be issued');
+  });
+  await t('admin search finds by reference, name, number (any format) and last 4 of the code', async () => {
+    const ctx = setup(); const card = await issued(ctx); await ctx.svc.createRequest({ ...good, to: 'Zawadi', phone: '0733 444 555' });
+    const n = async (q) => (await ctx.svc.list({ q })).length;
+    assert.strictEqual(await n('GC-2026-00001'), 1); assert.strictEqual(await n('zawadi'), 1);
+    assert.strictEqual(await n('0733 444'), 1); assert.strictEqual(await n('+254 733 444 555'), 1); assert.strictEqual(await n('733444'), 1);
+    assert.strictEqual(await n(card.code.slice(-4)), 1); assert.strictEqual(await n('nobody'), 0);
+    assert.strictEqual((await ctx.svc.list({ status: 'Requested' })).length, 1); assert.strictEqual((await ctx.svc.list({})).length, 2);
+  });
+
+  // ── card artwork contrast and image (needs sharp) ──
+  const cfg = require('../lib/gift-cards/config');
+  const lum = (rgb) => { const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+  const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+  const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((p, q) => q - p); return (x + 0.05) / (y + 0.05); };
+  let sharp = null; try { sharp = require('sharp'); } catch (e) {}
+  await t('amount and code colours keep 4.5:1 on every design (sampled from the artwork)', async () => {
+    assert(sharp, 'sharp is not installed');
+    const path = require('path');
+    for (const [k, d] of Object.entries(cfg.designs)) {
+      const img = await sharp(path.join(__dirname, '..', 'public', d.image), { density: 72 }).resize(1600, 2000, { fit: 'cover' }).raw().toBuffer({ resolveWithObject: true });
+      // darkest and lightest backdrop under the amount, the code and the message (worst case of the card)
+      for (const [name, color, y0, y1] of [['amount', d.amount, 280, 520], ['code', d.text, 1700, 1800], ['message', d.text, 780, 950]]) {
+        let worst = 99;
+        for (let y = y0; y < y1; y += 20) for (let x = 150; x < 1450; x += 50) {
+          const o = (y * img.info.width + x) * img.info.channels; worst = Math.min(worst, ratio(hex(color), [img.data[o], img.data[o + 1], img.data[o + 2]]));
+        }
+        assert(worst >= 4.5, `${k} ${name}: ${worst.toFixed(2)}:1`);
+      }
+    }
+  });
+  await t('the issued card image is a 1600 x 2000 PNG for every design', async () => {
+    assert(sharp, 'sharp is not installed');
+    const { renderCard } = require('../lib/gift-cards/image');
+    for (const k of Object.keys(cfg.designs)) {
+      const png = await renderCard({ design: k, faceValue: 5000, to: 'Wanjiru', from: 'Janet', message: 'm'.repeat(140), code: 'BB-K7QM-4H2X', expiresAt: '2027-12-12T23:59:59Z' });
+      const m = await sharp(png).metadata(); assert.deepStrictEqual([m.format, m.width, m.height], ['png', 1600, 2000]);
+    }
+  });
+  await t('saved replies are filled from the card, use the configured till and never name a person or email', async () => {
+    const { repliesFor } = require('../lib/gift-cards/replies');
+    const ctx = setup(); const card = await issued(ctx);
+    const rs = repliesFor(card); assert.strictEqual(rs.length, 5);
+    const all = rs.map((r) => r.text).join('\n');
+    assert(all.includes('Till Number: ' + cfg.till.number) && all.includes(card.code) && all.includes('Valid until: 12 Dec 2027'));
+    assert(!/\bjoy\b|e-?mail/i.test(all), 'no Joy and no email');
+    assert(rs[0].text.startsWith("Hi Beyond Beauty, I'd like to buy a gift card:") && rs[0].text.includes('Ref: ' + card.ref));
+    assert(repliesFor({ ...card, code: null })[4].text === null, 'stage 5 waits for the code');
   });
 
   console.log(`\n${passed} passed, ${failed} failed`);

@@ -56,13 +56,13 @@ async function issued(ctx, amount = 5000) {
     assert(rules.validateRequest({ ...good, message: 'm'.repeat(140) }).ok);
     assert(rules.validateRequest({ ...good, message: '' }).ok, 'message is optional');
   });
-  await t('valid until is 12 months from the day of issue', () => {
-    assert.strictEqual(rules.formatDate(rules.expiryFrom('2026-12-12T09:00:00Z')), '12 Dec 2027');
-    assert.strictEqual(rules.formatDate(rules.expiryFrom('2028-02-29T09:00:00Z')), '28 Feb 2029');
-    assert.strictEqual(rules.formatDate(rules.expiryFrom('2026-01-31T09:00:00Z')), '31 Jan 2027');
+  await t('valid until is 3 months from the day of issue', () => {
+    assert.strictEqual(rules.formatDate(rules.expiryFrom('2026-12-12T09:00:00Z')), '12 Mar 2027');
+    assert.strictEqual(rules.formatDate(rules.expiryFrom('2026-11-30T09:00:00Z')), '28 Feb 2027');
+    assert.strictEqual(rules.formatDate(rules.expiryFrom('2026-01-31T09:00:00Z')), '30 Apr 2026');
     // Nairobi dates: 22:00 UTC on 12 Dec is already 13 Dec in Nairobi, and the card stays valid to the end of that day there
-    assert.strictEqual(rules.formatDate(rules.expiryFrom('2026-12-12T22:00:00Z')), '13 Dec 2027');
-    assert.strictEqual(rules.expiryFrom('2026-12-12T09:00:00Z'), '2027-12-12T20:59:59.000Z');
+    assert.strictEqual(rules.formatDate(rules.expiryFrom('2026-12-12T22:00:00Z')), '13 Mar 2027');
+    assert.strictEqual(rules.expiryFrom('2026-12-12T09:00:00Z'), '2027-03-12T20:59:59.000Z');
   });
 
   await t('requests get sequential refs per year', async () => {
@@ -79,12 +79,12 @@ async function issued(ctx, amount = 5000) {
     const { svc, store } = setup();
     const r = await svc.createRequest({ ...good, amount: 10 }); assert(!r.ok); assert.strictEqual((await store.listCards()).length, 0);
   });
-  await t('issue needs payment details, makes the code once, sets 12-month expiry', async () => {
+  await t('issue needs payment details, makes the code once, sets 3-month expiry', async () => {
     const ctx = setup(); const r = await ctx.svc.createRequest(good);
     assert(!(await ctx.svc.issueCard(r.id, { mpesaCode: 'x' })).ok);
     const i = await ctx.svc.issueCard(r.id, { mpesaCode: 'slk4j7xq2p', who: 'janet' });
     assert(i.ok); assert(/^BB-/.test(i.card.code)); assert.strictEqual(i.card.status, 'Issued'); assert.strictEqual(i.card.balance, 5000);
-    assert.strictEqual(rules.formatDate(i.card.expiresAt), '12 Dec 2027');
+    assert.strictEqual(rules.formatDate(i.card.expiresAt), '12 Mar 2027');
     assert(!(await ctx.svc.issueCard(r.id, { mpesaCode: 'SLK4J7XQ2P' })).ok, 'cannot issue twice');
   });
   await t('double-clicking Issue makes one card and one issue row', async () => {
@@ -263,7 +263,7 @@ async function issued(ctx, amount = 5000) {
     const ctx = setup(); const card = await issued(ctx);
     const rs = repliesFor(card); assert.strictEqual(rs.length, 5);
     const all = rs.map((r) => r.text).join('\n');
-    assert(all.includes('Till Number: ' + cfg.till.number) && all.includes(card.code) && all.includes('Valid until: 12 Dec 2027'));
+    assert(all.includes('Till Number: ' + cfg.till.number) && all.includes(card.code) && all.includes('Valid until: 12 Mar 2027'));
     assert(!/\bjoy\b|e-?mail/i.test(all), 'no Joy and no email');
     assert(rs[0].text.startsWith("Hi Beyond Beauty, I'd like to buy a gift card:") && rs[0].text.includes('Ref: ' + card.ref));
     assert(repliesFor({ ...card, code: null })[4].text === null, 'stage 5 waits for the code');
@@ -288,12 +288,9 @@ async function issued(ctx, amount = 5000) {
       });
     }
   });
-  await t('slots: the gap is a third of the results for big lists (307 results: every ~102) and 28 for 84 or fewer', () => {
-    const s = plan(307, 2); assert.deepStrictEqual(s.slice(0, 2).map((x) => x.after), [6, 108]);
-    for (const n of [35, 60, 84]) { const p = plan(n, 2); p.forEach((x, k) => { if (k) assert(x.after - p[k - 1].after >= 28 && x.after - p[k - 1].after <= 29, `n=${n}`); }); }
-  });
-  await t('slots: types go banner, item, strip (a third of the results apart, so three at most)', () => {
-    assert.deepStrictEqual(plan(900, 4).map((x) => x.type), ['banner', 'item', 'strip']);
+  await t('slots: one every 28 products (307 results: after 6, then 34, 63, 91 …)', () => {
+    assert.deepStrictEqual(plan(307, 2).slice(0, 4).map((x) => x.after), [6, 34, 63, 91]);
+    assert.deepStrictEqual(plan(900, 4).slice(0, 5).map((x) => x.type), ['banner', 'item', 'strip', 'item', 'banner']);
   });
   await t('slots: positions depend only on the result count, not on what has loaded', () => {
     assert.deepStrictEqual(plan(307, 4), plan(307, 4)); // same input, same answer; the page passes the full result count, never the loaded count

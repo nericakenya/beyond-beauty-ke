@@ -85,12 +85,25 @@ function contextNote({ phone, username, profileName, conv, text, prevAt = null }
   ].filter(Boolean).join('\n');
 }
 
+// A website checkout order paying with a gift card. Joy can't check a card, so the answer is fixed (no model call):
+// one line to the customer, and the team takes over the chat.
+const GIFT_VERIFY_LINE = 'Give me a moment to verify your gift voucher.';
+const isGiftCardOrder = text => /I['’]d like to place an order/i.test(text || '') && /^\W*Gift card:\s*BB-/im.test(text || '');
+
+async function giftCardOrder({ ctx, conv, userContent, text }) {
+  const masked = text.replace(/BB-[A-Z0-9]{4}-([A-Z0-9]{4})/gi, 'BB-••••-$1');
+  await runTool('handoff_to_human', { reason: 'other', summary: `Website order paid with a gift card. Check the card (search its last 4 characters) at ${config.shopUrl}/admin/gift-cards, then confirm the order.\n\n${masked}` }, ctx);
+  const out = conv.history.length ? GIFT_VERIFY_LINE : `${GIFT_VERIFY_LINE}\n\nJoy, Beyond Beauty`;
+  return { text: out, messages: [...conv.history, { role: 'user', content: userContent }, { role: 'assistant', content: [{ type: 'text', text: out }] }] };
+}
+
 // ── The loop ────────────────────────────────────────────────────────────────────────
 async function reply({ conv, chatId, phone, username, profileName, userContent, text, messageId = null, phoneNumberId = null, prevAt = null }) {
   // The most recent website checkout message in this chat (this message or an earlier one)
   const lastCheckout = [{ content: text }, ...[...conv.history].reverse()].map(m => typeof m.content === 'string' ? m.content : (m.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n'))
     .find(t => /I['’]d like to place an order/i.test(t || '')) || null;
   const ctx = { chatId: chatId || phone, phone, username, profileName, conv, checkoutText: lastCheckout, messageId, phoneNumberId };
+  if (gift.enabled() && isGiftCardOrder(text)) return giftCardOrder({ ctx, conv, userContent, text });
   const messages = [
     ...conv.history,
     { role: 'user', content: userContent },

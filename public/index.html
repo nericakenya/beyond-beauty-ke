@@ -738,7 +738,9 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   function placeGiftPromos() {
     const grid = document.getElementById('productGrid');
     grid.querySelectorAll('[data-gc-promo]').forEach((el) => el.remove());
-    if (!giftCfg || !window.BBGiftPromo || ['all', 'search', 'thrift'].includes(activeCategory)) return;
+    // Judged by the address: category pages (/shop/...) never set activeCategory, so it still says 'all' there
+    const path = location.pathname;
+    if (!giftCfg || !window.BBGiftPromo || path === '/' || path.includes('thriftly') || activeCategory === 'search') return;
     const cols = getComputedStyle(grid).gridTemplateColumns.split(' ').filter(Boolean).length || 2;
     const cards = grid.querySelectorAll(':scope > [data-card-key]');
     // Positions use the full result count, so they do not move as "Load more" reveals cards

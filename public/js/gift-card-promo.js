@@ -20,13 +20,13 @@
   //   • None within the last 6 products.
   //   • Types in order: banner, item, strip, item, then again.
   // Positions come from the result index only (never from what has loaded), so "Load more" doesn't move them.
-  const MIN_RESULTS = 12, ONE_SLOT_BELOW = 35, FIRST_AFTER = 6, MIN_GAP = 28, GAP_SHARE = 0.33, KEEP_CLEAR = 6;
+  const MIN_RESULTS = 12, ONE_SLOT_BELOW = 35, FIRST_AFTER = 6, MIN_GAP = 28, KEEP_CLEAR = 6;
   const ORDER = ['banner', 'item', 'strip', 'item'];
 
   function plan(total, cols) {
     cols = Math.max(1, cols | 0 || 2);
     if (!(total >= MIN_RESULTS)) return [];
-    const gap = Math.max(MIN_GAP, Math.ceil(GAP_SHARE * total));
+    const gap = MIN_GAP;               // every 28 products, however long the list
     const last = total - KEEP_CLEAR;
     const slots = [];
     let items = 0;                       // grid cells taken by item slots so far (they shift the rows)

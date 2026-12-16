@@ -113,5 +113,17 @@ test('the rules Joy is given keep to the spec', () => {
   assert.match(gift.RULES, /You never issue/);
   assert.match(gift.RULES, /Not offered: delivery by email/);
   assert.match(gift.RULES, /KSh 1,000 to KSh 50,000/);
-  assert.match(gift.RULES, /12 months/);
+  assert.match(gift.RULES, /3 months/);
+});
+
+test('a checkout order paid by gift card gets the fixed line, and the team is alerted without the full code', async () => {
+  const { agent } = load();
+  const conversations = require('../src/conversations');
+  conversations.pause = async () => {}; conversations.setFields = async () => {};
+  alerts.length = 0;
+  const text = "Hi Beyond Beauty, I'd like to place an order\nRef: BB-W1A2B3C\nGift card: BB-ZP39-NFYB  —  −KSh 2,750\nFully covered by my gift card. No payment needed.";
+  const out = await agent.reply({ conv: { fields: {}, history: [{ role: 'user', content: 'hi' }] }, chatId: '254712345678', phone: '254712345678', userContent: text, text });
+  assert.equal(out.text, 'Give me a moment to verify your gift voucher.');
+  assert.equal(out.messages.length, 3);
+  assert.equal(alerts.length, 1); assert.match(alerts[0], /BB-••••-NFYB/); assert.ok(!alerts[0].includes('ZP39'));
 });

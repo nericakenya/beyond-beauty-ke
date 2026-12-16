@@ -23,7 +23,7 @@
         ${d.from ? `<div class="bb-gcard__from">With love, ${esc(d.from)}</div>` : ''}
         <div class="bb-gcard__foot">
           <div><small>Gift code</small><span class="bb-gcard__code">${esc(d.code || 'BB-••••-••••')}</span></div>
-          <div class="bb-gcard__valid">${esc(d.validText || 'Valid 12 months from issue')}<br>beyondbeauty.co.ke</div>
+          <div class="bb-gcard__valid">${esc(d.validText || 'Valid 3 months from issue')}<br>beyondbeauty.co.ke</div>
         </div></div>`;
     el.setAttribute('role', 'img');
     el.setAttribute('aria-label', `Gift card${d.amount ? ' of ' + ksh(d.amount) : ''}${d.to ? ' for ' + d.to : ''}`);

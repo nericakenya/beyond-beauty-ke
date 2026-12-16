@@ -20,8 +20,11 @@
 .bb-gcp--strip .bb-gcp__title { font-size: 20px; }
 
 /* The product-page strip sits under "You may also like" */
-.bb-gcp-wrap:not(:empty) { padding: var(--space-24) var(--space-16) 0; max-width: 1360px; margin: 0 auto; box-sizing: border-box; }
-@media (min-width: 1024px) { .bb-gcp-wrap:not(:empty) { padding: var(--space-32) 40px 0; } }
+.bb-gcp-wrap:not(:empty) { padding: var(--space-48) var(--space-16); max-width: 1360px; margin: 0 auto; box-sizing: border-box; }
+@media (min-width: 1024px) { .bb-gcp-wrap:not(:empty) { padding-left: 40px; padding-right: 40px; } }
+/* The rail gives up its own bottom space when the strip follows, so the space above and below the strip is the same */
+#alsoLike:has(+ #gift-strip:not(:empty)) { padding-bottom: 0; }
+#alsoLike:has(+ #gift-strip:not(:empty)) .bb-rail__dots { padding-bottom: 0; }
 .bb-gcp--product[hidden] { display: none; }
 
 /* Grid item behaves like a product card; no price pill, no heart */

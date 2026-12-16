@@ -8,10 +8,10 @@
 .bb-gc__preview { position: relative; }
 .bb-gc__live { position: absolute; top: 12px; left: 12px; z-index: 1; background: var(--surface); padding: 6px 10px; font: 500 11px/14px var(--font-sans); letter-spacing: 0.15em; text-transform: uppercase; display: flex; gap: 8px; align-items: center; }
 .bb-gc__live::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: #2e7d32; }
-.bb-gc__stage { background: var(--surface-stone); padding: 40px 16px; display: flex; justify-content: center; }
+.bb-gc__stage { background: var(--surface-stone); padding: 40px 16px; display: block; }
 
 /* The card. Sizes follow the card's own width (cqw), so it scales from 320px phones to desktop. */
-.bb-gcard { container-type: inline-size; width: min(100%, 300px); aspect-ratio: 4 / 5; position: relative; color: var(--gc-text, #0e0e0e); box-shadow: 0 10px 30px rgba(14,14,14,.18); background: var(--gc-bg) center / cover no-repeat; overflow: hidden; }
+.bb-gcard { container-type: inline-size; width: 100%; max-width: 300px; margin-left: auto; margin-right: auto; aspect-ratio: 4 / 5; position: relative; color: var(--gc-text, #0e0e0e); box-shadow: 0 10px 30px rgba(14,14,14,.18); background: var(--gc-bg) center / cover no-repeat; overflow: hidden; }
 .bb-gcard__in { position: absolute; inset: 9cqw; display: flex; flex-direction: column; align-items: center; text-align: center; }
 .bb-gcard__tag { margin-top: 6cqw; font: 500 3cqw/1 var(--font-sans); letter-spacing: .3em; text-transform: uppercase; opacity: .75; }
 .bb-gcard__amount { margin-top: 4cqw; font: 500 15cqw/1 var(--font-serif); color: var(--gc-amount, var(--gc-accent)); }

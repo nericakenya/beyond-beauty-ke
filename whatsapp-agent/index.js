@@ -12,6 +12,8 @@ const restock = require('./src/restock');
 const savedAlerts = require('./src/saved-alerts');
 const payments = require('./src/payments');
 const pacing = require('./src/pacing');
+const pausedOrders = require('./src/paused-orders');
+const { runTool } = require('./src/tools');
 
 const app = express();
 app.set('trust proxy', true);
@@ -45,22 +47,12 @@ app.post('/webhook', express.raw({ type: '*/*', limit: '2mb' }), (req, res) => {
     // Customer messages wait 20–60 s like a person would; echoes and #commands go straight through
     const isCommand = config.adminNumbers.includes(ev.from) && /^#\w/.test(ev.text || '');
     if (ev.kind === 'message' && !isCommand) {
-      pacing.hold(phone, ev, evs => conversations.enqueue(phone, () => handleBurst(evs)));
+      pacing.hold(phone, ev, evs => conversations.enqueue(phone, () => handleCustomer(evs)));
       continue;
     }
     conversations.enqueue(phone, () => handle(ev));
   }
 });
-
-// Several messages sent while Joy waited: record all but the last, then answer once
-async function handleBurst(evs) {
-  let prevAt;
-  for (const ev of evs.slice(0, -1)) {
-    const at = await handleCustomer(ev, { recordOnly: true });
-    if (prevAt === undefined) prevAt = at;
-  }
-  return handleCustomer(evs[evs.length - 1], prevAt === undefined ? {} : { prevAt });
-}
 
 // ── Test chat page (/test) ─────────────────────────────────────────────────────────
 // Same handlers as WhatsApp, but everything Joy would send is collected and returned.
@@ -91,7 +83,7 @@ app.post('/test/message', express.json(), async (req, res) => {
       const id = `test-${Date.now()}-${Math.random().toString(36).slice(2)}`;
       if (asAdmin) return handleAdmin({ kind: 'message', from: config.adminNumbers[0] || 'admin', id, type: 'text', text: String(text) });
       const noNumber = wa.isUserId(phone);
-      return conversations.enqueue(phone, () => handleCustomer({ kind: 'message', from: phone, phone: noNumber ? null : phone, userId: noNumber ? phone : null, username: noNumber ? `test_${phone.slice(-5)}` : null, name: name || 'Test Customer', id, type: 'text', text: String(text), timestamp: Date.now() / 1000 }));
+      return conversations.enqueue(phone, () => handleCustomer([{ kind: 'message', from: phone, phone: noNumber ? null : phone, userId: noNumber ? phone : null, username: noNumber ? `test_${phone.slice(-5)}` : null, name: name || 'Test Customer', id, type: 'text', text: String(text), timestamp: Date.now() / 1000 }]));
     });
     res.json({ messages: store.outbox.map(m => ({ to: m.to === phone ? 'customer' : 'janet', text: m.text })) });
   } catch (e) {
@@ -112,7 +104,7 @@ app.post('/test/reset', express.json(), async (req, res) => {
 async function handle(ev) {
   if (ev.kind === 'echo') return handleEcho(ev);
   if (config.adminNumbers.includes(ev.from) && /^#\w/.test(ev.text || '')) return handleAdmin(ev);
-  return handleCustomer(ev);
+  return handleCustomer([ev]);
 }
 
 // A person replied from the WhatsApp Business app: Joy steps back for a while and
@@ -209,32 +201,57 @@ async function buildUserContent(ev) {
   }
 }
 
-// recordOnly: save the message without answering (an earlier message of a burst) and return
-// when the chat was last active. prevAt: that time, passed to the burst's last message.
-async function handleCustomer(ev, { recordOnly = false, prevAt: burstPrevAt } = {}) {
+// Everything a customer sent while Joy waited, as one turn: she sees every photo and message
+// together. (Only the last one used to reach her; earlier photos were saved as a placeholder.)
+const MAX_PHOTOS_PER_TURN = 20;
+async function buildTurn(evs) {
+  // WhatsApp sometimes adds an "unsupported" item with no content alongside real messages
+  // (e.g. with a batch of photos). Ignore it then, so Joy doesn't mention it.
+  const real = evs.filter(e => e.type !== 'unsupported');
+  const use = real.length ? real : evs;
+  let photos = 0;
+  const overLimit = new Set(use.filter(e => e.type === 'image' && ++photos > MAX_PHOTOS_PER_TURN));
+  const parts = await Promise.all(use.map(e => (overLimit.has(e)
+    ? { content: `[The customer sent another photo that is not attached here (too many at once). Hand over so it can be checked.] ${e.text || ''}`.trim(), logText: '[photo — not attached]' }
+    : buildUserContent(e))));
+  const text = use.map(e => e.text).filter(Boolean).join('\n\n');
+  if (parts.length === 1) return { ...parts[0], text };
+
+  const total = Math.min(photos, MAX_PHOTOS_PER_TURN);
+  let n = 0;
+  const content = parts.flatMap(p => (Array.isArray(p.content)
+    ? [{ type: 'text', text: `[Photo ${++n} of ${total}]` }, ...p.content]
+    : p.content ? [{ type: 'text', text: p.content }] : []));
+  return { content, text, logText: parts.map(p => p.logText).filter(Boolean).join(' | ') };
+}
+
+async function handleCustomer(evs) {
+  const ev = evs[evs.length - 1]; // the latest message: what Joy marks as read and reacts to
   const conv = await conversations.load(ev.from, { userId: ev.userId, username: ev.username });
   const phone = conversations.contactPhone(conv, ev.from);   // null if WhatsApp hid their number and they haven't given one
   const username = ev.username || conv.fields['WhatsApp username'] || null;
   const who = wa.chatLabel(ev.from, username);
-  const { content, logText } = await buildUserContent(ev);
-  const prevAt = burstPrevAt !== undefined ? burstPrevAt : conv.fields['Last message at'] || null; // before this message: how long the chat was quiet
+  const { content, logText, text } = await buildTurn(evs);
+  const prevAt = conv.fields['Last message at'] || null; // before these messages: how long the chat was quiet
   await conversations.setFields(conv, {
     'Last message at': new Date((ev.timestamp || Date.now() / 1000) * 1000).toISOString(),
     'Last customer message': logText.slice(0, 5000),
     ...(ev.name && !conv.fields.Name ? { Name: ev.name } : {}),
   });
 
-  // Paused (a person is handling this chat), or an earlier message of a burst: remember it, stay quiet.
-  if (recordOnly || conversations.isPaused(conv)) {
+  // Paused (a person is handling this chat): remember it, stay quiet.
+  if (conversations.isPaused(conv)) {
     await conversations.save(conv, [...conv.history, { role: 'user', content }]);
-    return prevAt;
+    // Paused by a person: a website order is still recorded (the customer is sent nothing)
+    for (const e of evs) await pausedOrders.record({ text: e.text, conv, chatId: e.from, phone, username, profileName: e.name || conv.fields.Name }, { runTool, notifyAdmins });
+    return;
   }
   if (conv.fields['Bot paused']) await conversations.release(conv); // a timed pause has run out
 
   await wa.markReadAndTyping(ev.id, ev.phoneNumberId);
   const reply = t => wa.sendText(ev.from, t, { from: ev.phoneNumberId });
   try {
-    const out = await agent.reply({ conv, chatId: ev.from, phone, username, profileName: ev.name || conv.fields.Name, userContent: content, text: ev.text, messageId: ev.id, phoneNumberId: ev.phoneNumberId, prevAt });
+    const out = await agent.reply({ conv, chatId: ev.from, phone, username, profileName: ev.name || conv.fields.Name, userContent: content, text, messageId: ev.id, phoneNumberId: ev.phoneNumberId, prevAt });
     if (out.refused) {
       await conversations.save(conv, [...conv.history, { role: 'user', content }]);
       await reply("Let me check on this and get back to you in a few minutes.");
@@ -268,4 +285,4 @@ if (require.main === module) {
   });
 }
 
-module.exports = { app, handle };
+module.exports = { app, handle, handleCustomer };

@@ -16,9 +16,10 @@ function setup(startMs = Date.UTC(2026, 11, 12, 9)) {
   const svc = createService(store, { now: () => clock.t });
   return { clock, store, svc };
 }
+let mpesaSeq = 0;
 async function issued(ctx, amount = 5000) {
   const r = await ctx.svc.createRequest({ ...good, amount });
-  const i = await ctx.svc.issueCard(r.id, { mpesaCode: 'SLK4J7XQ2P' + Math.floor(Math.random() * 90 + 10), who: 'janet' });
+  const i = await ctx.svc.issueCard(r.id, { mpesaCode: 'SLK4J7X' + String(++mpesaSeq).padStart(3, '0'), who: 'janet' });
   assert(i.ok, JSON.stringify(i));
   return i.card;
 }

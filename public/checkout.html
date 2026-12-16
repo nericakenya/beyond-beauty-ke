@@ -119,12 +119,12 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <div class="bb-sent__body">
       <div class="bb-sent__eyebrow"><svg class="bb-icon" aria-hidden="true" viewBox="0 0 24 24"><polyline points="4 12 10 18 20 6"/></svg><span id="sentRef">Order sent via WhatsApp</span></div>
       <h1>Thank you</h1>
-      <p class="bb-sent__lead">Your order has been sent to us on WhatsApp. Joy, our sales rep, will confirm it and dispatch your order shortly.</p>
+      <p class="bb-sent__lead">Your order has been sent to us on WhatsApp. Our sales team will confirm it and dispatch your order shortly.</p>
       <dl class="bb-sent__facts">
         <div><dt>Delivering to</dt><dd id="sentWhere"></dd></div>
         <div><dt>Items</dt><dd id="sentItems"></dd></div>
         <div><dt>Payment</dt><dd id="sentPay"></dd></div>
-        <div><dt>What next</dt><dd>Joy will message you on WhatsApp to confirm your order and delivery time.</dd></div>
+        <div><dt>What next</dt><dd>Our sales team will message you on WhatsApp to confirm your order and delivery time.</dd></div>
       </dl>
       <div class="bb-sent__actions">
         <a class="bb-button bb-button--primary bb-button--block" href="/shop">Continue shopping</a>
@@ -228,7 +228,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     send.disabled = !ready;
     send.setAttribute('aria-disabled', String(!ready));
     document.getElementById('sendNote').textContent = ready
-      ? 'Your order details will be pre-loaded into WhatsApp. Joy from our sales team will confirm your order and arrange delivery.'
+      ? 'Your order details will be pre-loaded into WhatsApp. Our sales team will confirm your order and arrange delivery.'
       : blocked ? 'Remove the sold-out item to send your order.'
       : 'Add your ' + (miss.length > 1 ? miss.slice(0, -1).join(', ') + ' and ' + miss[miss.length - 1] : miss[0]) + ' to send your order.';
   }

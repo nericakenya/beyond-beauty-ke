@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<!-- Google Tag Manager -->
+<script>(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
+new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
+j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
+'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
+})(window,document,'script','dataLayer','GTM-NJDHG99R');</script>
+<!-- End Google Tag Manager -->
+<script src="/js/tracking.js"></script>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Redeem a gift card · Beyond Beauty KE</title>
+<meta name="robots" content="noindex">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/favicon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Jost:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>body{margin:0}.sticky-shell{position:sticky;top:0;z-index:200;background:#fff}</style>
+<link rel="stylesheet" href="/css/badges.css?v=3">
+<link rel="stylesheet" href="/css/tokens.css">
+<link rel="stylesheet" href="/css/components.css">
+<link rel="stylesheet" href="/css/shell.css">
+<link rel="stylesheet" href="/css/bag.css">
+<link rel="stylesheet" href="/css/gift-cards.css">
+<link rel="stylesheet" href="/css/browse.css">
+<script src="/js/badges.js?v=3"></script>
+<script src="/js/card.js"></script>
+<script src="/js/delivery.js?v=1"></script>
+</head>
+<body data-shell="no-catrow">
+<noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-NJDHG99R" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
+
+<!--include:announcement-->
+<div class="sticky-shell" id="stickyShell">
+  <!--include:header-->
+</div>
+<!--include:drawer-->
+
+<main class="bb bb-gc" id="redeem">
+  <div class="bb-gc__head">
+    <span class="bb-eyebrow">Gift cards</span>
+    <h1>Spend your gift card</h1>
+    <p class="bb-gc__lead">Enter the code you were sent on WhatsApp.</p>
+  </div>
+
+  <form class="bb-gc__redeemform" id="redeemForm" novalidate>
+    <div class="bb-field" id="f-code">
+      <label class="bb-field__label" for="code">Gift card code</label>
+      <div class="bb-notify__row" style="margin-top:6px">
+        <input class="bb-input" id="code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="BB-XXXX-XXXX" aria-describedby="e-code">
+        <button class="bb-button bb-button--primary" id="check" type="submit">Check</button>
+      </div>
+      <div class="bb-gc__error" id="e-code" role="alert"></div>
+    </div>
+  </form>
+
+  <section class="bb-gc__result" id="result" hidden aria-live="polite">
+    <div class="bb-gc__stage"><div id="resultCard"></div></div>
+    <h2 class="bb-gc__hello" id="hello" tabindex="-1"></h2>
+    <div class="bb-gc-sent__ref"><span>Code <strong id="shownCode"></strong></span><button class="bb-button bb-button--text" type="button" id="copy">Copy</button></div>
+    <p class="bb-gc__fine" id="validUntil"></p>
+    <p class="bb-gc__fine">We’ve saved your code. It is added at checkout automatically.</p>
+    <div class="bb-gc__gifts" id="gifts" hidden>
+      <div class="bb-gc__stephead"><span class="bb-gc__steptitle">Gifts under KSh 5,000</span><a href="/shop">See all</a></div>
+      <div class="bb-gc__giftrow" id="giftRow"></div>
+    </div>
+    <a class="bb-button bb-button--primary bb-button--block" href="/shop">Start shopping</a>
+    <p class="bb-gc__fine">Spend more than your card and pay the rest by M-Pesa, or on delivery in Nairobi. Outside Nairobi, payment is before dispatch.</p>
+  </section>
+</main>
+
+<!--include:footer-->
+<!--include:bag-->
+
+<script>
+  let cart = JSON.parse(localStorage.getItem('bb_cart') || '[]');
+  function saveCart() { localStorage.setItem('bb_cart', JSON.stringify(cart)); updateCartCount(); }
+  function updateCartCount() {
+    const total = cart.reduce((s, i) => s + i.qty, 0);
+    const el = document.getElementById('cartCount');
+    if (el) { el.textContent = total > 99 ? '99+' : total; el.style.display = total > 0 ? 'inline-flex' : 'none'; }
+    if (window.BBBag) BBBag.render();
+  }
+  document.addEventListener('DOMContentLoaded', () => { BBBag.init({ get: () => cart, set: c => { cart = c; }, save: saveCart }); updateCartCount(); });
+</script>
+<script src="/js/gift-card-art.js"></script>
+<script src="/js/gift-cards-redeem.js"></script>
+</body>
+</html>

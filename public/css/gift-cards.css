@@ -70,3 +70,12 @@
   .bb-gc__stage { padding: 56px 24px; }
   .bb-gcard { width: min(100%, 340px); }
 }
+
+/* Redeem */
+.bb-gc__redeemform { max-width: 480px; margin-bottom: var(--space-24); }
+.bb-gc__result { max-width: 480px; display: flex; flex-direction: column; gap: var(--space-16); }
+.bb-gc__hello { margin: 0; font: italic 400 28px/32px var(--font-serif); text-align: center; }
+.bb-gc__giftrow { display: flex; gap: var(--space-12); overflow-x: auto; scroll-snap-type: x proximity; padding-bottom: var(--space-8); }
+.bb-gc__gift { flex: 0 0 140px; scroll-snap-align: start; }
+@media (min-width: 834px) { .bb-gc__result { max-width: 560px; } }
+.bb-gc__stephead a { color: var(--ink); font: 400 14px/20px var(--font-sans); }

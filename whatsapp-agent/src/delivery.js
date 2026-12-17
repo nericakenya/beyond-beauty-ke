@@ -1,5 +1,5 @@
 // Delivery zones and fees — the same rules as the website checkout (public/checkout.html):
-// straight-line distance from the city centre, with Karen charged the Nairobi rate.
+// straight-line distance from the city centre, with Karen always charged the Greater Nairobi rate.
 const { business } = require('./config');
 
 const D = business.delivery;
@@ -14,8 +14,8 @@ function kmFromCentre(lat, lng) {
 
 function zoneFor({ lat, lng, inNairobiCounty = false, text = '' }) {
   const km = kmFromCentre(lat, lng);
-  if (km <= D.nairobiKm) return { zone: 'nairobi', km };
-  if (inNairobiCounty && km <= D.karenMaxKm && /\bkaren\b/i.test(text)) return { zone: 'nairobi', km };
+  const isKaren = inNairobiCounty && km > D.karenMinKm && /\bkaren\b/i.test(text);
+  if (km <= D.nairobiKm && !isKaren) return { zone: 'nairobi', km };
   return { zone: km <= D.metroKm ? 'metro' : 'outside', km };
 }
 
@@ -73,7 +73,7 @@ async function geocode(place) {
 async function quote({ location, lat, lng }) {
   let place;
   if (lat != null && lng != null) {
-    place = { lat, lng, name: location || 'shared location', inNairobiCounty: kmFromCentre(lat, lng) <= D.karenMaxKm };
+    place = { lat, lng, name: location || 'shared location', inNairobiCounty: kmFromCentre(lat, lng) <= D.nairobiKm };
   } else {
     place = await geocode(location);
     if (!place) return { found: false, message: `Couldn't find "${location}" on the map. Ask for a nearby landmark, estate or road, or a shared WhatsApp location pin.` };

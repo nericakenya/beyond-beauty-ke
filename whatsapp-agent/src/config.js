@@ -95,7 +95,7 @@ const business = {
     cityCentre: { lat: -1.2847, lng: 36.820284 }, // I&M Bank Tower, Kenyatta Avenue
     nairobiKm: 13.5,
     metroKm: 45,
-    karenMaxKm: 22,
+    karenMinKm: 10, // Karen is Greater Nairobi, including its near side inside nairobiKm
     zones: {
       nairobi: { label: 'Nairobi', fee: 350, freeFrom: 7500, eta: '1–3 hours during business hours', payment: 'on delivery' },
       metro:   { label: 'Greater Nairobi', fee: 450, freeFrom: 10500, eta: 'same day', payment: 'on delivery' },

@@ -14,7 +14,8 @@ const agent = require('../src/agent');
 test('delivery zones match the website rules', () => {
   // Kilimani ~3 km, Karen ~17 km, Ruiru ~22 km, Thika ~42 km, Nakuru ~140 km from the centre
   assert.equal(delivery.zoneFor({ lat: -1.2921, lng: 36.7856 }).zone, 'nairobi');
-  assert.equal(delivery.zoneFor({ lat: -1.36, lng: 36.70, inNairobiCounty: true, text: 'Karen, Nairobi' }).zone, 'nairobi');
+  assert.equal(delivery.zoneFor({ lat: -1.36, lng: 36.70, inNairobiCounty: true, text: 'Karen, Nairobi' }).zone, 'metro');
+  assert.equal(delivery.zoneFor({ lat: -1.32, lng: 36.715, inNairobiCounty: true, text: 'Karen, Nairobi' }).zone, 'metro'); // near side, ~12 km
   assert.equal(delivery.zoneFor({ lat: -1.36, lng: 36.70, inNairobiCounty: true, text: 'Lang\'ata' }).zone, 'metro');
   assert.equal(delivery.zoneFor({ lat: -1.1466, lng: 36.9609 }).zone, 'metro');
   assert.equal(delivery.zoneFor({ lat: -1.0333, lng: 37.0693 }).zone, 'metro');

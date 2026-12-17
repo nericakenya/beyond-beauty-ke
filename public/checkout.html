@@ -163,7 +163,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   const CITY_CENTRE    = { lat: -1.2847, lng: 36.820284 };
   const NAIROBI_KM     = 13.5;   // within this: Nairobi rate
   const METRO_KM       = 45;     // within this: Greater Nairobi rate; beyond: rest of Kenya
-  const KAREN_MAX_KM   = 22;     // Karen gets the Nairobi rate even though it is past NAIROBI_KM
+  const KAREN_MIN_KM   = 10;     // Karen is Greater Nairobi, including its near side inside NAIROBI_KM
 
   function kmFromCentre(lat, lng) {
     const rad = d => d * Math.PI / 180;
@@ -176,15 +176,15 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
   // comps: Google address components; texts: the place's label and formatted address
   function zoneForPlace(lat, lng, comps, texts) {
     const km = kmFromCentre(lat, lng);
-    if (km <= NAIROBI_KM) return 'nairobi';
+    if (km <= KAREN_MIN_KM) return 'nairobi';
     const county  = comps.find(c => c.types.includes('administrative_area_level_1'));
     const inNairobiCounty = !!county && /nairobi/i.test(county.longText || '');
-    const isKaren = inNairobiCounty && km <= KAREN_MAX_KM && (
+    const isKaren = inNairobiCounty && km <= NAIROBI_KM && (
       comps.some(c => /^karen$/i.test((c.longText || '').trim()) && !c.types.includes('route')) ||
       texts.some(t => /\bkaren\b/i.test(t || ''))
     );
-    if (isKaren) return 'nairobi';
-    return km <= METRO_KM ? 'metro' : 'outside';
+    if (isKaren || km > NAIROBI_KM) return km <= METRO_KM ? 'metro' : 'outside';
+    return 'nairobi';
   }
 
   let deliveryZone  = '';     // '' until the customer picks a location or area

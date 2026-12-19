@@ -35,7 +35,11 @@ function mapVariantRecord(record) {
     price_override:             f['Price Override'] != null ? parseFloat(f['Price Override']) : null,
     reorder_threshold_override: f['Reorder Threshold Override'] ?? null,
     stock_quantity:             f['Stock Quantity'] ?? 0,
-    active:                     f['Active']         !== false,
+    // "Hide on website" (tick) takes a colour/size off the shop and the Meta feed, e.g. while
+    // waiting for stock. NB: Airtable omits unticked checkboxes, so "Active" can never be read
+    // as false; that is why a separate tick-to-hide field is used.
+    hidden:                     f['Hide on website'] === true,
+    active:                     f['Active']         !== false && f['Hide on website'] !== true,
     images: attachments.map(a => ({
       thumb: a.thumbnails?.large?.url || a.url,
       full:  a.url,
@@ -144,7 +148,7 @@ async function fetchAllVariants() {
     return allVariantsCache.data;
   }
   const fields = ['SKU','Colour','Size','Length','Texture','Price Override',
-                  'Reorder Threshold Override','Stock Quantity','Active','Variant Image','Products'];
+                  'Reorder Threshold Override','Stock Quantity','Active','Hide on website','Variant Image','Products'];
   const records = [];
   let offset = null;
   do {
@@ -321,7 +325,28 @@ async function getAllProducts() {
 // Live products: anything with Status = Draft stays off the site (shop, product pages,
 // link previews, homepage, WhatsApp agent) until it is set to Active (or cleared).
 async function getProducts() {
-  return (await getAllProducts()).filter(p => p.status !== 'Draft');
+  const live = (await getAllProducts()).filter(p => p.status !== 'Draft');
+  const variantsByProduct = await getVariantsByProduct();
+  return live.map(p => withoutHiddenVariants(p, variantsByProduct.get(p.id) || [])).filter(Boolean);
+}
+
+// Variants ticked "Hide on website": a product whose variants are all hidden is left off the
+// site; otherwise its stock figure (and sold-out state / badges) only counts the visible ones.
+function withoutHiddenVariants(p, variants) {
+  if (!variants.some(v => v.hidden)) return p;
+  const visible = variants.filter(v => !v.hidden);
+  if (!visible.length) return null;
+  const stock = visible.reduce((n, v) => n + Math.max(v.stock_quantity || 0, 0), 0);
+  const sold_out = !p.badge_flags.includes('Coming Soon') && stock <= 0 && !!p.price;
+  return {
+    ...p,
+    total_stock_quantity: stock,
+    sold_out,
+    badges: bb.badgeNames({
+      flags: p.badge_flags, stock: sold_out ? 0 : stock, hasPrice: !!p.price || sold_out,
+      onSale: p.original_price != null, ageDays: p.days_on_shop, listedOn: p.listed_on,
+    }),
+  };
 }
 
 // ── COLOUR CARDS ──

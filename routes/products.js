@@ -338,8 +338,12 @@ function withoutHiddenVariants(p, variants) {
   if (!visible.length) return null;
   const stock = visible.reduce((n, v) => n + Math.max(v.stock_quantity || 0, 0), 0);
   const sold_out = !p.badge_flags.includes('Coming Soon') && stock <= 0 && !!p.price;
+  // Photos of a hidden colour leave the product too (gallery, hero, link previews)
+  const images = productImagesWithoutHiddenColours(p, variants);
   return {
     ...p,
+    images,
+    image_url: images[0]?.thumb || '',
     total_stock_quantity: stock,
     sold_out,
     badges: bb.badgeNames({
@@ -370,6 +374,16 @@ function nameWithColour(name, colour) {
 // Groups a product's active variants by colour. Returns [] unless there are 2+ colours.
 // Each group's gallery = that colour's own photos (Variant Image, then product images
 // tagged with the colour via "Colour Names"), followed by shared/untagged product images.
+// Photos tagged with a colour that is hidden (and has no visible variant) must not appear
+// anywhere: not as that colour, not as a shared photo, and not as the gallery's group photo.
+function productImagesWithoutHiddenColours(p, variants) {
+  const shown = new Set(variants.filter(v => !v.hidden && v.colour).map(v => v.colour));
+  const hidden = new Set(variants.filter(v => v.hidden && v.colour && !shown.has(v.colour)).map(v => v.colour));
+  const images = p.images || [];
+  if (!hidden.size) return images;
+  return images.filter(img => !(img.name && hidden.has(img.name)));
+}
+
 function buildColourGroups(p, variants) {
   const order = [];
   const byColour = new Map();
@@ -379,7 +393,7 @@ function buildColourGroups(p, variants) {
   });
   if (order.length < 2) return [];
 
-  const productImages = p.images || [];
+  const productImages = productImagesWithoutHiddenColours(p, variants);
   const shared = productImages.filter(img => !img.name || !byColour.has(img.name));
 
   return order.map(colour => {
@@ -609,8 +623,9 @@ async function galleryFor(p, variants, groups) {
   const sales = {};
   groups.forEach(g => { sales[g.colour] = g.variants.reduce((n, v) => n + (sold[v.id] || 0), 0); });
   // Photos from the product, plus any kept on a colour's variant
-  const seen = new Set((p.images || []).map(i => i.full));
-  const images = [...(p.images || [])];
+  const productImages = productImagesWithoutHiddenColours(p, variants);
+  const seen = new Set(productImages.map(i => i.full));
+  const images = [...productImages];
   groups.forEach(g => g.variants.forEach(v => (v.images || []).forEach(i => {
     if (!seen.has(i.full)) { seen.add(i.full); images.push({ ...i, name: g.colour, filename: '' }); }
   })));

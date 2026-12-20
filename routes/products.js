@@ -367,7 +367,10 @@ function nameSlug(name) {
 // "Carlie Medium Clutch" + "Khaki" → "Carlie Medium Clutch in Khaki" (skipped when the
 // product name already mentions the colour).
 function nameWithColour(name, colour) {
-  if (!colour || name.toLowerCase().includes(colour.toLowerCase())) return name;
+  if (!colour) return name;
+  // Whole-word match, so "Rectangular" doesn't count as mentioning "Tan"
+  const esc = colour.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  if (new RegExp(`(^|[^a-z0-9])${esc}([^a-z0-9]|$)`, 'i').test(name)) return name;
   return `${name} in ${colour}`;
 }
 

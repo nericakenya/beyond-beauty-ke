@@ -10,7 +10,7 @@ const base = (o) => ({ id: 'recP', name: 'Test Bag', status: null, description: 
   total_stock_quantity: 3, sold_out: false, split_colours: false, brand: null, materials: null, ...o });
 const deps = {
   applySale: (p, v) => v,
-  nameWithColour: (n, c) => (n.toLowerCase().includes(c.toLowerCase()) ? n : `${n} in ${c}`),
+  nameWithColour: (n, c) => (new RegExp(`(^|[^a-z0-9])${c.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^a-z0-9]|$)`, "i").test(n) ? n : `${n} in ${c}`),
   buildColourGroups: (p, variants) => {
     const by = new Map(); variants.filter(v => v.active && v.colour).forEach(v => by.set(v.colour, [...(by.get(v.colour) || []), v]));
     if (by.size < 2) return [];

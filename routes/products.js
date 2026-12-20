@@ -340,8 +340,13 @@ function withoutHiddenVariants(p, variants) {
   const sold_out = !p.badge_flags.includes('Coming Soon') && stock <= 0 && !!p.price;
   // Photos of a hidden colour leave the product too (gallery, hero, link previews)
   const images = productImagesWithoutHiddenColours(p, variants);
+  // One colour left after hiding the other(s): name it after that colour, as its shop card would
+  const shownColours = [...new Set(visible.filter(v => v.colour).map(v => v.colour))];
+  const hasHiddenColour = variants.some(v => v.hidden && v.colour && !shownColours.includes(v.colour));
+  const name = (p.split_colours && hasHiddenColour && shownColours.length === 1) ? nameWithColour(p.name, shownColours[0]) : p.name;
   return {
     ...p,
+    name,
     images,
     image_url: images[0]?.thumb || '',
     total_stock_quantity: stock,
@@ -384,7 +389,9 @@ function productImagesWithoutHiddenColours(p, variants) {
   const hidden = new Set(variants.filter(v => v.hidden && v.colour && !shown.has(v.colour)).map(v => v.colour));
   const images = p.images || [];
   if (!hidden.size) return images;
-  return images.filter(img => !(img.name && hidden.has(img.name)));
+  // Group photos ("All" / "group") show every colour, hidden one included, so they go too
+  const isGroupPhoto = img => /^all$/i.test((img.name || '').trim()) || /(^|[^a-z])group([^a-z]|$)/i.test(`${img.filename || ''} ${img.name || ''}`);
+  return images.filter(img => !(img.name && hidden.has(img.name)) && !isGroupPhoto(img));
 }
 
 function buildColourGroups(p, variants) {
@@ -679,3 +686,4 @@ module.exports.nameWithColour = nameWithColour;
 module.exports.nameSlug = nameSlug;
 module.exports.mapVariantRecord = mapVariantRecord;
 module.exports.fetchAllVariants = fetchAllVariants;
+module.exports.withoutHiddenVariants = withoutHiddenVariants;

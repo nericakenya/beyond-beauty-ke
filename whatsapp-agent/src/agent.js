@@ -94,7 +94,7 @@ async function reply({ conv, chatId, phone, username, profileName, userContent, 
   // The most recent website checkout message in this chat (this message or an earlier one)
   const lastCheckout = [{ content: text }, ...[...conv.history].reverse()].map(m => typeof m.content === 'string' ? m.content : (m.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n'))
     .find(t => /I['’]d like to place an order/i.test(t || '')) || null;
-  const ctx = { chatId: chatId || phone, phone, username, profileName, conv, checkoutText: lastCheckout, messageId, phoneNumberId, admin: instruction ? (admin || { log: [] }) : null };
+  const ctx = { chatId: chatId || phone, phone, username, profileName, conv, checkoutText: instruction ? null : lastCheckout, messageId, phoneNumberId, admin: instruction ? (admin || { log: [] }) : null };
   const messages = [
     ...conv.history,
     { role: 'user', content: userContent },

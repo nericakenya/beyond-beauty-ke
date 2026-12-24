@@ -270,6 +270,7 @@ async function runTool(name, input, ctx) {
       if (!ctx.phone && !(given && /^254\d{9}$/.test(given))) {
         return { ok: false, problems: ['WhatsApp has not shared this customer\'s phone number, and no valid Kenyan phone number was given. Nothing was created. Ask the customer for the phone number for delivery and M-Pesa, then call create_order again with phone_given.'] };
       }
+      const checkoutText = await orders.currentCheckout(ctx.checkoutText, input.ref); // not an earlier, finished checkout
       const result = await orders.createOrder({
         phone: ctx.phone || given,
         test: wa.isTestNumber(ctx.chatId),
@@ -283,7 +284,7 @@ async function runTool(name, input, ctx) {
         ref: input.ref,
         notes: input.notes,
         pin: input.location_pin,
-        checkoutText: ctx.checkoutText,
+        checkoutText,
         removedItems: input.removed_items || [],
         acceptedNewPrices: input.customer_accepted_new_prices === true,
       });

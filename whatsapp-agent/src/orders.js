@@ -128,6 +128,16 @@ async function findOrderByRef(ref) {
   return recs[0] || null;
 }
 
+// The website checkout an order should be checked against. The latest checkout in a chat is kept for good, so once
+// that order exists (delivered, paid) it must not be demanded of a different, later order: null when this order is
+// not that checkout and the checkout's reference already has an order.
+async function currentCheckout(checkoutText, orderRef, find = findOrderByRef) {
+  const m = String(checkoutText || '').match(/Ref:\s*\**\s*(BB-[A-Z0-9]+)/i);
+  if (!m) return checkoutText || null;
+  if (orderRef && String(orderRef).toUpperCase() === m[1].toUpperCase()) return checkoutText;
+  return (await find(m[1].toUpperCase())) ? null : checkoutText;
+}
+
 function orderSummary(rec) {
   const f = rec.fields;
   return {
@@ -273,4 +283,4 @@ async function logPaymentClaim({ phone, chat = null, ref, mpesaCode, amount, pay
   return { ok: true, ref: s.ref, order_total: s.total, mismatch, note: 'Logged as unverified. The team confirms it against the till statement before marking the order paid.' };
 }
 
-module.exports = { findOrderByRef, createOrder, priceLines, totals, parseCheckoutLines, checkoutProblems, itemName, newRef, ordersForPhone, logPaymentClaim, findCustomer, upsertCustomer, intlPhone, phoneDigits, nairobiStamp };
+module.exports = { findOrderByRef, currentCheckout, createOrder, priceLines, totals, parseCheckoutLines, checkoutProblems, itemName, newRef, ordersForPhone, logPaymentClaim, findCustomer, upsertCustomer, intlPhone, phoneDigits, nairobiStamp };

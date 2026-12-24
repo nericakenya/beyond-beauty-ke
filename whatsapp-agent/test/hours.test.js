@@ -1,4 +1,5 @@
 // Run with: npm test   (no network, no keys needed)
+process.env.CLOSE_ON_PUBLIC_HOLIDAYS = '1'; // these tests are about the built-in calendar, which is off by default
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const hours = require('../src/hours');

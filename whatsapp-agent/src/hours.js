@@ -1,10 +1,9 @@
-// Public holidays and when an order is processed.
-// On a public holiday the shop is closed: Joy still takes orders, but nothing is processed or delivered
-// until the next working day. Weekends are working days (shorter hours, see business.hours).
-//
-// Built in: Kenya's fixed holidays, Good Friday and Easter Monday. A holiday on a Sunday moves to the next
-// free day (Public Holidays Act). Eid and other holidays announced each year are not predictable:
-// add them with EXTRA_HOLIDAYS (see config.js). OPEN_ON_HOLIDAYS keeps the shop open on one.
+// Closure days and when an order is processed.
+// The shop WORKS THROUGH PUBLIC HOLIDAYS by default (decided 2026-12-24), so nothing here changes anything until a closure
+// is set. A closure day is a date in EXTRA_HOLIDAYS, plus Kenya's built-in calendar (fixed holidays, Good Friday, Easter
+// Monday; a holiday on a Sunday moves to the next free day) when CLOSE_ON_PUBLIC_HOLIDAYS=1; OPEN_ON_HOLIDAYS keeps one
+// built-in day open. On a closure day Joy still takes orders, but nothing is processed or delivered until the next
+// working day. Weekends are working days (shorter hours, see business.hours).
 const { config, business } = require('./config');
 
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -27,10 +26,16 @@ function easter(y) {
 }
 
 const cache = new Map();
-function holidaysFor(year, { extra = config.holidays.extra, open = config.holidays.open } = {}) {
-  const key = `${year}|${JSON.stringify(extra)}|${open}`;
+function holidaysFor(year, { builtin = config.holidays.builtin, extra = config.holidays.extra, open = config.holidays.open } = {}) {
+  const key = `${year}|${builtin}|${JSON.stringify(extra)}|${open}`;
   if (cache.has(key)) return cache.get(key);
   const map = new Map();
+  if (!builtin) {   // working through public holidays: only the dates listed in EXTRA_HOLIDAYS close the shop
+    for (const [d, name] of Object.entries(extra)) if (d.startsWith(`${year}-`)) map.set(d, name);
+    for (const d of open) map.delete(d);
+    cache.set(key, map);
+    return map;
+  }
   const fixed = FIXED.map(([md, name]) => [`${year}-${md}`, name]);
   const e = easter(year);
   const movable = [[addDays(e, -2), 'Good Friday'], [addDays(e, 1), 'Easter Monday']];

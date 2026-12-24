@@ -70,12 +70,13 @@ const config = {
     replyTo: env('EMAIL_REPLY_TO', 'hello@beyondbeauty.co.ke'),
   },
 
-  // Public holidays: the shop is closed — orders are still taken, but processed and delivered on the next working day.
-  // Kenya's fixed holidays, Good Friday and Easter Monday are built in (src/hours.js). Eid and other holidays the
-  // government announces each year are added here: EXTRA_HOLIDAYS="2027-03-10=Eid ul-Fitr,2027-05-27=Eid ul-Adha".
-  // OPEN_ON_HOLIDAYS="2026-12-12" keeps the shop working on a built-in holiday.
+  // Public holidays: the shop WORKS AS USUAL by default (decided 2026-12-24). Only closure days you list are closed:
+  // EXTRA_HOLIDAYS="2027-03-10=Eid ul-Fitr" closes that date (orders are still taken, processed and delivered on the
+  // next working day). CLOSE_ON_PUBLIC_HOLIDAYS=1 turns on Kenya's built-in calendar (src/hours.js) as closure days;
+  // OPEN_ON_HOLIDAYS="2026-12-12" then keeps one of them open.
   holidays: {
-    extra: Object.fromEntries(env('EXTRA_HOLIDAYS', '').split(',').map(s => s.split('=').map(x => x.trim())).filter(([d]) => /^\d{4}-\d{2}-\d{2}$/.test(d)).map(([d, n]) => [d, n || 'Public holiday'])),
+    builtin: /^(1|true|on|yes)$/i.test(env('CLOSE_ON_PUBLIC_HOLIDAYS', '')),
+    extra: Object.fromEntries(env('EXTRA_HOLIDAYS', '').split(',').map(s => s.split('=').map(x => x.trim())).filter(([d]) => /^\d{4}-\d{2}-\d{2}$/.test(d)).map(([d, n]) => [d, n || 'Closed'])),
     open: env('OPEN_ON_HOLIDAYS', '').split(',').map(s => s.trim()).filter(Boolean),
   },
 

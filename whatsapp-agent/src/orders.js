@@ -5,6 +5,7 @@ const airtable = require('./airtable');
 const shop = require('./shop');
 const promo = require('./promo');
 const { deliveryFee } = require('./delivery');
+const hours = require('./hours');
 
 const T = config.airtable.tables;
 const ksh = n => `KSh ${Number(n || 0).toLocaleString('en-KE')}`;
@@ -194,6 +195,8 @@ async function createOrder({ phone, test = false, whatsappChat = null, customerN
 
   const customer = await upsertCustomer({ phone, name: customerName, address });
   const orderRef = ref || newRef();
+  const closure = hours.closureNow(); // a public holiday delays processing and delivery to the next working day
+  const holidayLine = closure ? `PUBLIC HOLIDAY (${closure.closed.map(c => c.name).join(', ')}): process and deliver ${closure.when}, the next working day.` : null;
   const z = business.delivery.zones[zone];
   const order = await airtable.create(T.orders, {
     Customer: [customer.id],
@@ -208,6 +211,7 @@ async function createOrder({ phone, test = false, whatsappChat = null, customerN
     Notes: [
       test || phone.startsWith('2540000') ? 'TEST ORDER from the /test chat page — safe to delete.' : null,
       `Placed ${nairobiStamp()} via WhatsApp (Joy, agent). Area: ${z.label}; payment ${z.payment}.`,
+      holidayLine,
       whatsappChat ? `WhatsApp chat: ${whatsappChat} — WhatsApp did not share their number; ${intlPhone(phone)} is the number they gave.` : null,
       phoneGiven && last9(phoneGiven) !== last9(phone) ? `Phone given in order: ${phoneGiven} (WhatsApp ${intlPhone(phone)}).` : null,
       pin ? `Map: ${mapLink(pin)}` : null,
@@ -245,6 +249,7 @@ async function createOrder({ phone, test = false, whatsappChat = null, customerN
       ...lines.map(l => `• ${l.name}${l.option !== 'Standard' ? ` (${l.option})` : ''} × ${l.qty}  —  ${ksh(l.line_total)}  [${l.code}]`),
       `Subtotal ${ksh(t.subtotal)}${t.discount ? ` · discount ${promoResult.code} −${ksh(t.discount)}` : ''} · delivery ${t.delivery_fee ? ksh(t.delivery_fee) : 'free'} · *total ${ksh(t.total)}*`,
       `${z.label} · pay ${z.payment}`,
+      holidayLine ? `📅 ${holidayLine}` : null,
       `Address: ${address || '—'}`,
       pin ? `Map: ${mapLink(pin)}` : null,
       notes ? `Notes: ${notes}` : null,
@@ -268,4 +273,4 @@ async function logPaymentClaim({ phone, chat = null, ref, mpesaCode, amount, pay
   return { ok: true, ref: s.ref, order_total: s.total, mismatch, note: 'Logged as unverified. The team confirms it against the till statement before marking the order paid.' };
 }
 
-module.exports = { createOrder, priceLines, totals, parseCheckoutLines, checkoutProblems, itemName, newRef, ordersForPhone, logPaymentClaim, findCustomer, upsertCustomer, intlPhone, phoneDigits, nairobiStamp };
+module.exports = { findOrderByRef, createOrder, priceLines, totals, parseCheckoutLines, checkoutProblems, itemName, newRef, ordersForPhone, logPaymentClaim, findCustomer, upsertCustomer, intlPhone, phoneDigits, nairobiStamp };

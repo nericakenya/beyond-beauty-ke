@@ -70,6 +70,15 @@ const config = {
     replyTo: env('EMAIL_REPLY_TO', 'hello@beyondbeauty.co.ke'),
   },
 
+  // Public holidays: the shop is closed — orders are still taken, but processed and delivered on the next working day.
+  // Kenya's fixed holidays, Good Friday and Easter Monday are built in (src/hours.js). Eid and other holidays the
+  // government announces each year are added here: EXTRA_HOLIDAYS="2027-03-10=Eid ul-Fitr,2027-05-27=Eid ul-Adha".
+  // OPEN_ON_HOLIDAYS="2026-12-12" keeps the shop working on a built-in holiday.
+  holidays: {
+    extra: Object.fromEntries(env('EXTRA_HOLIDAYS', '').split(',').map(s => s.split('=').map(x => x.trim())).filter(([d]) => /^\d{4}-\d{2}-\d{2}$/.test(d)).map(([d, n]) => [d, n || 'Public holiday'])),
+    open: env('OPEN_ON_HOLIDAYS', '').split(',').map(s => s.trim()).filter(Boolean),
+  },
+
   paymentCheckMinutes: Number(env('PAYMENT_CHECK_MINUTES', 3)), // thank-you after an order is set to Paid; 0 = off
 
   restockCheckMinutes: Number(env('RESTOCK_CHECK_MINUTES', 720)), // every 12 hours; 0 = off

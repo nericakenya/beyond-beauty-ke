@@ -150,6 +150,9 @@ async function handleAdmin(ev) {
       if (!recs.length) return say(`All chats are with Joy. Nothing needs you right now ✓${notify.alertHealth()}`);
       return say(recs.map(r => `• ${label(r)}${wa.isUserId(r.fields.Phone) ? ` — ${r.fields.Phone}` : ''}${r.fields.Name ? ` (${r.fields.Name})` : ''}${r.fields['Needs attention'] ? ' ⚠️' : ''}\n  ${r.fields['Paused reason'] || ''}${r.fields['Paused until'] ? ` — until ${r.fields['Paused until'].slice(0, 16).replace('T', ' ')} UTC` : ''}`).join('\n') + notify.alertHealth());
     }
+    case '#tell':
+      // Joy carries out an instruction in that customer's chat (see src/tell.js)
+      return require('./src/tell').run({ text: ev.text, say, from: ev.phoneNumberId });
     case '#testalert': {
       if (!config.meta.alertTemplate) return say('ALERT_TEMPLATE_NAME is not set on Railway yet.');
       try {
@@ -160,7 +163,7 @@ async function handleAdmin(ev) {
       return;
     }
     default:
-      return say('Commands:\n#status — chats waiting for you\n#pause 07XXXXXXXX — Joy stops replying to that number\n#release 07XXXXXXXX — hand the chat back to Joy\n(For a customer with no number shown, use their @username or the KE.… ID from the alert.)\n#testalert — send yourself a test alert using the alert template');
+      return say('Commands:\n#status — chats waiting for you\n#pause 07XXXXXXXX — Joy stops replying to that number\n#release 07XXXXXXXX — hand the chat back to Joy\n#tell 07XXXXXXXX <what to do or say> — Joy does it and writes to the customer (also works with @username, KE.… ID or order ref BB-…)\n(For a customer with no number shown, use their @username or the KE.… ID from the alert.)\n#testalert — send yourself a test alert using the alert template');
   }
 }
 

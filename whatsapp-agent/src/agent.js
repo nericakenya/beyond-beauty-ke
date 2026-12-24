@@ -3,10 +3,12 @@ const { approvedExamples } = require('./learning');
 const Anthropic = require('@anthropic-ai/sdk');
 const { config, business } = require('./config');
 const { SYSTEM_PROMPT } = require('./prompt');
-const { TOOLS, runTool } = require('./tools');
+const { TOOLS, ADMIN_TOOLS, TELL_TOOLS, runTool } = require('./tools');
+const tellRules = require('./tell-rules');
+const hours = require('./hours');
 
 const client = new Anthropic(); // reads ANTHROPIC_API_KEY
-const toolNames = new Map(TOOLS.map(t => [t.name.toLowerCase(), t.name]));
+const toolNames = new Map([...TOOLS, ...ADMIN_TOOLS].map(t => [t.name.toLowerCase(), t.name]));
 
 // ── Context for each reply (sent as a mid-conversation system message, so the cached
 //    system prompt never changes) ──────────────────────────────────────────────────────
@@ -17,26 +19,19 @@ const greetingFor = ({ hour }) => (hour < 12 ? 'Good morning' : hour < 17 ? 'Goo
 
 function nairobiNow(now = new Date()) {
   const d = new Date(now.getTime() + 3 * 3600 * 1000); // Nairobi is UTC+3 all year
-  return { day: d.getUTCDay(), hour: d.getUTCHours() + d.getUTCMinutes() / 60, label: `${DAYS[d.getUTCDay()]} ${d.toISOString().slice(0, 10)} ${d.toISOString().slice(11, 16)}` };
+  return { day: d.getUTCDay(), hour: d.getUTCHours() + d.getUTCMinutes() / 60, date: d.toISOString().slice(0, 10), label: `${DAYS[d.getUTCDay()]} ${d.toISOString().slice(0, 10)} ${d.toISOString().slice(11, 16)}` };
 }
 
-// Weekdays 8–18, weekends 8–16 (Nairobi time).
-function withinBusinessHours({ day, hour }) {
+// Weekdays 8–18, weekends 8–16 (Nairobi time); closed on public holidays.
+function withinBusinessHours({ day, hour, date }) {
+  if (hours.holidayOn(date)) return false;
   const h = business.hours;
   return day >= 1 && day <= 5 ? hour >= h.weekdayOpen && hour < h.weekdayClose : hour >= h.weekendOpen && hour < h.weekendClose;
 }
 
-// When an order placed now is processed: within hours today; after closing, the next day
-// (Friday evening → Saturday, Sunday evening → Monday).
-function dispatchDay(now) {
-  const h = business.hours;
-  const weekend = now.day === 0 || now.day === 6;
-  const open = weekend ? h.weekendOpen : h.weekdayOpen;
-  const close = weekend ? h.weekendClose : h.weekdayClose;
-  if (now.hour < open) return 'today, from 8am';
-  if (now.hour < close) return 'today';
-  return `tomorrow (${DAYS[(now.day + 1) % 7]})`;
-}
+// When an order placed now is processed: within hours today; after closing, the next day (Friday evening →
+// Saturday, Sunday evening → Monday). A public holiday is skipped: the order waits for the next working day.
+const dispatchDay = now => hours.dispatchPlan(now).when;
 
 function messageSource(text) {
   if (/I['’]d like to place an order/i.test(text || '')) return 'website checkout';
@@ -64,13 +59,21 @@ function quietFor(prevAt) {
   return h < 1 ? `${Math.max(1, Math.round(h * 60))} minutes` : h < 48 ? `${Math.round(h)} hours` : `${Math.round(h / 24)} days`;
 }
 
-function contextNote({ phone, username, profileName, conv, text, prevAt = null }) {
-  const now = nairobiNow();
+// Public holiday: Joy still takes orders, but must say they are processed and delivered on the next working day
+function holidayLines(now) {
+  const plan = hours.dispatchPlan(now);
+  if (!plan.closed.length) return [];
+  return [`• PUBLIC HOLIDAY: we are closed on ${hours.closedList(plan.closed)}. We still take orders as usual, but nothing is processed or delivered on a public holiday: an order placed now is processed and delivered ${plan.when}, our next working day. Say so in the order confirmation (use "${plan.when}", not "today" or "tomorrow") and whenever they ask when they will get it. Same-day and "within hours" delivery do not apply now. Payment terms are unchanged.`];
+}
+
+function contextNote({ phone, username, profileName, conv, text, prevAt = null, at = new Date() }) {
+  const now = nairobiNow(at);
   const quiet = quietFor(prevAt);
   const longBreak = prevAt && Date.now() - new Date(prevAt).getTime() > 6 * 3600e3;
   return [
     'Context for this reply (from the system, not from the customer):',
     `• Time in Nairobi: ${now.label} — ${withinBusinessHours(now) ? 'within business hours' : 'outside business hours'}. An order placed now is processed ${dispatchDay(now)}.`,
+    ...holidayLines(now),
     `• Greeting to use if you greet: "${greetingFor(now)}" (by the Nairobi clock — not the customer's own greeting).`,
     phone
       ? `• Customer phone number: +${phone}${profileName ? `; WhatsApp name: ${profileName}` : ''}${username ? `; WhatsApp username: @${username}` : ''}.`
@@ -84,11 +87,14 @@ function contextNote({ phone, username, profileName, conv, text, prevAt = null }
 }
 
 // ── The loop ────────────────────────────────────────────────────────────────────────
-async function reply({ conv, chatId, phone, username, profileName, userContent, text, messageId = null, phoneNumberId = null, prevAt = null }) {
+// instruction: a #tell from Janet. Then there is no customer message: Joy gets Janet's instruction, the
+// order tools, and writes the message the customer should receive. admin: { log: [] } collects what was done.
+async function reply({ conv, chatId, phone, username, profileName, userContent, text, messageId = null, phoneNumberId = null, prevAt = null, instruction = null, admin = null }) {
+  if (instruction) { userContent = `${tellRules.INSTRUCTION_MARK} — not from the customer, never shown to them]: ${instruction}`; text = ''; }
   // The most recent website checkout message in this chat (this message or an earlier one)
   const lastCheckout = [{ content: text }, ...[...conv.history].reverse()].map(m => typeof m.content === 'string' ? m.content : (m.content || []).filter(b => b.type === 'text').map(b => b.text).join('\n'))
     .find(t => /I['’]d like to place an order/i.test(t || '')) || null;
-  const ctx = { chatId: chatId || phone, phone, username, profileName, conv, checkoutText: lastCheckout, messageId, phoneNumberId };
+  const ctx = { chatId: chatId || phone, phone, username, profileName, conv, checkoutText: lastCheckout, messageId, phoneNumberId, admin: instruction ? (admin || { log: [] }) : null };
   const messages = [
     ...conv.history,
     { role: 'user', content: userContent },
@@ -105,8 +111,8 @@ async function reply({ conv, chatId, phone, username, profileName, userContent, 
       fallbacks: 'default',
       output_config: { effort: config.claude.effort },
       cache_control: { type: 'ephemeral' },
-      system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }, ...(learned ? [{ type: 'text', text: learned, cache_control: { type: 'ephemeral' } }] : [])],
-      tools: TOOLS,
+      system: [{ type: 'text', text: SYSTEM_PROMPT, cache_control: { type: 'ephemeral' } }, ...(learned ? [{ type: 'text', text: learned, cache_control: { type: 'ephemeral' } }] : []), ...(instruction ? [{ type: 'text', text: tellRules.RULES }] : [])],
+      tools: instruction ? TELL_TOOLS : TOOLS,
       messages,
     });
 

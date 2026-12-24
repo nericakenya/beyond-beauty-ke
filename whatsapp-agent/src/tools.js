@@ -9,6 +9,8 @@ const restock = require('./restock');
 const airtable = require('./airtable');
 const { config } = require('./config');
 const wa = require('./whatsapp');
+const orderEdit = require('./order-edit');
+const hours = require('./hours');
 
 const itemsSchema = {
   type: 'array',
@@ -183,6 +185,47 @@ const TOOLS = [
   },
 ];
 
+// Tools only for a #tell instruction from Janet (ctx.admin is set). Customers' own chats never get them,
+// and runTool refuses them without ctx.admin as a second lock.
+const ADMIN_TOOLS = [
+  {
+    name: 'get_order',
+    description: "Janet's instruction only. Shows an existing order: status, payment status, numbered lines (line, product, option, code, qty, unit price), subtotal, delivery fee, total and address, and whether it can be edited. Call this before update_order so you use the right line numbers. Without ref it uses this chat's latest order.",
+    input_schema: { type: 'object', properties: { ref: { type: 'string', description: 'Order reference, e.g. BB-WTEST123' } }, additionalProperties: false },
+  },
+  {
+    name: 'update_order',
+    description: "Janet's instruction only. Changes an existing Pending order in Airtable and recalculates it in code: swap an item for another option (colour/size), set a quantity, remove an item, add an item, or change the delivery address. A swapped or added item is priced at today's price; other items keep their price. If the change would alter the order total, nothing is changed unless Janet's instruction clearly approved the new total (approve_price_change). Paid, delivered or discounted orders are refused. Reply to the customer only from the figures this returns, and only when ok is true.",
+    input_schema: {
+      type: 'object',
+      properties: {
+        ref: { type: 'string', description: "Order reference. Leave out to use this chat's latest order." },
+        changes: {
+          type: 'array',
+          items: {
+            type: 'object',
+            properties: {
+              action: { type: 'string', enum: ['swap', 'set_quantity', 'remove', 'add'] },
+              line: { type: 'integer', description: 'Line number from get_order (not for add)' },
+              to_code: { type: 'string', description: 'Option code (SKU) to swap to, e.g. "CLT-013-SNPR" (get it from get_product)' },
+              code: { type: 'string', description: 'Option code (SKU) to add (for add)' },
+              qty: { type: 'integer', minimum: 1, description: 'New quantity (set_quantity), or quantity for the swapped/added item' },
+            },
+            required: ['action'],
+            additionalProperties: false,
+          },
+        },
+        delivery_address: { type: 'string', description: 'New delivery address, as Janet gave it. The delivery fee is NOT recalculated for a new area.' },
+        approve_price_change: { type: 'boolean', description: "true ONLY if Janet's instruction clearly approves the new total (e.g. \"change it and charge the difference\"). Never set it on your own." },
+      },
+      additionalProperties: false,
+    },
+  },
+];
+// What Joy can use when Janet gives an instruction: the normal tools, except the ones that would
+// hand the chat over or react to a customer message that isn't there, plus the order tools.
+const TELL_TOOLS = [...TOOLS.filter(t => !['handoff_to_human', 'react'].includes(t.name)), ...ADMIN_TOOLS];
+
 const ksh = n => `KSh ${Number(n || 0).toLocaleString('en-KE')}`;
 
 // ctx: { chatId, phone, username, profileName, conv }
@@ -212,7 +255,9 @@ async function runTool(name, input, ctx) {
     }
     case 'quote_delivery': {
       if (!input.location && (input.latitude == null || input.longitude == null)) return { error: 'Give a location or a latitude/longitude.' };
-      return delivery.quote({ location: input.location, lat: input.latitude, lng: input.longitude });
+      const q = await delivery.quote({ location: input.location, lat: input.latitude, lng: input.longitude });
+      const closure = q.found ? hours.closureNow() : null; // public holiday: "same day" / "within hours" no longer applies
+      return closure ? { ...q, timing: `Processed and delivered ${closure.when} (public holiday)`, public_holiday: closure.note } : q;
     }
     case 'check_promo': {
       const { lines, problems } = await orders.priceLines(input.items);
@@ -253,6 +298,8 @@ async function runTool(name, input, ctx) {
         await notifyAdmins(`🛍️ New order ${result.ref} — ${input.customer_name} (+${ctx.phone}${ctx.chatId !== ctx.phone ? ` · WhatsApp ${who(ctx)}` : ''})\n${result.admin_text}`);
       }
       const { order_record_id, admin_text, ...forModel } = result;
+      const closure = result.ok ? hours.closureNow() : null;
+      if (closure) { forModel.timing = `Processed and delivered ${closure.when} (public holiday)`; forModel.public_holiday = closure.note; }
       return forModel;
     }
     case 'my_orders':
@@ -304,9 +351,13 @@ async function runTool(name, input, ctx) {
       await notifyAdmins(`🙋 Chat needs you (${input.reason.replace(/_/g, ' ')}) — ${who(ctx)}${ctx.profileName ? ` (${ctx.profileName})` : ''}\n${input.summary}\nJoy told them she'd get back to them in a few minutes, and the AI is paused in this chat. Reply as Joy from the WhatsApp Business app. Send "#release ${ctx.chatId}" here to hand it back to Joy.`);
       return { ok: true, note: 'Chat passed to Janet, who will continue as Joy; the AI is now paused in this chat. Your reply must only be a short holding line in your own voice (e.g. "Let me check on this and get back to you in a few minutes.") — never mention Janet, a team or a handover.' };
     }
+    case 'get_order':
+    case 'update_order':
+      if (!ctx.admin) return { error: 'This tool is only available when Janet gives an instruction.' };
+      return name === 'get_order' ? orderEdit.getOrder(input, ctx) : orderEdit.updateOrder(input, ctx);
     default:
       return { error: `Unknown tool "${name}". Available: ${TOOLS.map(t => t.name).join(', ')}` };
   }
 }
 
-module.exports = { TOOLS, runTool };
+module.exports = { TOOLS, ADMIN_TOOLS, TELL_TOOLS, runTool };

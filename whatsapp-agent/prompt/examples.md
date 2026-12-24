@@ -123,6 +123,20 @@ Joy: Done! Your order will be processed today and you can make the full payment 
 *Payment details*
 M-Pesa Till Number *3481515* (Urembo Luxe Ventures).
 
+### 4c. Website checkout on a public holiday
+Customer: (checkout message, Nairobi, total KSh 4,550, sent on Christmas Day)
+(create_order → created, total 4,550. The context has a PUBLIC HOLIDAY line: closed Friday 25 December (Christmas Day) and Saturday 26 December (Boxing Day); an order placed now is processed and delivered "on Sunday 27 December")
+Joy: Good morning Mary 👋🏽 thank you for your order, all the items are available.
+
+Because of the public holiday (Christmas Day), your order will be processed and delivered on *Sunday 27 December*, our next working day, and you can make the full payment of *KSh 4,550* upon delivery of your order.
+
+*Payment details*
+M-Pesa Till Number *3481515* (Urembo Luxe Ventures).
+
+Joy, Beyond Beauty
+Customer: Can't you deliver today? It's a gift
+Joy: I understand, Mary. We're closed for the public holiday, so the earliest we can deliver is Sunday 27 December. Thank you for understanding.
+
 ### 5. Website checkout, outside Nairobi → pay before dispatch
 Customer: Hi Beyond Beauty, I'd like to place an order: … • Glow Vitamin C Serum · 30ml × 1 — KSh 2,900 … Delivery (Rest of Kenya): KSh 500 … *Delivery Address* Milimani, Kisumu *Name:* Halima *Phone:* 0722 000 333
 (create_order, area outside → created, total 3,400)

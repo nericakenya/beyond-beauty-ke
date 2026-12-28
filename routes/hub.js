@@ -5,11 +5,31 @@ const express = require('express');
 const crypto = require('crypto');
 const axios = require('axios');
 const { buildHub } = require('../lib/hub');
+const ga4 = require('../lib/ga4');
 
 const router = express.Router();
 const TABLES = { orders: 'Orders', items: 'Order Items', customers: 'Customers', stockItems: 'Stock Items', expenses: 'Operating Expenses' };
 const CACHE_MS = 2 * 60 * 1000;
 let cache = { at: 0, data: null, pending: null };
+// GA4 has its own cache and its own failure handling: a Google error never breaks the Airtable summary.
+const GA4_CACHE_MS = 10 * 60 * 1000;
+let ga = { at: 0, data: null, pending: null };
+
+async function loadGa4() {
+  if (!ga4.configured()) return { connected: false, reason: 'not configured' };
+  if (!ga.data || Date.now() - ga.at > GA4_CACHE_MS) {
+    try {
+      ga.pending = ga.pending || ga4.fetchGa4().finally(() => { ga.pending = null; });
+      ga.data = await ga.pending; ga.at = Date.now();
+    } catch (e) {
+      const why = (e.response && e.response.data && e.response.data.error && (e.response.data.error.message || e.response.data.error_description || e.response.data.error)) || e.message;
+      console.error('hub: ga4 failed', typeof why === 'string' ? why : JSON.stringify(why));
+      if (!ga.data) return { connected: false, reason: 'Could not read Google Analytics' };
+      return { ...ga.data, stale: true };
+    }
+  }
+  return { ...ga.data, fetchedAt: new Date(ga.at).toISOString() };
+}
 
 async function fetchAll(table) {
   const base = process.env.AIRTABLE_BASE_ID;
@@ -49,10 +69,10 @@ router.get('/', async (req, res) => {
       cache.data = await cache.pending; cache.at = Date.now();
     }
     res.set('Cache-Control', 'no-store');
-    res.json({ ...cache.data, fetchedAt: new Date(cache.at).toISOString() });
+    res.json({ ...cache.data, fetchedAt: new Date(cache.at).toISOString(), ga4: await loadGa4() });
   } catch (e) {
     console.error('hub: failed', e.message);
-    if (cache.data) return res.json({ ...cache.data, fetchedAt: new Date(cache.at).toISOString(), stale: true });
+    if (cache.data) return res.json({ ...cache.data, fetchedAt: new Date(cache.at).toISOString(), stale: true, ga4: await loadGa4() });
     res.status(502).json({ error: 'Could not read Airtable' });
   }
 });

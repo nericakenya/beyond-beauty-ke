@@ -50,6 +50,29 @@ ok(b.action === 'Out of stock' && b.wos === null, 'zero stock shows Out of stock
 ok(h.variants === 3 && h.lines.total === 2 && h.lines.costed === 1, 'variant count and product-cost coverage (counted orders only)');
 ok(h.expenses.count === 1 && h.expenses.total === 1200, 'recorded operating expenses counted');
 
+// GA4 shaping (no network): a recorded-style batchRunReports response
+const ga4 = require('../lib/ga4');
+const R = (d, m) => ({ dimensionValues: d.map(value => ({ value })), metricValues: m.map(value => ({ value: String(value) })) });
+const g = ga4.shapeGa4([
+  { rows: [R([], [7400, 9400, 9600, 25, 123456.5])] },
+  { rows: [R(['Paid Social'], [5000, 10]), R(['Direct'], [800, 5])] },
+  { rows: [R(['view_item'], [4000, 9800]), R(['purchase'], [25, 25])] }, // add_to_cart + begin_checkout missing -> 0
+  { rows: [R(['20261227'], [300, 280])] },
+  { rows: [R(['Bags & Wallets'], [2700])] },
+], 535621318);
+ok(g.connected && g.propertyId === '535621318' && g.totals.sessions === 7400 && g.totals.users === 9400 && g.totals.purchases === 25, 'ga4: totals read in order');
+ok(g.channels.length === 2 && g.channels[0].name === 'Paid Social' && g.channels[0].sessions === 5000, 'ga4: channels keep order');
+ok(g.funnel.map(f => f.event).join() === 'view_item,add_to_cart,begin_checkout,purchase' && g.funnel[0].users === 4000 && g.funnel[1].users === 0 && g.funnel[3].users === 25, 'ga4: funnel is always the four steps, missing events are 0');
+ok(g.daily[0].date === '2026-12-27' && g.pages[0].views === 2700, 'ga4: dates formatted, pages listed');
+ok(ga4.shapeGa4([], 1).totals.sessions === 0 && ga4.shapeGa4(undefined, 1).channels.length === 0, 'ga4: empty report does not crash');
+const key = require('crypto').generateKeyPairSync('rsa', { modulusLength: 2048 }).privateKey.export({ type: 'pkcs8', format: 'pem' });
+const keyJson = JSON.stringify({ client_email: 'x@y.iam.gserviceaccount.com', private_key: key });
+ok(ga4.parseCredentials(keyJson).client_email === 'x@y.iam.gserviceaccount.com', 'ga4: raw JSON key accepted');
+ok(ga4.parseCredentials(Buffer.from(keyJson).toString('base64')).private_key.includes('BEGIN PRIVATE KEY'), 'ga4: base64 key accepted');
+ok(ga4.parseCredentials(keyJson.replace(/\\n/g, '\\n')) !== null && ga4.parseCredentials('nonsense') === null && ga4.parseCredentials('') === null, 'ga4: bad key rejected');
+ok(!ga4.configured({}) && !ga4.configured({ GA4_PROPERTY_ID: '1' }) && ga4.configured({ GA4_PROPERTY_ID: '1', GA4_SERVICE_ACCOUNT_JSON: 'x' }), 'ga4: needs both env vars');
+ga4.fetchGa4({}).then(r => ok(r.connected === false, 'ga4: not configured -> connected:false, no network call'));
+
 // Route lock
 const router = require('../routes/hub');
 const call = (headers, hubKey) => new Promise((resolve) => {

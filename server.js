@@ -20,6 +20,7 @@ app.use(express.static(path.join(__dirname, 'public')));
 app.use('/api/products',      require('./routes/products'));
 app.use('/api/products',      require('./routes/looks')); // GET /api/products/:id/looks
 app.use('/feed',              require('./routes/feeds')); // Meta catalogue feed + stable feed image URLs
+app.use('/api/hub',           require('./routes/hub')); // private Control Hub summary; off unless HUB_KEY is set
 app.use('/api/homepage',      require('./routes/homepage'));
 app.use('/api/newsletter',    require('./routes/newsletter'));
 app.use('/api/menu',          require('./routes/menu'));

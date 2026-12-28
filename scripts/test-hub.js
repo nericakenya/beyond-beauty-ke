@@ -71,6 +71,8 @@ ok(ga4.parseCredentials(keyJson).client_email === 'x@y.iam.gserviceaccount.com',
 ok(ga4.parseCredentials(Buffer.from(keyJson).toString('base64')).private_key.includes('BEGIN PRIVATE KEY'), 'ga4: base64 key accepted');
 ok(ga4.parseCredentials(keyJson.replace(/\\n/g, '\\n')) !== null && ga4.parseCredentials('nonsense') === null && ga4.parseCredentials('') === null, 'ga4: bad key rejected');
 ok(!ga4.configured({}) && !ga4.configured({ GA4_PROPERTY_ID: '1' }) && ga4.configured({ GA4_PROPERTY_ID: '1', GA4_SERVICE_ACCOUNT_JSON: 'x' }), 'ga4: needs both env vars');
+ok(ga4.configured({ GA4_PROPERTY_ID: '1', GA4_OAUTH_CLIENT_ID: 'a', GA4_OAUTH_CLIENT_SECRET: 'b', GA4_OAUTH_REFRESH_TOKEN: 'c' }), 'ga4: OAuth env vars alone are enough');
+ok(!ga4.configured({ GA4_PROPERTY_ID: '1', GA4_OAUTH_CLIENT_ID: 'a', GA4_OAUTH_CLIENT_SECRET: 'b' }), 'ga4: OAuth needs all three values');
 ga4.fetchGa4({}).then(r => ok(r.connected === false, 'ga4: not configured -> connected:false, no network call'));
 
 // Route lock

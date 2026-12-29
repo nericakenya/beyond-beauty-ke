@@ -564,7 +564,10 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     ].forEach(el => el && (el.href = `${base}?text=${msg}`));
     const waContact = document.getElementById('waContact');
     if (waContact) waContact.href = `${base}?text=${encodeURIComponent('Hi! I have a question about an order.')}`;
-    document.getElementById('waFab').onclick = () => window.open(`${base}?text=${msg}`, '_blank');
+    document.getElementById('waFab').onclick = () => {
+      if (window.bbTrack) bbTrack('whatsapp_lead', { source: 'floating_button', page: 'homepage' });
+      window.open(`${base}?text=${msg}`, '_blank');
+    };
   }
   setWaLinks(WA_NUMBER);
   document.getElementById('waHeaderBtn')?.addEventListener('click', function () {

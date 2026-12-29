@@ -1,6 +1,6 @@
 // Rule checks for the Control Hub summary (lib/hub.js) and its route lock. No network needed.
 //   node scripts/test-hub.js
-const { buildHub, actionName, monthKeys } = require('../lib/hub');
+const { buildHub, summariseMtd, actionName, monthKeys } = require('../lib/hub');
 let failed = 0;
 const ok = (c, m) => { console.log((c ? 'PASS ' : 'FAIL ') + m); if (!c) failed++; };
 const rec = (id, fields) => ({ id, fields });
@@ -74,6 +74,24 @@ ok(!ga4.configured({}) && !ga4.configured({ GA4_PROPERTY_ID: '1' }) && ga4.confi
 ok(ga4.configured({ GA4_PROPERTY_ID: '1', GA4_OAUTH_CLIENT_ID: 'a', GA4_OAUTH_CLIENT_SECRET: 'b', GA4_OAUTH_REFRESH_TOKEN: 'c' }), 'ga4: OAuth env vars alone are enough');
 ok(!ga4.configured({ GA4_PROPERTY_ID: '1', GA4_OAUTH_CLIENT_ID: 'a', GA4_OAUTH_CLIENT_SECRET: 'b' }), 'ga4: OAuth needs all three values');
 ga4.fetchGa4({}).then(r => ok(r.connected === false, 'ga4: not configured -> connected:false, no network call'));
+
+// Month to date vs same days last month
+const mo = [
+  rec('m1', { 'Order Date': '2026-11-03', 'Payment Status': 'Paid', Status: 'Delivered', Subtotal: 100, 'Delivery Fee': 10, 'Rider Cost': 5 }),
+  rec('m2', { 'Order Date': '2026-11-29', 'Payment Status': 'Paid', Status: 'Delivered', Subtotal: 200 }),
+  rec('m3', { 'Order Date': '2026-11-30', 'Payment Status': 'Paid', Status: 'Delivered', Subtotal: 400 }),
+  rec('m4', { 'Order Date': '2026-12-02', 'Payment Status': 'Paid', Status: 'Delivered', Subtotal: 1000 }),
+  rec('m5', { 'Order Date': '2026-12-29', 'Payment Status': 'Paid', Status: 'Delivered', Subtotal: 50 }),
+  rec('m6', { 'Order Date': '2026-12-30', 'Payment Status': 'Paid', Status: 'Delivered', Subtotal: 999 }),
+  rec('m7', { 'Order Date': '2026-12-05', 'Payment Status': 'Paid', Status: 'Cancelled', Subtotal: 777 }),
+];
+const t = summariseMtd(mo, '2026-12-29');
+ok(t.cur.s === 1050 && t.cur.n === 2, 'MTD: this month counts only days up to today, cancelled left out');
+ok(t.prev.s === 300 && t.prev.n === 2 && t.prevDay === 29, 'MTD: last month counts the same days only (30 Nov excluded)');
+ok(t.prev.f === 10 && t.prev.r === 5, 'MTD: delivery fees and rider cost carried');
+ok(summariseMtd(mo, '2026-03-31') === null, 'MTD: null when last month is before the hub start');
+ok(summariseMtd([rec('a', { 'Order Date': '2027-02-28', 'Payment Status': 'Paid', Status: 'Delivered', Subtotal: 1 }), rec('b', { 'Order Date': '2027-01-31', 'Payment Status': 'Paid', Status: 'Delivered', Subtotal: 2 })], '2027-02-28').prev.s === 0 && summariseMtd([], '2027-03-31').prevDay === 28 && summariseMtd([], '2027-01-15').prevKey === '2026-12', 'MTD: 31 Jan order is outside "to 28 Feb"; 31 Mar compares to end of Feb; January looks back to December');
+ok(h.mtd && h.mtd.curKey === '2026-12' && h.mtd.day === 22, 'summary carries mtd');
 
 // Route lock
 const router = require('../routes/hub');

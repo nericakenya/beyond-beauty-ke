@@ -1069,7 +1069,7 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         </div>
       </div>`;
 
-    document.getElementById('waFab').onclick = openWhatsApp;
+    document.getElementById('waFab').onclick = () => openWhatsApp('floating_button');
     const track = galleryTrackEl();
     if (track) { track.addEventListener('scroll', onGalleryScroll, { passive: true }); track.addEventListener('keydown', onGalleryKey); }
     if (gal) {
@@ -1110,14 +1110,15 @@ height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     window.open(`https://wa.me/${WA_NUMBER}?text=${encodeURIComponent(msg)}`, '_blank');
   }
 
-  function openWhatsApp() {
+  function openWhatsApp(source) {
     if (!product) return;
     const price = resolvedVariant ? (resolvedVariant.price_override ?? product.price) : product.price;
     const suffix = resolvedVariant?.length ? `${resolvedVariant.length}"` : (resolvedVariant?.colour || '');
     const msg = waMessage([{ name: product.name, suffix, price }]);
     if (window.bbTrack) {
       bbTrack('whatsapp_lead', {
-        source: 'product_page',
+        source: (typeof source === 'string' && source) || 'order_button',
+        page: 'product_page',
         product_id: (typeof product !== 'undefined') ? (product.id || '') : '',
         value: (typeof product !== 'undefined') ? (Number(product.price) || 0) : 0
       });

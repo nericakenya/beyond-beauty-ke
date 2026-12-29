@@ -98,7 +98,7 @@
         <span class="bb-buybar__note" id="bbBarNote" style="text-decoration:none"></span></div>
       <button type="button" class="bb-buybar__wa" aria-label="Order on WhatsApp">${ICON.wa}</button>
       <button type="button" class="bb-button bb-button--primary">Add to bag</button>`;
-    barEl.querySelector('.bb-buybar__wa').addEventListener('click', () => p.openWhatsApp());
+    barEl.querySelector('.bb-buybar__wa').addEventListener('click', () => p.openWhatsApp('look_bar'));
     barEl.querySelector('.bb-button').addEventListener('click', () => p.addToCart());
     document.body.appendChild(barEl);
     document.body.classList.add('has-buybar');

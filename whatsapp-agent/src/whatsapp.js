@@ -14,6 +14,15 @@ const isTestNumber = to => String(to).startsWith('2540000') || String(to).starts
 const isUserId = id => /^[A-Z]{2}\.[A-Za-z0-9.]+$/.test(String(id || ''));
 const isPhone = id => /^\d{7,15}$/.test(String(id || ''));
 const recipientFields = id => isUserId(id) ? { recipient: id } : { to: id };
+// Who the team means in a command: a user ID, a username (with or without "@") or a phone number.
+// WhatsApp wraps a copied @username in invisible direction marks, which are dropped first.
+const cleanTarget = arg => String(arg || '').replace(/\p{Cf}/gu, '').trim();
+function chatTarget(arg) {
+  const s = cleanTarget(arg);
+  if (isUserId(s) || s.startsWith('@')) return s;
+  if (/^[a-z0-9._]*[a-z][a-z0-9._]*$/i.test(s)) return `@${s}`;
+  return s.replace(/\D/g, '').replace(/^0/, '254');
+}
 // How a chat is named in alerts to the team
 const chatLabel = (id, username) => isUserId(id) ? (username ? `@${username} (no number shared)` : 'a WhatsApp username customer (no number shared)') : `+${id}`;
 function captured(to, text) {
@@ -197,4 +206,4 @@ async function downloadMedia(mediaId) {
   return { base64: buf.toString('base64'), mimeType: meta.mime_type || 'image/jpeg' };
 }
 
-module.exports = { validSignature, parseWebhook, sendText, sendImage, sendReaction, sendTemplate, markReadAndTyping, downloadMedia, splitMessage, testCapture, isTestNumber, isUserId, isPhone, recipientFields, chatLabel };
+module.exports = { cleanTarget, chatTarget, validSignature, parseWebhook, sendText, sendImage, sendReaction, sendTemplate, markReadAndTyping, downloadMedia, splitMessage, testCapture, isTestNumber, isUserId, isPhone, recipientFields, chatLabel };

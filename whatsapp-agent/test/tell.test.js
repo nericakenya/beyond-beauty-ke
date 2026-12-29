@@ -18,6 +18,13 @@ test('a number, username, user ID or order reference each find their kind of tar
   assert.deepEqual(tell.normalise('bb-wtest123'), { kind: 'order', ref: 'BB-WTEST123' });
 });
 
+test('a username is found however it was copied: with or without @, or wrapped in invisible marks', () => {
+  for (const typed of ['@amina_test', 'amina_test', '\u2068@amina_test\u2069', '@\u2066amina_test\u2069']) {
+    assert.deepEqual(tell.normalise(typed), { kind: 'chat', id: '@amina_test' }, JSON.stringify(typed));
+  }
+  assert.deepEqual(tell.normalise('\u20680700000001\u2069'), { kind: 'chat', id: '254700000001' });
+});
+
 // ── run(), with everything outside faked ──────────────────────────────────────────────
 function setup({ conv = {}, agent, sendText, found } = {}) {
   const sent = [], said = [], saved = [], released = [], calls = [];

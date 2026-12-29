@@ -30,10 +30,10 @@ function parse(text) {
 }
 
 // What the first word means
-function normalise(arg) {
+function normalise(raw) {
+  const arg = wa.cleanTarget(raw);
   if (/^BB-[A-Z0-9]+$/i.test(arg)) return { kind: 'order', ref: arg.toUpperCase() };
-  if (wa.isUserId(arg) || arg.startsWith('@')) return { kind: 'chat', id: arg };
-  return { kind: 'chat', id: phoneDigits(arg) };
+  return { kind: 'chat', id: wa.chatTarget(arg) };
 }
 
 const realDeps = () => ({ conversations, airtable, wa, agent: require('./agent'), orders: require('./orders'), config, now: () => Date.now() });

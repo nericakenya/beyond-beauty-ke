@@ -7,7 +7,6 @@ const conversations = require('./src/conversations');
 const agent = require('./src/agent');
 const notify = require('./src/notify');
 const { notifyAdmins } = notify;
-const { phoneDigits } = require('./src/orders');
 const restock = require('./src/restock');
 const savedAlerts = require('./src/saved-alerts');
 const payments = require('./src/payments');
@@ -123,8 +122,8 @@ async function handleEcho(ev) {
 
 async function handleAdmin(ev) {
   const [cmd, arg] = ev.text.trim().split(/\s+/);
-  // A phone number, a WhatsApp user ID (KE.…) or an @username
-  const target = arg ? (wa.isUserId(arg) || arg.startsWith('@') ? arg : phoneDigits(arg)) : null;
+  // A phone number, a WhatsApp user ID (KE.…) or a username
+  const target = arg ? wa.chatTarget(arg) : null;
   const label = c => wa.chatLabel(c.fields.Phone, c.fields['WhatsApp username']);
   const say = t => wa.sendText(ev.from, t, { from: ev.phoneNumberId });
   switch (cmd.toLowerCase()) {

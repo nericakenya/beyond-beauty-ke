@@ -10,6 +10,7 @@
 // not be delivered is left un-acknowledged, so the next pass tries again.
 const { config } = require('./config');
 const wa = require('./whatsapp');
+const { startWithGreeting } = require('./outgoing');
 const email = require('./email');
 const conversations = require('./conversations');
 
@@ -46,7 +47,7 @@ async function deliver({ subscriber, alerts }) {
     try {
       const link = `${config.shopUrl}${alerts[0].url || '/saved'}`;
       if (await inWindow(subscriber.phone)) {
-        await wa.sendText(subscriber.phone, `Hi ${name}, an update on something you saved:\n${lines.map(l => '• ' + l).join('\n')}\n${link}\n\nTo stop these alerts, just tell me here.`);
+        await wa.sendText(subscriber.phone, startWithGreeting(`An update on something you saved, ${name}:\n${lines.map(l => '• ' + l).join('\n')}\n${link}\n\nTo stop these alerts, just tell me here.`));
         delivered = true;
       } else if (config.meta.savedAlertTemplate) {
         await wa.sendTemplate(subscriber.phone, config.meta.savedAlertTemplate, config.meta.savedAlertTemplateLang, [name, lines.join('; ').slice(0, 300), link]);

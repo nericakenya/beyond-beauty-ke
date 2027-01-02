@@ -7,6 +7,7 @@ const airtable = require('./airtable');
 const wa = require('./whatsapp');
 const conversations = require('./conversations');
 const { notifyAdmins } = require('./notify');
+const { startWithGreeting, greetingDue } = require('./outgoing');
 
 const T = config.airtable.tables;
 const WINDOW_MS = 23.5 * 3600 * 1000;
@@ -45,10 +46,11 @@ async function checkPaid() {
       if (janetAlreadyThanked(conv.history, o.fields['Web Ref'])) {
         console.log(`[payments] order ${o.fields['Web Ref']}: Janet already sent the thank-you — not sent again`);
       } else if (Date.now() - last < WINDOW_MS) {
-        await wa.sendText(chatId, THANK_YOU);
+        const message = startWithGreeting(THANK_YOU, { due: greetingDue(conv.fields['Last message at']) });
+        await wa.sendText(chatId, message);
         await conversations.save(conv, [...conv.history,
           { role: 'user', content: `[System: no new customer message — Janet confirmed payment for order ${o.fields['Web Ref']} on the till; the thank-you below was sent.]` },
-          { role: 'assistant', content: THANK_YOU }]);
+          { role: 'assistant', content: message }]);
       } else {
         await notifyAdmins(`💳 Order ${o.fields['Web Ref']} is marked Paid, but ${wa.chatLabel(chatId, conv.fields['WhatsApp username'])}${chatId !== phone ? ` (order phone +${phone})` : ''} hasn't chatted in 24 hours, so WhatsApp won't let Joy send the thank-you. Please send it yourself as Joy.`);
       }

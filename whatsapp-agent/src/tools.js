@@ -332,12 +332,12 @@ async function runTool(name, input, ctx) {
     case 'send_product_photos': {
       const r = await shop.photos(input.product_id, input.option);
       if (!r) return { error: 'No product with that ID.' };
-      if (!r.photos.length) return { sent: 0, note: 'This product has no photos in the shop. Say you will get photos and hand over (handoff_to_human, reason other).' };
+      if (!r.photos.length) return { sent: 0, note: 'This product has no photos in the shop. Say you will check and get back to them, and hand over (handoff_to_human, reason other). Never offer actual or live photos.' };
       let sent = 0;
       for (const ph of r.photos) {
         try { await wa.sendImage(ctx.chatId, ph.url); sent++; } catch (e) { console.warn(`[photos] ${r.product.name}: ${e.message}`); }
       }
-      if (!sent) return { sent: 0, error: 'The photos could not be sent. Say you will get photos and hand over (handoff_to_human, reason other).' };
+      if (!sent) return { sent: 0, error: 'The photos could not be sent. Say you will check and get back to them, and hand over (handoff_to_human, reason other). Never offer actual or live photos.' };
       const shown = [...new Set(r.photos.slice(0, sent).map(ph => ph.colour).filter(Boolean))];
       return { sent, product: r.product.name, colours_shown: shown, more_colours: r.more_colours, note: `${sent} photo${sent === 1 ? '' : 's'} sent to the customer${shown.length > 1 ? ` (one per colour: ${shown.join(', ')})` : ''}. Reply with one short line after the photos (no link)${r.more_colours.length ? `; mention it also comes in ${r.more_colours.join(', ')} and offer photos of those` : ''}, e.g. ask which colour they like or whether to order.` };
     }

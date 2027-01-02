@@ -6,6 +6,9 @@ const { SYSTEM_PROMPT } = require('./prompt');
 const { TOOLS, ADMIN_TOOLS, TELL_TOOLS, runTool } = require('./tools');
 const tellRules = require('./tell-rules');
 const hours = require('./hours');
+const outgoing = require('./outgoing');
+
+const HOLDING_LINE = "Let me check on this and get back to you in a few minutes.";
 
 const client = new Anthropic(); // reads ANTHROPIC_API_KEY
 const toolNames = new Map([...TOOLS, ...ADMIN_TOOLS].map(t => [t.name.toLowerCase(), t.name]));
@@ -103,6 +106,9 @@ async function reply({ conv, chatId, phone, username, profileName, userContent, 
 
   const learned = await approvedExamples(); // Janet's approved examples (Airtable "Joy Learning")
   const turnStart = messages.length; // everything after this is this reply's own work
+  const customerName = conv.fields.Name || profileName || '';
+  const check = { customerName, photoCheck: !instruction }; // Janet's instruction may say otherwise about photos
+  let draftAt = null; // where a rejected draft sits, while Joy rewrites it
   for (let round = 0; round < config.claude.maxToolRounds; round++) {
     const res = await client.beta.messages.create({
       model: config.claude.model,
@@ -151,9 +157,25 @@ async function reply({ conv, chatId, phone, username, profileName, userContent, 
     const lastMsg = messages[messages.length - 1];
     if (lastMsg.role === 'assistant' && Array.isArray(lastMsg.content) && !lastMsg.content.length) messages.pop();
     if (res.stop_reason === 'max_tokens' && !textOut) throw new Error('Reply hit max_tokens with no text');
+
+    // The owner's rules for what a customer may receive (see outgoing.js). A note to Janet is not sent to them.
+    if (textOut && !textOut.startsWith(tellRules.NOTE_MARK)) {
+      const wrong = outgoing.problems(textOut, check);
+      if (wrong.length && draftAt === null) {
+        draftAt = messages.length - 1;
+        messages.push({ role: 'user', content: `[System check, not from the customer: your draft was NOT sent. ${wrong.join(' ')} Write the whole message again. Do not mention this check.]` });
+        continue;
+      }
+      if (wrong.length) textOut = outgoing.dropProblemSentences(textOut, check) || HOLDING_LINE;
+      textOut = outgoing.startWithGreeting(textOut, { due: outgoing.greetingDue(prevAt) });
+      // History holds what was really sent: no rejected draft, no check, the final wording
+      const final = messages[messages.length - 1];
+      final.content = [...final.content.filter(b => b.type !== 'text'), { type: 'text', text: textOut }];
+    }
+    if (draftAt !== null) messages.splice(draftAt, 2);
     return { text: textOut, messages, usage: res.usage };
   }
   throw new Error(`No reply after ${config.claude.maxToolRounds} tool rounds`);
 }
 
-module.exports = { reply, contextNote, messageSource, withinBusinessHours, dispatchDay, nairobiNow, greetingFor };
+module.exports = { HOLDING_LINE, reply, contextNote, messageSource, withinBusinessHours, dispatchDay, nairobiNow, greetingFor };

@@ -12,6 +12,7 @@ const savedAlerts = require('./src/saved-alerts');
 const payments = require('./src/payments');
 const pacing = require('./src/pacing');
 const pausedOrders = require('./src/paused-orders');
+const outgoing = require('./src/outgoing');
 const { runTool } = require('./src/tools');
 
 const app = express();
@@ -227,6 +228,8 @@ async function buildTurn(evs) {
   return { content, text, logText: parts.map(p => p.logText).filter(Boolean).join(' | ') };
 }
 
+const holdingLine = prevAt => outgoing.startWithGreeting(agent.HOLDING_LINE, { due: outgoing.greetingDue(prevAt) });
+
 async function handleCustomer(evs) {
   const ev = evs[evs.length - 1]; // the latest message: what Joy marks as read and reacts to
   const conv = await conversations.load(ev.from, { userId: ev.userId, username: ev.username });
@@ -256,7 +259,7 @@ async function handleCustomer(evs) {
     const out = await agent.reply({ conv, chatId: ev.from, phone, username, profileName: ev.name || conv.fields.Name, userContent: content, text, messageId: ev.id, phoneNumberId: ev.phoneNumberId, prevAt });
     if (out.refused) {
       await conversations.save(conv, [...conv.history, { role: 'user', content }]);
-      await reply("Let me check on this and get back to you in a few minutes.");
+      await reply(holdingLine(prevAt));
       await conversations.pause(conv, 'Joy could not answer this message (model declined)');
       await conversations.setFields(conv, { 'Needs attention': true });
       await notifyAdmins(`🙋 Chat needs you — ${who}: Joy couldn't answer "${logText.slice(0, 200)}". Joy is paused there; send #release ${ev.from} to hand it back.`);
@@ -267,7 +270,7 @@ async function handleCustomer(evs) {
   } catch (e) {
     console.error(`[agent ${ev.from}]`, e);
     await conversations.save(conv, [...conv.history, { role: 'user', content }]).catch(() => {});
-    await reply("Let me check on this and get back to you in a few minutes.").catch(() => {});
+    await reply(holdingLine(prevAt)).catch(() => {});
     await notifyAdmins(`⚠️ Joy hit an error replying to ${who}: ${e.message.slice(0, 200)}\nTheir message: "${logText.slice(0, 200)}"`);
   }
 }

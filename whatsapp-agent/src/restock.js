@@ -10,6 +10,7 @@ const shop = require('./shop');
 const wa = require('./whatsapp');
 const conversations = require('./conversations');
 const { notifyAdmins } = require('./notify');
+const { startWithGreeting } = require('./outgoing');
 const email = require('./email');
 
 const T = config.airtable.tables.restock;
@@ -74,7 +75,7 @@ async function notifyOne(rec, found) {
   const channels = [];
   let sentText = null;
   if (inWindow) {
-    sentText = `Good news ${firstName(f.Name)}, the *${label}* is back in stock.\n${link}\n\nWould you like me to reserve one for you?`;
+    sentText = startWithGreeting(`Good news ${firstName(f.Name)}, the *${label}* is back in stock.\n${link}\n\nWould you like me to reserve one for you?`);
     await wa.sendText(f.Phone, sentText);
     channels.push('WhatsApp');
   } else if (config.meta.restockTemplate) {
